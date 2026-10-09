@@ -1,6 +1,6 @@
 export { Codec } from '#project/codec';
 export { Definition } from '#project/definition';
-export { Document } from '#project/document';
+export { Document, Edit } from '#project/document';
 export * from '#project/expectation';
 export * from '#project/mismatch';
 export * from '#project/misprint';
