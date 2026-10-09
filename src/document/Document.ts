@@ -1,31 +1,51 @@
 import { type Codec } from '#project/codec';
 import { Data } from '#project/data';
+import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
+
+import { type Edit } from './Edit.js';
+import { Reading } from './Reading.js';
 
 export class Document<T extends Node> extends Data {
   readonly #grammar: Codec<T>;
 
   readonly #text: string;
 
-  readonly #tree: T;
+  readonly #reading: Reading<T>;
 
-  private constructor(grammar: Codec<T>, text: string, tree: T) {
+  private constructor(grammar: Codec<T>, text: string, reading: Reading<T>) {
     super();
 
     this.#grammar = grammar;
     this.#text = text;
-    this.#tree = tree;
+    this.#reading = reading;
   }
 
   static read<T extends Node>(
     grammar: Codec<T>,
     text: string
   ): Codec.Parsed<Document<T>> {
-    return grammar.parse(text).map(tree => new Document(grammar, text, tree));
+    return grammar
+      .parse(text)
+      .map(tree => new Document(grammar, text, new Reading(tree)));
   }
 
   tree(): T {
-    return this.#tree;
+    return this.#reading.tree();
+  }
+
+  diagnostics(): readonly Mismatch[] {
+    return this.#reading.diagnostics();
+  }
+
+  apply(edit: Edit): Document<T> {
+    const text = edit.apply(this.#text);
+
+    return new Document(
+      this.#grammar,
+      text,
+      this.#reading.next(this.#grammar.parse(text))
+    );
   }
 
   print(): string {
@@ -36,7 +56,8 @@ export class Document<T extends Node> extends Data {
     return (
       other instanceof Document &&
       this.#grammar === other.#grammar &&
-      this.#text === other.#text
+      this.#text === other.#text &&
+      this.#reading.equals(other.#reading)
     );
   }
 

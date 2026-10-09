@@ -1,20 +1,37 @@
 import { assert, describe, expect, it } from 'vitest';
 
+import { Range } from '@fundamentry/range';
+import { Integer } from '@fundamentry/scalar';
+
 import { Rule } from '#project/rule';
 
 import { Document } from './Document.js';
+import { Edit } from './Edit.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
 const NUMBER = new Rule('number', () => DIGIT.oneOrMore());
 
-const read = (text: string): Document<Rule.Value<typeof NUMBER>> => {
+type Number = Rule.Value<typeof NUMBER>;
+
+const read = (text: string): Document<Number> => {
   const document = Document.read(NUMBER, text);
 
   assert(document.ok());
 
   return document.value();
 };
+
+const tree = (text: string): Number => {
+  const parsed = NUMBER.parse(text);
+
+  assert(parsed.ok());
+
+  return parsed.value();
+};
+
+const replace = (index: number, text: string): Edit =>
+  new Edit(Range.singleton(Integer.of(index)), text);
 
 describe('Document', () => {
   describe('read', () => {
@@ -29,10 +46,42 @@ describe('Document', () => {
 
   describe('tree', () => {
     it('must return the reading of its text', () => {
-      const tree = NUMBER.parse('42');
+      expect(read('42').tree()).toEqual(tree('42'));
+    });
+  });
 
-      assert(tree.ok());
-      expect(read('42').tree()).toEqual(tree.value());
+  describe('diagnostics', () => {
+    it('must report nothing for text its grammar parses', () => {
+      expect(read('42').diagnostics()).toEqual([]);
+    });
+  });
+
+  describe('apply', () => {
+    it('must apply the edit to its text', () => {
+      expect(read('42').apply(replace(1, 'x')).print()).toBe('4x');
+    });
+
+    it('must read the edited text', () => {
+      expect(read('42').apply(replace(1, '3')).tree()).toEqual(tree('43'));
+    });
+
+    it('must keep its latest reading when its grammar does not parse the edited text', () => {
+      expect(read('42').apply(replace(1, 'x')).tree()).toEqual(tree('42'));
+    });
+
+    it('must report why its grammar does not parse the edited text', () => {
+      const parsed = NUMBER.parse('4x');
+
+      assert(!parsed.ok());
+      expect(read('42').apply(replace(1, 'x')).diagnostics()).toEqual([
+        parsed.error(),
+      ]);
+    });
+
+    it('must report nothing once an edit makes its text parse again', () => {
+      expect(
+        read('42').apply(replace(1, 'x')).apply(replace(1, '3')).diagnostics()
+      ).toEqual([]);
     });
   });
 
@@ -56,6 +105,14 @@ describe('Document', () => {
 
       assert(other.ok());
       expect(read('42').equals(other.value())).toBe(false);
+    });
+
+    it('must not equal a document with the same text but another latest reading', () => {
+      expect(
+        read('42')
+          .apply(replace(1, 'x'))
+          .equals(read('43').apply(replace(1, 'x')))
+      ).toBe(false);
     });
 
     it('must not equal a value that is not a document', () => {
