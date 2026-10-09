@@ -97,6 +97,12 @@
         ]
       },
       {
+        "name": "document",
+        "patterns": [
+          "src/document/**"
+        ]
+      },
+      {
         "name": "expectation",
         "patterns": [
           "src/expectation/**"
@@ -175,6 +181,15 @@
           "data",
           "expectation",
           "expression",
+          "tree"
+        ]
+      },
+      {
+        "from": "document",
+        "allow": [
+          "codec",
+          "data",
+          "rule",
           "tree"
         ]
       },
