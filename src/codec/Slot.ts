@@ -1,5 +1,9 @@
 import { FallibleMorphism, Morphism, Optional } from '@fundamentry/category';
-import { Option as Maybe, Present, type Result } from '@fundamentry/coproduct';
+import {
+  type Option as Maybe,
+  Present,
+  type Result,
+} from '@fundamentry/coproduct';
 
 import { Choice, type Node, Option } from '#project/tree';
 
@@ -30,7 +34,7 @@ export class Slot<S extends Node> {
   static value(fallback: Steps.Fallback): Slot<Option<Node>> {
     return new Slot(
       (node): node is Option<Node> => node instanceof Option,
-      option => Maybe.from(option.value()),
+      option => option.value(),
       value => new Option(value),
       fallback
     );

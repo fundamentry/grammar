@@ -1,6 +1,13 @@
 import { expect } from 'vitest';
 
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Absent,
+  Failure,
+  type Option,
+  Present,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 import { Equatable } from '@fundamentry/trait';
 
 const isResult = (value: unknown): value is Result<unknown, unknown> =>
@@ -9,7 +16,20 @@ const isResult = (value: unknown): value is Result<unknown, unknown> =>
 const unwrap = (result: Result<unknown, unknown>): unknown =>
   result.ok() ? result.value() : result.error();
 
+const isOption = (value: unknown): value is Option<unknown> =>
+  value instanceof Present || value instanceof Absent;
+
 expect.addEqualityTesters([
+  function options(left: unknown, right: unknown, testers) {
+    if (!isOption(left) && !isOption(right)) return undefined;
+
+    return (
+      isOption(left) &&
+      isOption(right) &&
+      left.present() === right.present() &&
+      this.equals(left.getOr(undefined), right.getOr(undefined), testers)
+    );
+  },
   function results(left: unknown, right: unknown, testers) {
     if (!isResult(left) && !isResult(right)) return undefined;
 

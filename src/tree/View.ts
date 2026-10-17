@@ -1,3 +1,5 @@
+import { Option } from '@fundamentry/coproduct';
+
 export class View<out A> implements Iterable<A> {
   readonly #values: () => IteratorObject<A>;
 
@@ -13,10 +15,10 @@ export class View<out A> implements Iterable<A> {
     return this.values();
   }
 
-  find(): A | undefined {
+  find(): Option<A> {
     const [first] = this.values();
 
-    return first;
+    return Option.from(first);
   }
 
   map<B>(project: (value: A) => B): View<B> {

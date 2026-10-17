@@ -1,5 +1,6 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
+import { Absent, Present } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
@@ -31,11 +32,11 @@ describe('Option', () => {
 
   describe('value', () => {
     it('must return the value passed to the constructor', () => {
-      expect(new Option(A).value()).toBe(A);
+      expect(new Option(A).value()).toEqual(new Present(A));
     });
 
-    it('must return undefined when absent', () => {
-      expect(new Option().value()).toBeUndefined();
+    it('must return nothing when absent', () => {
+      expect(new Option().value()).toEqual(new Absent());
     });
 
     it('must fit an option of any node when absent', () => {

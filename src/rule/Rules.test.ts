@@ -1,6 +1,11 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { type Result } from '@fundamentry/coproduct';
+import {
+  Absent,
+  type Option,
+  Present,
+  type Result,
+} from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { members, write } from '#project/codec';
@@ -135,11 +140,13 @@ describe('Rule.any', () => {
   });
 
   it('must find the first node of any of the rules', () => {
-    expect(String(Rule.any(DIGIT, ALPHA).in(parsed('1a')).find())).toBe('1');
+    expect(Rule.any(DIGIT, ALPHA).in(parsed('1a')).find().map(String)).toEqual(
+      new Present('1')
+    );
   });
 
   it('must find nothing where none of the rules occur', () => {
-    expect(Rule.any(DIGIT).in(parsed('ab')).find()).toBeUndefined();
+    expect(Rule.any(DIGIT).in(parsed('ab')).find()).toEqual(new Absent());
   });
 
   it('must select the nodes of a union of unions', () => {
@@ -160,9 +167,7 @@ describe('Rule.any', () => {
 
   it('must type the selection as the union of the nodes of the rules', () => {
     expectTypeOf(Rule.any(DIGIT, ALPHA).in(parsed('a')).find()).toEqualTypeOf<
-      | Nonterminal<'DIGIT', Character>
-      | Nonterminal<'ALPHA', Character>
-      | undefined
+      Option<Nonterminal<'DIGIT', Character> | Nonterminal<'ALPHA', Character>>
     >();
   });
 

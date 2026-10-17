@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { Absent, Present } from '@fundamentry/coproduct';
+
 import { View } from './View.js';
 
 describe('View', () => {
@@ -19,11 +21,11 @@ describe('View', () => {
 
   describe('find', () => {
     it('must find the first value', () => {
-      expect(new View(() => [1, 2].values()).find()).toBe(1);
+      expect(new View(() => [1, 2].values()).find()).toEqual(new Present(1));
     });
 
     it('must find nothing without values', () => {
-      expect(new View(() => [].values()).find()).toBeUndefined();
+      expect(new View(() => [].values()).find()).toEqual(new Absent());
     });
   });
 

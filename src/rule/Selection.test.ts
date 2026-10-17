@@ -1,6 +1,11 @@
 import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { type Result } from '@fundamentry/coproduct';
+import {
+  Absent,
+  type Option,
+  Present,
+  type Result,
+} from '@fundamentry/coproduct';
 
 import { type Codec } from '#project/codec';
 import { Focus, type Node, Repetition, Sequence } from '#project/tree';
@@ -48,7 +53,7 @@ describe('Selection', () => {
       const selection = DIGIT.in(tree);
 
       expect(selection.values().map(String).toArray()).toEqual(['1', '2']);
-      expect(String(selection.find())).toBe('1');
+      expect(selection.find().map(String)).toEqual(new Present('1'));
       expect(String(selection.set(parsed(DIGIT, '7')))).toBe('h:77');
       expect(String(selection.modify(() => parsed(DIGIT, '8')))).toBe('h:88');
     });
@@ -77,7 +82,7 @@ describe('Selection', () => {
     it('must project nothing where the part is missing', () => {
       expect(
         PORT.in(parsed(PORT, 'h')).elements().at(1).value().map(String).find()
-      ).toBeUndefined();
+      ).toEqual(new Absent());
     });
 
     it('must build a nested value only where its part exists', () => {
@@ -91,8 +96,8 @@ describe('Selection', () => {
           }))
           .find();
 
-      expect(address('h:12')).toEqual({ digits: ['1', '2'] });
-      expect(address('h')).toBeUndefined();
+      expect(address('h:12')).toEqual(new Present({ digits: ['1', '2'] }));
+      expect(address('h')).toEqual(new Absent());
     });
   });
 
@@ -256,14 +261,14 @@ describe('Selection', () => {
 
     it('must narrow to the one place of a rule within another', () => {
       expect(
-        String(ADDRESS.in(parsed(ADDRESS, 'h:12')).to(NUMBER).find())
-      ).toBe('12');
+        ADDRESS.in(parsed(ADDRESS, 'h:12')).to(NUMBER).find().map(String)
+      ).toEqual(new Present('12'));
     });
 
     it('must find nothing where the place is missing', () => {
-      expect(
-        ADDRESS.in(parsed(ADDRESS, 'h')).to(NUMBER).find()
-      ).toBeUndefined();
+      expect(ADDRESS.in(parsed(ADDRESS, 'h')).to(NUMBER).find()).toEqual(
+        new Absent()
+      );
     });
 
     it('must create the parts around a missing place when set', () => {
@@ -340,8 +345,8 @@ describe('Selection', () => {
       };
 
       it('must narrow to the place on whichever route the tree takes', () => {
-        expect(String(number('h:/12').find())).toBe('12');
-        expect(String(number('/34').find())).toBe('34');
+        expect(number('h:/12').find().map(String)).toEqual(new Present('12'));
+        expect(number('/34').find().map(String)).toEqual(new Present('34'));
       });
 
       it('must set the place on whichever route the tree takes', () => {
@@ -424,37 +429,37 @@ describe('Selection', () => {
     };
 
     it('must narrow to whichever of the rules the tree has', () => {
-      expect(String(path('s:/a').find())).toBe('/a');
-      expect(String(path('s://h/a').find())).toBe('/a');
-      expect(String(path('s:ab').find())).toBe('ab');
+      expect(path('s:/a').find().map(String)).toEqual(new Present('/a'));
+      expect(path('s://h/a').find().map(String)).toEqual(new Present('/a'));
+      expect(path('s:ab').find().map(String)).toEqual(new Present('ab'));
     });
 
     it('must keep the rule the tree has when it accepts the text', () => {
       const tree = set('s:/a', '/b');
 
       expect(String(tree)).toBe('s:/b');
-      expect(IRI.in(tree).to(ABSOLUTE).find()).toBeDefined();
+      expect(IRI.in(tree).to(ABSOLUTE).find().present()).toBe(true);
     });
 
     it('must take another alternative whose rule accepts the text', () => {
       const tree = set('s:', 'ab');
 
       expect(String(tree)).toBe('s:ab');
-      expect(IRI.in(tree).to(ROOTLESS).find()).toBeDefined();
+      expect(IRI.in(tree).to(ROOTLESS).find().present()).toBe(true);
     });
 
     it('must take another alternative even for the text it has by default', () => {
       const tree = set('s:ab', '');
 
       expect(String(tree)).toBe('s:');
-      expect(IRI.in(tree).to(EMPTY).find()).toBeDefined();
+      expect(IRI.in(tree).to(EMPTY).find().present()).toBe(true);
     });
 
     it('must take the alternative of a node of another of the rules', () => {
       const tree = path('s:/a').set(parsed(ROOTLESS, 'ab'));
 
       expect(String(tree)).toBe('s:ab');
-      expect(IRI.in(tree).to(ROOTLESS).find()).toBeDefined();
+      expect(IRI.in(tree).to(ROOTLESS).find().present()).toBe(true);
     });
 
     it('must refuse a node of a rule that cannot take the place', () => {
@@ -495,7 +500,7 @@ describe('Selection', () => {
       const result = TAG.in(parsed(TAG, '1')).to(Rule.any(WORD, NAME)).set('a');
 
       assert(result.ok());
-      expect(TAG.in(result.value()).to(NAME).find()).toBeDefined();
+      expect(TAG.in(result.value()).to(NAME).find().present()).toBe(true);
     });
 
     it('must create a missing place on the way to it', () => {
@@ -586,11 +591,12 @@ describe('Selection', () => {
 
     it('must type the selection as the nodes of any of the rules', () => {
       expectTypeOf(path('s:').find()).toEqualTypeOf<
-        | Rule.Value<typeof ABEMPTY>
-        | Rule.Value<typeof ABSOLUTE>
-        | Rule.Value<typeof ROOTLESS>
-        | Rule.Value<typeof EMPTY>
-        | undefined
+        Option<
+          | Rule.Value<typeof ABEMPTY>
+          | Rule.Value<typeof ABSOLUTE>
+          | Rule.Value<typeof ROOTLESS>
+          | Rule.Value<typeof EMPTY>
+        >
       >();
     });
 
@@ -621,7 +627,7 @@ describe('Selection', () => {
     });
 
     it('must select nothing within a value without the rule', () => {
-      expect(second('h:12,h').within(DIGIT).find()).toBeUndefined();
+      expect(second('h:12,h').within(DIGIT).find()).toEqual(new Absent());
     });
 
     it('must set text only within the values', () => {
@@ -659,7 +665,7 @@ describe('Selection', () => {
 
     it('must type the selection as the nodes of the rule', () => {
       expectTypeOf(second('h,h').within(DIGIT).find()).toEqualTypeOf<
-        Rule.Value<typeof DIGIT> | undefined
+        Option<Rule.Value<typeof DIGIT>>
       >();
     });
 
@@ -707,7 +713,7 @@ describe('Selection', () => {
 
       it('must type the selection as the nodes of any of the rules', () => {
         expectTypeOf(right('a:b').within(CHARACTERS).find()).toEqualTypeOf<
-          Rule.Value<typeof DIGIT> | Rule.Value<typeof ALPHA> | undefined
+          Option<Rule.Value<typeof DIGIT> | Rule.Value<typeof ALPHA>>
         >();
       });
 
@@ -901,15 +907,14 @@ describe('Selection', () => {
           .to(Rule.any(NUMBER))
           .where(number => String(number) === '34')
           .find()
-      ).toBeUndefined();
+      ).toEqual(new Absent());
       expect(
-        String(
-          ADDRESS.in(tree)
-            .to(Rule.any(NUMBER))
-            .where(number => String(number) === '12')
-            .find()
-        )
-      ).toBe('12');
+        ADDRESS.in(tree)
+          .to(Rule.any(NUMBER))
+          .where(number => String(number) === '12')
+          .find()
+          .map(String)
+      ).toEqual(new Present('12'));
     });
 
     it('must pass over places without a value to test', () => {
@@ -929,7 +934,7 @@ describe('Selection', () => {
           .to(Rule.any(NUMBER))
           .where(predicate)
           .find()
-      ).toBeUndefined();
+      ).toEqual(new Absent());
       expect(predicate).not.toHaveBeenCalled();
     });
 
@@ -949,23 +954,23 @@ describe('Selection', () => {
         .focus(Sequence.at(0));
 
       expect(focus).toBeInstanceOf(Focus);
-      expect(String(focus.find())).toBe('h');
+      expect(focus.find().map(String)).toEqual(new Present('h'));
     });
   });
 
   describe('elements', () => {
     it('must narrow to the elements of the rule', () => {
-      expect(String(PORT.in(parsed(PORT, 'h:1')).elements().find())).toBe(
-        'h:1'
-      );
+      expect(
+        PORT.in(parsed(PORT, 'h:1')).elements().find().map(String)
+      ).toEqual(new Present('h:1'));
     });
   });
 
   describe('at', () => {
     it('must narrow to the element at the index', () => {
-      expect(String(PORT.in(parsed(PORT, 'h:1')).elements().at(1).find())).toBe(
-        ':1'
-      );
+      expect(
+        PORT.in(parsed(PORT, 'h:1')).elements().at(1).find().map(String)
+      ).toEqual(new Present(':1'));
     });
   });
 
@@ -974,11 +979,11 @@ describe('Selection', () => {
       PORT.in(parsed(PORT, input)).elements().at(1).value();
 
     it('must narrow to the value of an option that is present', () => {
-      expect(String(port('h:1').find())).toBe(':1');
+      expect(port('h:1').find().map(String)).toEqual(new Present(':1'));
     });
 
     it('must find nothing where the option is absent', () => {
-      expect(port('h').find()).toBeUndefined();
+      expect(port('h').find()).toEqual(new Absent());
     });
 
     it('must make an absent option present when set', () => {
@@ -1003,7 +1008,7 @@ describe('Selection', () => {
       const OPTIONAL = new Rule('optional', () => DIGIT.optional());
       const tree = parsed(OPTIONAL, '');
 
-      expect(OPTIONAL.in(tree).elements().value().find()).toBeUndefined();
+      expect(OPTIONAL.in(tree).elements().value().find()).toEqual(new Absent());
       expect(
         OPTIONAL.in(tree).elements().value().set(parsed(DIGIT, '1'))
       ).toEqual(tree);
@@ -1015,9 +1020,15 @@ describe('Selection', () => {
       PORT.in(parsed(PORT, input)).elements().at(1).value().at(1);
 
     it('must narrow to the element of a repetition at the index', () => {
-      expect(String(digits('h:123').element(1).find())).toBe('2');
-      expect(String(digits('h:123').first().find())).toBe('1');
-      expect(String(digits('h:123').last().find())).toBe('3');
+      expect(digits('h:123').element(1).find().map(String)).toEqual(
+        new Present('2')
+      );
+      expect(digits('h:123').first().find().map(String)).toEqual(
+        new Present('1')
+      );
+      expect(digits('h:123').last().find().map(String)).toEqual(
+        new Present('3')
+      );
     });
 
     it('must set the element from text', () => {
@@ -1036,7 +1047,7 @@ describe('Selection', () => {
 
       expect(
         PORT.in(tree).elements().at(1).value().at(1).element(1).find()
-      ).toBeUndefined();
+      ).toEqual(new Absent());
       expect(
         removed(
           PORT.in(tree).elements().at(1).value().at(1).element(1).remove()
@@ -1145,8 +1156,8 @@ describe('Selection', () => {
   describe('alternative', () => {
     it('must narrow to the alternative taken', () => {
       expect(
-        String(SIGN.in(parsed(SIGN, '-1')).elements().alternative(1).find())
-      ).toBe('-1');
+        SIGN.in(parsed(SIGN, '-1')).elements().alternative(1).find().map(String)
+      ).toEqual(new Present('-1'));
     });
 
     it('must take another alternative with a default when set', () => {
@@ -1175,7 +1186,9 @@ describe('Selection', () => {
     it('must skip another alternative without a default', () => {
       const tree = parsed(SIGNED, '#1');
 
-      expect(SIGNED.in(tree).elements().alternative(0).find()).toBeUndefined();
+      expect(SIGNED.in(tree).elements().alternative(0).find()).toEqual(
+        new Absent()
+      );
       expect(
         SIGNED.in(tree).elements().alternative(0).set(parsed(DIGIT, '2'))
       ).toEqual(tree);

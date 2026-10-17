@@ -1,6 +1,6 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { type Result } from '@fundamentry/coproduct';
+import { Absent, Present, type Result } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
@@ -116,13 +116,13 @@ describe('Focus', () => {
     it('must find the first focused node', () => {
       const first = digit(A);
 
-      expect(Focus.of(new Sequence([first, digit(B)]), isDigit).find()).toBe(
-        first
+      expect(Focus.of(new Sequence([first, digit(B)]), isDigit).find()).toEqual(
+        new Present(first)
       );
     });
 
     it('must find nothing when no node is focused', () => {
-      expect(Focus.of(new Sequence([A]), isDigit).find()).toBeUndefined();
+      expect(Focus.of(new Sequence([A]), isDigit).find()).toEqual(new Absent());
     });
   });
 

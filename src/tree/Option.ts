@@ -5,12 +5,12 @@ import { Equatable } from '@fundamentry/trait';
 import { Node } from './Node.js';
 
 export class Option<out T extends Node = never> extends Node {
-  readonly #value?: T;
+  readonly #value: Maybe<T>;
 
   constructor(value?: T) {
     super();
 
-    this.#value = value;
+    this.#value = Maybe.from(value);
   }
 
   static [Symbol.hasInstance]<S extends Option<Node>>(
@@ -26,21 +26,26 @@ export class Option<out T extends Node = never> extends Node {
 
   static value<T extends Node>(): Prism<Option<T>, T, undefined> {
     return Prism.of(
-      (option: Option<T>) => Maybe.from(option.#value).orFail(undefined),
+      (option: Option<T>) => option.#value.orFail(undefined),
       (value: T) => new Option(value)
     );
   }
 
   override map(transform: Node.Transform): Option<T> {
-    return new Option(this.#value && transform(this.#value));
+    return this.#value.match({
+      onPresent: value => new Option(transform(value)),
+      onAbsent: () => this,
+    });
   }
 
-  value(): T | undefined {
+  value(): Maybe<T> {
     return this.#value;
   }
 
   elements(): readonly T[] {
-    return Object.freeze(this.#value === undefined ? [] : [this.#value]);
+    return Object.freeze(
+      this.#value.match({ onPresent: value => [value], onAbsent: () => [] })
+    );
   }
 
   override children(): readonly T[] {
@@ -55,6 +60,6 @@ export class Option<out T extends Node = never> extends Node {
   }
 
   override toString(): string {
-    return this.#value === undefined ? '' : String(this.#value);
+    return this.#value.map(String).getOr('');
   }
 }

@@ -111,9 +111,10 @@ export class Printer<Token> implements Expression.Visitor<
       if (!(value instanceof Option))
         return Printer.#unexpected('an option', value);
 
-      const present = value.value();
-
-      return present ? print(present) : new Success(Rope.empty());
+      return value.value().match({
+        onPresent: print,
+        onAbsent: () => new Success(Rope.empty()),
+      });
     };
   }
 
