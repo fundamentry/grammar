@@ -1,5 +1,5 @@
 import { FallibleMorphism, Morphism, Optional } from '@fundamentry/category';
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import { Option as Maybe, Present, type Result } from '@fundamentry/coproduct';
 
 import { Choice, type Node, Option } from '#project/tree';
 
@@ -9,7 +9,7 @@ import { type Steps } from './Steps.js';
 export class Slot<S extends Node> {
   readonly #is: (node: Node) => node is S;
 
-  readonly #read: (slot: S) => Node | undefined;
+  readonly #read: (slot: S) => Maybe<Node>;
 
   readonly #wrap: (value: Node) => Node;
 
@@ -17,7 +17,7 @@ export class Slot<S extends Node> {
 
   private constructor(
     is: (node: Node) => node is S,
-    read: (slot: S) => Node | undefined,
+    read: (slot: S) => Maybe<Node>,
     wrap: (value: Node) => Node,
     fallback: Steps.Fallback
   ) {
@@ -30,7 +30,7 @@ export class Slot<S extends Node> {
   static value(fallback: Steps.Fallback): Slot<Option<Node>> {
     return new Slot(
       (node): node is Option<Node> => node instanceof Option,
-      option => option.value(),
+      option => Maybe.from(option.value()),
       value => new Option(value),
       fallback
     );
@@ -42,16 +42,20 @@ export class Slot<S extends Node> {
   ): Slot<Choice<readonly Node[]>> {
     return new Slot(
       (node): node is Choice<readonly Node[]> => node instanceof Choice,
-      choice => (choice.index() === index ? choice.value() : undefined),
+      choice =>
+        new Present(choice)
+          .filter(candidate => candidate.index() === index)
+          .map(candidate => candidate.value()),
       value => new Choice(index, value),
       fallback
     );
   }
 
   preview(node: Node): Result<Node, undefined> {
-    const value = this.#is(node) ? this.#read(node) : undefined;
-
-    return value ? new Success(value) : new Failure(undefined);
+    return new Present(node)
+      .filter(this.#is)
+      .flatMap(this.#read)
+      .orFail(undefined);
   }
 
   step(slots: Slots): Steps.Step {
@@ -62,16 +66,15 @@ export class Slot<S extends Node> {
         return slots.keeps(updated, initial) ? slot : this.#wrap(updated);
       };
 
-    const modify = (slot: S, update: Morphism<Node, Node>) => {
-      const value = this.#read(slot);
-
-      return value
-        ? this.#wrap(update.apply(value))
-        : this.#fallback.default().match({
+    const modify = (slot: S, update: Morphism<Node, Node>) =>
+      this.#read(slot).match({
+        onPresent: value => this.#wrap(update.apply(value)),
+        onAbsent: () =>
+          this.#fallback.default().match({
             onSuccess: created(slot, update),
             onFailure: () => slot,
-          });
-    };
+          }),
+      });
 
     return Optional.of(
       FallibleMorphism.of(node => this.preview(node)),

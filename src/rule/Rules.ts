@@ -1,5 +1,5 @@
 import { Optional, Prism } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Option } from '@fundamentry/coproduct';
 
 import {
   type Codec,
@@ -67,19 +67,15 @@ export class Rules<const R extends readonly Rule.Any[]> {
   ): Codec.Parsed<T> {
     const rules = this[members]();
 
-    const owned = (node: Node, rule?: Union.Member) =>
-      rule ? new Success({ rule, node }) : new Failure(undefined);
-
     return new Writer(({ rule, node }: Rules.Owned) =>
       rule.parse(update(String(node))).map(parsed => ({ rule, node: parsed }))
     ).write(
       place.focus(
         Prism.of(
           node =>
-            owned(
-              node,
-              rules.find(rule => rule.is(node))
-            ),
+            Option.from(rules.find(rule => rule.is(node)))
+              .map(rule => ({ rule, node }))
+              .orFail(undefined),
           ({ node }) => node
         )
       )

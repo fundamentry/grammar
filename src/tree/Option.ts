@@ -1,5 +1,5 @@
 import { Prism } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Option as Maybe } from '@fundamentry/coproduct';
 import { Equatable } from '@fundamentry/trait';
 
 import { Node } from './Node.js';
@@ -26,8 +26,7 @@ export class Option<out T extends Node = never> extends Node {
 
   static value<T extends Node>(): Prism<Option<T>, T, undefined> {
     return Prism.of(
-      (option: Option<T>) =>
-        option.#value ? new Success(option.#value) : new Failure(undefined),
+      (option: Option<T>) => Maybe.from(option.#value).orFail(undefined),
       (value: T) => new Option(value)
     );
   }

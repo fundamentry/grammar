@@ -4,7 +4,13 @@ import {
   Optional,
   Prism,
 } from '@fundamentry/category';
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Failure,
+  Option,
+  Present,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 
 import {
   Choice,
@@ -41,22 +47,29 @@ export class Steps {
   }
 
   static at(index: number): Steps.Step {
+    const sequence = (node: Node) =>
+      new Present(node).filter(candidate => candidate instanceof Sequence);
+
+    const element = (target: Sequence<readonly Node[]>) =>
+      Option.from(target.elements().at(index));
+
     return Optional.of(
-      FallibleMorphism.of(node => {
-        const element = node.children()[index];
-
-        return node instanceof Sequence && element
-          ? new Success(element)
-          : new Failure(undefined);
-      }),
+      FallibleMorphism.of(node =>
+        sequence(node).flatMap(element).orFail(undefined)
+      ),
       Morphism.of(update =>
-        Morphism.of(node => {
-          const element = node.children()[index];
-
-          return node instanceof Sequence && element
-            ? new Sequence(node.elements().with(index, update.apply(element)))
-            : node;
-        })
+        Morphism.of(node =>
+          sequence(node)
+            .flatMap(target =>
+              element(target).map(
+                value =>
+                  new Sequence(
+                    target.elements().with(index, update.apply(value))
+                  )
+              )
+            )
+            .getOr(node)
+        )
       )
     );
   }

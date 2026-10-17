@@ -16,8 +16,8 @@ catalogs:
       specifier: 1.1.2
       version: 1.1.2
     '@fundamentry/coproduct':
-      specifier: 1.2.1
-      version: 1.2.1
+      specifier: 1.4.0
+      version: 1.4.0
     '@fundamentry/eslint-config-json':
       specifier: 1.4.7
       version: 1.4.7
@@ -121,10 +121,10 @@ importers:
     dependencies:
       '@fundamentry/category':
         specifier: 'catalog:'
-        version: 1.1.2(@fundamentry/coproduct@1.2.1)
+        version: 1.1.2(@fundamentry/coproduct@1.4.0)
       '@fundamentry/coproduct':
         specifier: 'catalog:'
-        version: 1.2.1
+        version: 1.4.0
       '@fundamentry/range':
         specifier: 'catalog:'
         version: 2.1.0
@@ -971,8 +971,8 @@ packages:
     peerDependencies:
       '@fundamentry/coproduct': 1.2.1
 
-  '@fundamentry/coproduct@1.2.1':
-    resolution: {integrity: sha512-edhmrf1L7GoEInLjATnWs/w9tzZDKOw3pG66mYfMTJt55sC17xKef0RisFrqYw9jiRCLqnEsoiD0bH+sqbPivQ==, tarball: https://npm.pkg.github.com/download/@fundamentry/coproduct/1.2.1/6f6c88f883bef72a6cd29a39c375c86e21286b40}
+  '@fundamentry/coproduct@1.4.0':
+    resolution: {integrity: sha512-/CU00T1t5ygUazrfFlm/g6/88b8zqB57TE1yQbfG7TcWQQ42idYz9FFi6hg3wOqHWO5yADydwWw8y+kZyeLY8A==, tarball: https://npm.pkg.github.com/download/@fundamentry/coproduct/1.4.0/3b12743276d837ab257f24a6b5955e2986e990d3}
 
   '@fundamentry/eslint-config-base@1.1.8':
     resolution: {integrity: sha512-frbTHjKHozhwjSkiwHLemqaceu1u4MIR9H7SfBKa0Gm8v2+dYwB9sDMltFM7KUiG0FWH3Ywq9clRtRXG5o6XyA==, tarball: https://npm.pkg.github.com/download/@fundamentry/eslint-config-base/1.1.8/c67dfda7e64fc84edf5e0bcd518f3002e3699c39}
@@ -4928,11 +4928,11 @@ snapshots:
 
   '@fundamentry/brand@2.0.1': {}
 
-  '@fundamentry/category@1.1.2(@fundamentry/coproduct@1.2.1)':
+  '@fundamentry/category@1.1.2(@fundamentry/coproduct@1.4.0)':
     dependencies:
-      '@fundamentry/coproduct': 1.2.1
+      '@fundamentry/coproduct': 1.4.0
 
-  '@fundamentry/coproduct@1.2.1':
+  '@fundamentry/coproduct@1.4.0':
     dependencies:
       '@fundamentry/trait': 3.1.0
 

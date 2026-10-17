@@ -2,7 +2,7 @@ catalog:
   '@commitlint/cli': 21.2.3
   '@commitlint/config-conventional': 21.2.3
   '@fundamentry/category': 1.1.2
-  '@fundamentry/coproduct': 1.2.1
+  '@fundamentry/coproduct': 1.4.0
   '@fundamentry/eslint-config-json': 1.4.7
   '@fundamentry/eslint-config-prettier': 1.0.6
   '@fundamentry/eslint-config-typescript': 1.1.11
@@ -42,7 +42,7 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@fundamentry/category@1.1.2'
-  - '@fundamentry/coproduct@1.2.1'
+  - '@fundamentry/coproduct@1.4.0'
   - '@fundamentry/order@1.0.2'
   - '@fundamentry/range@2.1.0'
   - '@fundamentry/scalar@4.1.0'

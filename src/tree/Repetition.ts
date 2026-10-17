@@ -4,7 +4,7 @@ import {
   Morphism,
   Optional,
 } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Option } from '@fundamentry/coproduct';
 
 import { Node } from './Node.js';
 import { Sequence } from './Sequence.js';
@@ -56,23 +56,23 @@ export class Repetition<
   static at<A extends Node, S extends Node = never>(
     index: number
   ): Optional<Repetition<A, S>, A, undefined> {
+    const element = (repetition: Repetition<A, S>) =>
+      Option.from(repetition.elements().at(index));
+
     return Optional.of(
-      FallibleMorphism.of(repetition => {
-        const element = repetition.elements().at(index);
-
-        return element ? new Success(element) : new Failure(undefined);
-      }),
+      FallibleMorphism.of(repetition => element(repetition).orFail(undefined)),
       Morphism.of(update =>
-        Morphism.of(repetition => {
-          const element = repetition.elements().at(index);
-
-          return element
-            ? new Repetition(
-                repetition.elements().with(index, update.apply(element)),
-                repetition.separators()
-              )
-            : repetition;
-        })
+        Morphism.of(repetition =>
+          element(repetition)
+            .map(
+              value =>
+                new Repetition(
+                  repetition.elements().with(index, update.apply(value)),
+                  repetition.separators()
+                )
+            )
+            .getOr(repetition)
+        )
       )
     );
   }
