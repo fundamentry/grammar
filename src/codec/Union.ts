@@ -47,15 +47,17 @@ export class Union<A extends Node> {
     update: (text: string) => string,
     slots: Slots
   ): Result<T, Mismatch> {
-    return new Writer(
-      node =>
-        this.#junction.along(node, (taken, value) =>
+    return new Writer(node =>
+      this.#junction
+        .along(node, (taken, value) =>
           this.#put(node, taken, update(String(value)), slots)
-        ) ??
-        this.#junction.fitting(node, route =>
-          Union.#create(node, route, update, slots)
-        ) ??
-        new Success(node)
+        )
+        .orElse(() =>
+          this.#junction.fitting(node, route =>
+            Union.#create(node, route, update, slots)
+          )
+        )
+        .getOr(new Success(node))
     ).write(place);
   }
 

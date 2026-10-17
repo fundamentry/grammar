@@ -1,5 +1,5 @@
 import { FallibleMorphism, Morphism, Optional } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Absent, Option, Present } from '@fundamentry/coproduct';
 
 import { type Node, type Nonterminal } from '#project/tree';
 
@@ -51,45 +51,38 @@ export class Junction<R extends Nonterminal.Rule<string>> {
         .apply(node);
 
     return Optional.of(
-      FallibleMorphism.of(
-        node =>
-          this.along(node, (_, value) => new Success(value)) ??
-          new Failure(undefined)
+      FallibleMorphism.of(node =>
+        this.along(node, (_, value) => value).orFail(undefined)
       ),
       Morphism.of(update =>
-        Morphism.of(
-          node =>
-            this.along(node, (taken, value) =>
-              replace(node, taken, update.apply(value))
-            ) ??
-            this.fitting(node, route => create(node, route, update)) ??
-            node
+        Morphism.of(node =>
+          this.along(node, (taken, value) =>
+            replace(node, taken, update.apply(value))
+          )
+            .orElse(() =>
+              this.fitting(node, route => create(node, route, update))
+            )
+            .getOr(node)
         )
       )
     );
   }
 
-  along<T>(
-    node: Node,
-    visit: (taken: Route<R>, value: Node) => T
-  ): T | undefined {
-    return this.#routes
-      .values()
-      .flatMap(route =>
-        route.preview(node).match({
-          onSuccess: value => [visit(route, value)],
-          onFailure: () => [],
-        })
-      )
-      .find(() => true);
+  along<T>(node: Node, visit: (taken: Route<R>, value: Node) => T): Option<T> {
+    return this.#routes.reduce<Option<T>>(
+      (found, route) =>
+        found.orElse(() =>
+          route.preview(node).match<Option<T>>({
+            onSuccess: value => new Present(visit(route, value)),
+            onFailure: () => new Absent(),
+          })
+        ),
+      new Absent()
+    );
   }
 
-  fitting<T>(node: Node, visit: (route: Route<R>) => T): T | undefined {
-    return this.#routes
-      .values()
-      .filter(route => route.fits(node))
-      .map(visit)
-      .find(() => true);
+  fitting<T>(node: Node, visit: (route: Route<R>) => T): Option<T> {
+    return Option.from(this.#routes.find(route => route.fits(node))).map(visit);
   }
 
   alternates(taken: Route<R>): readonly Route<R>[] {
