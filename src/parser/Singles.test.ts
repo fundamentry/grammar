@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
 import { CodePoint, Integer } from '@fundamentry/scalar';
 
@@ -43,34 +43,34 @@ describe('Singles', () => {
     it('must match a token by a terminal', () => {
       const single = new Singles<CodePoint>().of(digit);
 
-      assert(single);
-      expect(single.match(CodePoint.of('1'))).toEqual(
-        new Character(CodePoint.of('1'))
+      assert(single.present());
+      expect(single.value().match(CodePoint.of('1'))).toEqual(
+        new Present(new Character(CodePoint.of('1')))
       );
-      expect(single.match(CodePoint.of('x'))).toBeUndefined();
-      expect(single.expected).toEqual([new Named('a digit')]);
+      expect(single.value().match(CodePoint.of('x'))).toEqual(new Absent());
+      expect(single.value().expected).toEqual([new Named('a digit')]);
     });
 
     it('must match a token into a sequence of one element', () => {
       const single = new Singles<CodePoint>().of(new Concatenation([digit]));
 
-      assert(single);
-      expect(single.match(CodePoint.of('1'))).toEqual(
-        new Sequence([new Character(CodePoint.of('1'))])
+      assert(single.present());
+      expect(single.value().match(CodePoint.of('1'))).toEqual(
+        new Present(new Sequence([new Character(CodePoint.of('1'))]))
       );
-      expect(single.match(CodePoint.of('x'))).toBeUndefined();
+      expect(single.value().match(CodePoint.of('x'))).toEqual(new Absent());
     });
 
     it('must not match a token by a sequence of two elements', () => {
       expect(
         new Singles<CodePoint>().of(new Concatenation([digit, digit]))
-      ).toBeUndefined();
+      ).toEqual(new Absent());
     });
 
     it('must not match a token by an empty sequence', () => {
-      expect(
-        new Singles<CodePoint>().of(new Concatenation([]))
-      ).toBeUndefined();
+      expect(new Singles<CodePoint>().of(new Concatenation([]))).toEqual(
+        new Absent()
+      );
     });
 
     it('must match a token into the choice of the first alternative that matches it', () => {
@@ -78,12 +78,12 @@ describe('Singles', () => {
         new Alternation([letter, digit, digit])
       );
 
-      assert(single);
-      expect(single.match(CodePoint.of('1'))).toEqual(
-        new Choice(1, new Character(CodePoint.of('1')))
+      assert(single.present());
+      expect(single.value().match(CodePoint.of('1'))).toEqual(
+        new Present(new Choice(1, new Character(CodePoint.of('1'))))
       );
-      expect(single.match(CodePoint.of('!'))).toBeUndefined();
-      expect(single.expected).toEqual([
+      expect(single.value().match(CodePoint.of('!'))).toEqual(new Absent());
+      expect(single.value().expected).toEqual([
         new Named('a letter'),
         new Named('a digit'),
         new Named('a digit'),
@@ -95,11 +95,13 @@ describe('Singles', () => {
         new Singles<CodePoint>().of(
           new Alternation([digit, new Optional(digit)])
         )
-      ).toBeUndefined();
+      ).toEqual(new Absent());
     });
 
     it('must not match a token by an option', () => {
-      expect(new Singles<CodePoint>().of(new Optional(digit))).toBeUndefined();
+      expect(new Singles<CodePoint>().of(new Optional(digit))).toEqual(
+        new Absent()
+      );
     });
 
     it('must not match a token by a repetition', () => {
@@ -107,7 +109,7 @@ describe('Singles', () => {
         new Singles<CodePoint>().of(
           new Repetition(digit, Range.singleton(Integer.of(1)))
         )
-      ).toBeUndefined();
+      ).toEqual(new Absent());
     });
 
     it('must not match a token by a list', () => {
@@ -115,7 +117,7 @@ describe('Singles', () => {
         new Singles<CodePoint>().of(
           new Separated(digit, letter, Range.singleton(Integer.of(1)))
         )
-      ).toBeUndefined();
+      ).toEqual(new Absent());
     });
 
     it('must expect a label instead of what it labels', () => {
@@ -123,31 +125,31 @@ describe('Singles', () => {
         new Label(digit, new Named('a number'))
       );
 
-      assert(single);
-      expect(single.match(CodePoint.of('1'))).toEqual(
-        new Character(CodePoint.of('1'))
+      assert(single.present());
+      expect(single.value().match(CodePoint.of('1'))).toEqual(
+        new Present(new Character(CodePoint.of('1')))
       );
-      expect(single.expected).toEqual([new Named('a number')]);
+      expect(single.value().expected).toEqual([new Named('a number')]);
     });
 
     it('must match a token into a nonterminal of a rule', () => {
       const rule = { name: () => 'DIGIT' };
       const single = new Singles<CodePoint>().of(new Rule(digit, () => rule));
 
-      assert(single);
-      expect(single.match(CodePoint.of('1'))).toEqual(
-        new Nonterminal(rule, new Character(CodePoint.of('1')))
+      assert(single.present());
+      expect(single.value().match(CodePoint.of('1'))).toEqual(
+        new Present(new Nonterminal(rule, new Character(CodePoint.of('1'))))
       );
-      expect(single.match(CodePoint.of('x'))).toBeUndefined();
-      expect(single.expected).toEqual([new Named('DIGIT')]);
+      expect(single.value().match(CodePoint.of('x'))).toEqual(new Absent());
+      expect(single.value().expected).toEqual([new Named('DIGIT')]);
     });
 
     it('must match a token through a reference', () => {
       const single = new Singles<CodePoint>().of(new Reference(() => digit));
 
-      assert(single);
-      expect(single.match(CodePoint.of('1'))).toEqual(
-        new Character(CodePoint.of('1'))
+      assert(single.present());
+      expect(single.value().match(CodePoint.of('1'))).toEqual(
+        new Present(new Character(CodePoint.of('1')))
       );
     });
 
@@ -157,7 +159,7 @@ describe('Singles', () => {
         digit,
       ]);
 
-      expect(new Singles<CodePoint>().of(rule)).toBeUndefined();
+      expect(new Singles<CodePoint>().of(rule)).toEqual(new Absent());
     });
 
     it('must not match a token by expressions that refer to each other', () => {
@@ -170,8 +172,8 @@ describe('Singles', () => {
       };
       const singles = new Singles<CodePoint>();
 
-      expect(singles.of(grammar.first)).toBeUndefined();
-      expect(singles.of(grammar.second)).toBeUndefined();
+      expect(singles.of(grammar.first)).toEqual(new Absent());
+      expect(singles.of(grammar.second)).toEqual(new Absent());
     });
 
     it('must analyse an expression once', () => {

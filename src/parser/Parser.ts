@@ -1,4 +1,4 @@
-import { type Result } from '@fundamentry/coproduct';
+import { Option as Maybe, type Result } from '@fundamentry/coproduct';
 import { type Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 import { type Point } from '@fundamentry/stream';
@@ -265,18 +265,19 @@ export class Parser<in out Token> implements Expression.Composites<
     expected,
   }: Singles.Single<Token>): Parser.Draft<Token> {
     return {
-      parse: (point, context, continuation) => {
-        const step = point.step();
-        const value = step && match(step.value);
-
-        if (step && value)
-          context.succeed(continuation, [{ value, rest: step.rest }]);
-        else
-          context.fail(
-            continuation.relabel(Frontier.expected(point, ...expected))
-          );
-      },
-      starts: token => token !== undefined && match(token) !== undefined,
+      parse: (point, context, continuation) =>
+        Maybe.from(point.step())
+          .flatMap(({ value, rest }) =>
+            match(value).map(node => ({ value: node, rest }))
+          )
+          .match({
+            onPresent: step => context.succeed(continuation, [step]),
+            onAbsent: () =>
+              context.fail(
+                continuation.relabel(Frontier.expected(point, ...expected))
+              ),
+          }),
+      starts: token => Maybe.from(token).flatMap(match).present(),
       expected,
     };
   }

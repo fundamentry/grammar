@@ -29,6 +29,20 @@
       ]
     },
     {
+      "implements": "Fallback.Preferred",
+      "members": [
+        "terminal",
+        "concatenation",
+        "alternation",
+        "optional",
+        "repetition",
+        "separated",
+        "label",
+        "rule",
+        "reference"
+      ]
+    },
+    {
       "implements": "Expression.Composites",
       "members": [
         "concatenation",

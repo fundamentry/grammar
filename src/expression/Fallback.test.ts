@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
+import { Absent, Present } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
@@ -32,13 +33,29 @@ const recording = (source: string) =>
       ],
   });
 
+const preferring = new Proxy(
+  {} as Fallback.Preferred<Character, string, Visit>,
+  {
+    get:
+      (_, method) =>
+      (...args: unknown[]) =>
+        new Present([
+          'preferred',
+          method,
+          ...args.map(arg => (arg instanceof Function ? Function : arg)),
+        ]),
+  }
+);
+
 const declining = new Proxy(
   {} as Fallback.Preferred<Character, string, Visit>,
   {
     get:
       (_, method) =>
       (...args: unknown[]) =>
-        method === 'terminal' ? ['preferred', method, ...args] : undefined,
+        method === 'terminal'
+          ? new Present(['preferred', method, ...args])
+          : new Absent(),
   }
 );
 
@@ -92,7 +109,7 @@ describe('Fallback', () => {
 
         expect(
           expression.accept(
-            new Fallback(recording('preferred'), lift, recording('otherwise')),
+            new Fallback(preferring, lift, recording('otherwise')),
             'input'
           )
         ).toEqual(lift(expression.accept(recording('preferred'), 'input')));
