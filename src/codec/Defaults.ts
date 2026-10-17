@@ -1,4 +1,10 @@
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Failure,
+  Option,
+  Present,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
 import { type CodePoint, type Integer } from '@fundamentry/scalar';
 
@@ -22,17 +28,18 @@ export class Defaults implements Expression.Visitor<
   }
 
   terminal(_: unknown, expectation: Expectation): Defaults.Text {
-    const first =
-      expectation instanceof Characters
-        ? expectation.ranges().span().lowerEndpoint()
-        : undefined;
-
-    return first &&
-      expectation.equals(
-        new Characters(RangeSet.from([Range.singleton(first)]))
+    return new Present(expectation)
+      .filter(candidate => candidate instanceof Characters)
+      .flatMap(characters =>
+        Option.from(characters.ranges().span().lowerEndpoint())
       )
-      ? new Success(String(first))
-      : new Failure(expectation);
+      .filter(first =>
+        expectation.equals(
+          new Characters(RangeSet.from([Range.singleton(first)]))
+        )
+      )
+      .map(String)
+      .orFail(expectation);
   }
 
   concatenation(
