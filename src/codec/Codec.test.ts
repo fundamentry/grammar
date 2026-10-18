@@ -307,6 +307,32 @@ describe('Codec', () => {
       expect(outcome.error().offset()).toBe(2);
     });
 
+    it.each([
+      ['a high surrogate', 'x😀\uD800', "'\\uD800'"],
+      ['a low surrogate', 'x😀\uDC00y', "'\\uDC00'"],
+    ])(
+      'must report %s that stands alone, counting code points',
+      (_, input, found) => {
+        const outcome = parse(digit.or(letter).oneOrMore(), input);
+
+        assert(!outcome.ok());
+        expect(String(outcome.error())).toBe(
+          `Expected a character, got ${found}`
+        );
+        expect(outcome.error().offset()).toBe(2);
+      }
+    );
+
+    it('must report a lone surrogate before any mismatch that comes earlier', () => {
+      const outcome = parse(digit, 'x\uD800');
+
+      assert(!outcome.ok());
+      expect(String(outcome.error())).toBe(
+        "Expected a character, got '\\uD800'"
+      );
+      expect(outcome.error().offset()).toBe(1);
+    });
+
     it('must report the furthest failure across backtracked branches', () => {
       const outcome = parse(
         build.sequence(digit.or(build.sequence(digit, digit)), letter),

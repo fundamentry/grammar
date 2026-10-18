@@ -24,7 +24,7 @@ import {
   Separated,
   Terminal,
 } from '#project/expression';
-import { type Mismatch } from '#project/mismatch';
+import { Mismatch } from '#project/mismatch';
 import { type Misprint } from '#project/misprint';
 import { Parser } from '#project/parser';
 import { Printer } from '#project/printer';
@@ -227,9 +227,11 @@ export class Codec<in out Value extends Node> {
   parse(input: string): Codec.Parsed<Value> {
     this.#parser ??= new Parser(this.#expression);
 
-    return this.#parser
-      .parse(Point.of(input[Symbol.iterator]().map(CodePoint.of)))
-      .map(value => value as Value);
+    return input.isWellFormed()
+      ? this.#parser
+          .parse(Point.of(input[Symbol.iterator]().map(CodePoint.of)))
+          .map(value => value as Value)
+      : new Failure(Codec.#surrogate(input));
   }
 
   print(value: Value): Codec.Printed {
@@ -416,6 +418,18 @@ export class Codec<in out Value extends Node> {
 
   #part<Part extends Node>(index: number): Codec<Part> {
     return new Codec(new Parts(this.#expression).at(index));
+  }
+
+  static #surrogate(input: string): Mismatch {
+    const origin = Point.of(input);
+    const { rest } = origin.span(character => character.isWellFormed());
+    const unit = String(rest.peek()).charCodeAt(0).toString(16).toUpperCase();
+
+    return new Mismatch(
+      rest.distanceFrom(origin),
+      [new Named('a character')],
+      `'\\u${unit}'`
+    );
   }
 
   static #routes<R extends Nonterminal.Rule<string>>(
