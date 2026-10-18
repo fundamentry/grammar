@@ -30,19 +30,49 @@ const mismatch = (text: string): Mismatch => {
 };
 
 describe('Reading', () => {
+  describe('current', () => {
+    it('must read its tree as the current text', () => {
+      const reading = Reading.current(tree('42'));
+
+      expect(reading.tree()).toEqual(tree('42'));
+      expect(reading.isCurrent()).toBe(true);
+      expect(reading.diagnostics()).toEqual([]);
+    });
+  });
+
+  describe('stale', () => {
+    it('must keep its tree and report why the text after it was not read', () => {
+      const reading = Reading.stale(tree('42'), mismatch('4x'));
+
+      expect(reading.tree()).toEqual(tree('42'));
+      expect(reading.isCurrent()).toBe(false);
+      expect(reading.diagnostics()).toEqual([mismatch('4x')]);
+    });
+  });
+
   describe('tree', () => {
     it('must return the tree it was read as', () => {
-      expect(new Reading(tree('42')).tree()).toEqual(tree('42'));
+      expect(Reading.current(tree('42')).tree()).toEqual(tree('42'));
+    });
+  });
+
+  describe('isCurrent', () => {
+    it('must hold when its latest read succeeded', () => {
+      expect(Reading.current(tree('42')).isCurrent()).toBe(true);
+    });
+
+    it('must not hold when its latest read failed', () => {
+      expect(Reading.stale(tree('42'), mismatch('4x')).isCurrent()).toBe(false);
     });
   });
 
   describe('diagnostics', () => {
-    it('must report nothing by default', () => {
-      expect(new Reading(tree('42')).diagnostics()).toEqual([]);
+    it('must report nothing when its latest read succeeded', () => {
+      expect(Reading.current(tree('42')).diagnostics()).toEqual([]);
     });
 
-    it('must return the diagnostics it was read with', () => {
-      expect(new Reading(tree('42'), [mismatch('4x')]).diagnostics()).toEqual([
+    it('must report why its latest read failed', () => {
+      expect(Reading.stale(tree('42'), mismatch('4x')).diagnostics()).toEqual([
         mismatch('4x'),
       ]);
     });
@@ -51,13 +81,15 @@ describe('Reading', () => {
   describe('next', () => {
     it('must take the tree of a successful parse', () => {
       expect(
-        new Reading(tree('42')).next(new Success(tree('43'))).tree()
+        Reading.current(tree('42'))
+          .next(new Success(tree('43')))
+          .tree()
       ).toEqual(tree('43'));
     });
 
     it('must drop the diagnostics of the last parse when the next succeeds', () => {
       expect(
-        new Reading(tree('42'), [mismatch('4x')])
+        Reading.stale(tree('42'), mismatch('4x'))
           .next(new Success(tree('43')))
           .diagnostics()
       ).toEqual([]);
@@ -65,13 +97,15 @@ describe('Reading', () => {
 
     it('must keep its tree when the next parse fails', () => {
       expect(
-        new Reading(tree('42')).next(new Failure(mismatch('4x'))).tree()
+        Reading.current(tree('42'))
+          .next(new Failure(mismatch('4x')))
+          .tree()
       ).toEqual(tree('42'));
     });
 
     it('must report only the mismatch of the next parse when it fails', () => {
       expect(
-        new Reading(tree('42'), [mismatch('4x')])
+        Reading.stale(tree('42'), mismatch('4x'))
           .next(new Failure(mismatch('x')))
           .diagnostics()
       ).toEqual([mismatch('x')]);
@@ -81,42 +115,42 @@ describe('Reading', () => {
   describe('equals', () => {
     it('must equal a reading of the same tree with the same diagnostics', () => {
       expect(
-        new Reading(tree('42'), [mismatch('4x')]).equals(
-          new Reading(tree('42'), [mismatch('4x')])
+        Reading.stale(tree('42'), mismatch('4x')).equals(
+          Reading.stale(tree('42'), mismatch('4x'))
         )
       ).toBe(true);
     });
 
     it('must not equal a reading of another tree', () => {
-      expect(new Reading(tree('42')).equals(new Reading(tree('43')))).toBe(
-        false
-      );
+      expect(
+        Reading.current(tree('42')).equals(Reading.current(tree('43')))
+      ).toBe(false);
     });
 
-    it('must not equal a reading with more diagnostics', () => {
+    it('must not equal a reading whose latest read failed', () => {
       expect(
-        new Reading(tree('42')).equals(
-          new Reading(tree('42'), [mismatch('4x')])
+        Reading.current(tree('42')).equals(
+          Reading.stale(tree('42'), mismatch('4x'))
         )
       ).toBe(false);
     });
 
-    it('must not equal a reading with other diagnostics', () => {
+    it('must not equal a reading whose latest read failed otherwise', () => {
       expect(
-        new Reading(tree('42'), [mismatch('4x')]).equals(
-          new Reading(tree('42'), [mismatch('x')])
+        Reading.stale(tree('42'), mismatch('4x')).equals(
+          Reading.stale(tree('42'), mismatch('x'))
         )
       ).toBe(false);
     });
 
     it('must not equal a value that is not a reading', () => {
-      expect(new Reading(tree('42')).equals(tree('42'))).toBe(false);
+      expect(Reading.current(tree('42')).equals(tree('42'))).toBe(false);
     });
   });
 
   describe('toString', () => {
     it('must render a reading as its tree followed by its diagnostics', () => {
-      expect(String(new Reading(tree('42'), [mismatch('4x')]))).toBe(
+      expect(String(Reading.stale(tree('42'), mismatch('4x')))).toBe(
         `42\n${String(mismatch('4x'))}`
       );
     });

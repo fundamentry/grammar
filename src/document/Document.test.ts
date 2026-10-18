@@ -50,6 +50,22 @@ describe('Document', () => {
     });
   });
 
+  describe('isRead', () => {
+    it('must hold for a document that was just read', () => {
+      expect(read('42').isRead()).toBe(true);
+    });
+
+    it('must not hold once its grammar does not parse an edited text', () => {
+      expect(read('42').apply(replace(1, 'x')).isRead()).toBe(false);
+    });
+
+    it('must hold again once an edit makes its text parse', () => {
+      expect(
+        read('42').apply(replace(1, 'x')).apply(replace(1, '3')).isRead()
+      ).toBe(true);
+    });
+  });
+
   describe('diagnostics', () => {
     it('must report nothing for text its grammar parses', () => {
       expect(read('42').diagnostics()).toEqual([]);

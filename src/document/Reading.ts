@@ -1,3 +1,5 @@
+import { Equatable } from '@fundamentry/trait';
+
 import { type Codec } from '#project/codec';
 import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
@@ -6,27 +8,39 @@ import { type Node } from '#project/tree';
 export class Reading<T extends Node> extends Data {
   readonly #tree: T;
 
-  readonly #diagnostics: readonly Mismatch[];
+  readonly #mismatch?: Mismatch;
 
-  constructor(tree: T, diagnostics: readonly Mismatch[] = []) {
+  private constructor(tree: T, mismatch?: Mismatch) {
     super();
 
     this.#tree = tree;
-    this.#diagnostics = diagnostics;
+    this.#mismatch = mismatch;
+  }
+
+  static current<T extends Node>(tree: T): Reading<T> {
+    return new Reading(tree);
+  }
+
+  static stale<T extends Node>(tree: T, mismatch: Mismatch): Reading<T> {
+    return new Reading(tree, mismatch);
   }
 
   tree(): T {
     return this.#tree;
   }
 
+  isCurrent(): boolean {
+    return !this.#mismatch;
+  }
+
   diagnostics(): readonly Mismatch[] {
-    return this.#diagnostics;
+    return this.#mismatch ? [this.#mismatch] : [];
   }
 
   next(parsed: Codec.Parsed<T>): Reading<T> {
     return parsed.match({
-      onSuccess: tree => new Reading(tree),
-      onFailure: mismatch => new Reading(this.#tree, [mismatch]),
+      onSuccess: tree => Reading.current(tree),
+      onFailure: mismatch => Reading.stale(this.#tree, mismatch),
     });
   }
 
@@ -34,14 +48,11 @@ export class Reading<T extends Node> extends Data {
     return (
       other instanceof Reading &&
       this.#tree.equals(other.#tree) &&
-      this.#diagnostics.length === other.#diagnostics.length &&
-      this.#diagnostics.every((diagnostic, index) =>
-        diagnostic.equals(other.#diagnostics[index])
-      )
+      Equatable.equals<unknown>(this.#mismatch, other.#mismatch)
     );
   }
 
   override toString(): string {
-    return [this.#tree, ...this.#diagnostics].join('\n');
+    return [this.#tree, ...this.diagnostics()].join('\n');
   }
 }

@@ -28,11 +28,15 @@ export class Document<T extends Node> extends Data {
   ): Codec.Parsed<Document<T>> {
     return grammar
       .parse(text)
-      .map(tree => new Document(grammar, text, new Reading(tree)));
+      .map(tree => new Document(grammar, text, Reading.current(tree)));
   }
 
   tree(): T {
     return this.#reading.tree();
+  }
+
+  isRead(): boolean {
+    return this.#reading.isCurrent();
   }
 
   diagnostics(): readonly Mismatch[] {
