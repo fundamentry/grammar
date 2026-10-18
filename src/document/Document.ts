@@ -4,6 +4,7 @@ import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
 import { type Edit } from './Edit.js';
+import { Patch } from './Patch.js';
 import { Reading } from './Reading.js';
 
 export class Document<T extends Node> extends Data {
@@ -38,8 +39,8 @@ export class Document<T extends Node> extends Data {
     return this.#reading.diagnostics();
   }
 
-  apply(edit: Edit): Document<T> {
-    const text = edit.apply(this.#text);
+  apply(...edits: readonly Edit[]): Document<T> {
+    const text = new Patch(edits).apply(this.#text);
 
     return new Document(
       this.#grammar,

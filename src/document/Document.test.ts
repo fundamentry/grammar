@@ -83,6 +83,24 @@ describe('Document', () => {
         read('42').apply(replace(1, 'x')).apply(replace(1, '3')).diagnostics()
       ).toEqual([]);
     });
+
+    it('must apply every edit to the text before them', () => {
+      expect(read('42').apply(replace(0, '77'), replace(1, '8')).print()).toBe(
+        '778'
+      );
+    });
+
+    it('must read the text once every edit is applied', () => {
+      expect(
+        read('42').apply(replace(0, '77'), replace(1, '8')).tree()
+      ).toEqual(tree('778'));
+    });
+
+    it('must refuse edits that conflict', () => {
+      expect(() => read('42').apply(replace(1, '3'), replace(1, '4'))).toThrow(
+        'Edits [1..2) "3" and [1..2) "4" conflict'
+      );
+    });
   });
 
   describe('print', () => {

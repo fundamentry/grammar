@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
+import { Comparable } from '@fundamentry/trait';
 
 import { Edit } from './Edit.js';
 
@@ -63,6 +64,116 @@ describe('Edit', () => {
       expect(new Edit(Range.closedOpen(at(1), at(2)), 'x').apply('😀12')).toBe(
         '😀x2'
       );
+    });
+  });
+
+  describe('within', () => {
+    it('must keep a range that lies within the text', () => {
+      expect(
+        new Edit(Range.closedOpen(at(1), at(3)), 'x').within('1234')
+      ).toEqual(new Edit(Range.closedOpen(at(1), at(3)), 'x'));
+    });
+
+    it('must narrow a range to the code points of the text', () => {
+      expect(
+        new Edit(Range.closedOpen(at(-1), at(8)), 'x').within('1234')
+      ).toEqual(new Edit(Range.closedOpen(at(0), at(4)), 'x'));
+    });
+
+    it('must move a range past the end to an insertion at the end', () => {
+      expect(
+        new Edit(Range.closedOpen(at(6), at(8)), 'x').within('1234')
+      ).toEqual(new Edit(Range.closedOpen(at(4), at(4)), 'x'));
+    });
+  });
+
+  describe('conflicts', () => {
+    it.each([
+      [
+        'ranges that overlap',
+        Range.closedOpen(at(1), at(3)),
+        Range.closedOpen(at(2), at(4)),
+      ],
+      [
+        'the same range',
+        Range.closedOpen(at(1), at(3)),
+        Range.closedOpen(at(1), at(3)),
+      ],
+      [
+        'an insertion inside a replaced range',
+        Range.closedOpen(at(1), at(3)),
+        Range.closedOpen(at(2), at(2)),
+      ],
+      [
+        'a range with no upper bound and a range after its start',
+        Range.atLeast(at(2)),
+        Range.closedOpen(at(5), at(6)),
+      ],
+    ])('must conflict for %s', (_, first, second) => {
+      expect(new Edit(first, 'x').conflicts(new Edit(second, 'y'))).toBe(true);
+      expect(new Edit(second, 'y').conflicts(new Edit(first, 'x'))).toBe(true);
+    });
+
+    it.each([
+      [
+        'ranges that touch',
+        Range.closedOpen(at(0), at(2)),
+        Range.closedOpen(at(2), at(4)),
+      ],
+      [
+        'insertions at the same place',
+        Range.closedOpen(at(2), at(2)),
+        Range.closedOpen(at(2), at(2)),
+      ],
+      [
+        'an insertion where a replaced range starts',
+        Range.closedOpen(at(1), at(1)),
+        Range.closedOpen(at(1), at(3)),
+      ],
+      [
+        'an insertion where a replaced range ends',
+        Range.closedOpen(at(3), at(3)),
+        Range.closedOpen(at(1), at(3)),
+      ],
+    ])('must not conflict for %s', (_, first, second) => {
+      expect(new Edit(first, 'x').conflicts(new Edit(second, 'y'))).toBe(false);
+      expect(new Edit(second, 'y').conflicts(new Edit(first, 'x'))).toBe(false);
+    });
+  });
+
+  describe('compareTo', () => {
+    it('must order edits by where their ranges start', () => {
+      expect(
+        new Edit(Range.closedOpen(at(1), at(3)), 'x').compareTo(
+          new Edit(Range.closedOpen(at(2), at(3)), 'x')
+        )
+      ).toBeLessThan(0);
+    });
+
+    it('must order an insertion before a replacement that starts at the same place', () => {
+      expect(
+        new Edit(Range.closedOpen(at(2), at(4)), 'x').compareTo(
+          new Edit(Range.closedOpen(at(2), at(2)), 'x')
+        )
+      ).toBeGreaterThan(0);
+    });
+
+    it('must order edits of the same range alike whatever their text', () => {
+      expect(
+        new Edit(Range.closedOpen(at(2), at(2)), 'x').compareTo(
+          new Edit(Range.closedOpen(at(2), at(2)), 'y')
+        )
+      ).toBe(0);
+    });
+  });
+
+  describe('[Comparable.symbol]', () => {
+    it('must order edits by where their ranges start', () => {
+      expect(
+        new Edit(Range.closedOpen(at(1), at(3)), 'x')[Comparable.symbol](
+          new Edit(Range.closedOpen(at(2), at(3)), 'x')
+        )
+      ).toBeLessThan(0);
     });
   });
 
