@@ -38,7 +38,7 @@ const conversion = PartialIso.of<CodePoint, Character, string, string>(
 
 const letter = new Terminal(
   conversion,
-  new Characters(RangeSet.from([Range.singleton(CodePoint.of('a'))]))
+  new Characters(RangeSet.of(Range.singleton(CodePoint.of('a'))))
 );
 
 const A = new Character(CodePoint.of('a'));

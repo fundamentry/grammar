@@ -1,4 +1,4 @@
-import { type Range } from '@fundamentry/range';
+import { BelowValue, type Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
 import { Data } from '#project/data';
@@ -60,8 +60,12 @@ export class Term extends Data {
 
     const count = (value?: Integer) => (value?.value() ? value.toString() : '');
 
-    const minimum = canonical.lowerEndpoint() ?? Integer.of(0);
-    const maximum = canonical.upperEndpoint()?.decrement();
+    const lower = canonical.lower();
+    const upper = canonical.upper();
+
+    const minimum = lower instanceof BelowValue ? lower.value() : Integer.of(0);
+    const maximum =
+      upper instanceof BelowValue ? upper.value().decrement() : undefined;
 
     const prefix = maximum?.equals(minimum)
       ? minimum.toString()

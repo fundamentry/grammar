@@ -1,4 +1,4 @@
-import { Range } from '@fundamentry/range';
+import { BelowValue, Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
 import { type Node, Option, Repetition, Sequence } from '#project/tree';
@@ -45,18 +45,16 @@ export class Separated<Token> implements Expression<Token> {
   }
 
   static rest(bounds: Range<Integer>): Range<Integer> {
-    const items = bounds
-      .intersection(Range.atLeast(Integer.of(1)))
-      ?.canonical();
-    const lower = items?.lowerEndpoint();
-    const upper = items?.upperEndpoint();
+    const items = bounds.clamp(Range.atLeast(Integer.of(1))).canonical();
+    const lower = items.lower();
+    const upper = items.upper();
 
-    if (!lower || items?.isEmpty())
+    if (!(lower instanceof BelowValue) || items.isEmpty())
       throw new RangeError(`Invalid list bounds: ${String(bounds)}`);
 
-    return upper
-      ? Range.closedOpen(lower.decrement(), upper.decrement())
-      : Range.atLeast(lower.decrement());
+    return upper instanceof BelowValue
+      ? Range.closedOpen(lower.value().decrement(), upper.value().decrement())
+      : Range.atLeast(lower.value().decrement());
   }
 
   static collect(expanded: Node): Repetition<Node, Node> {

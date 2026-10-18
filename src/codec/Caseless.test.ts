@@ -29,7 +29,7 @@ const conversion = PartialIso.of<CodePoint, Character, string, string>(
 const letter = (character: string) =>
   new Terminal(
     conversion,
-    new Characters(RangeSet.from([Range.singleton(CodePoint.of(character))]))
+    new Characters(RangeSet.of(Range.singleton(CodePoint.of(character))))
   );
 
 const rendered: (within: Characters) => Expression<CodePoint> = within =>

@@ -138,9 +138,9 @@ describe('Codec', () => {
   });
 
   describe('character', () => {
-    const digits = RangeSet.from([
-      Range.closed(CodePoint.of('0'), CodePoint.of('9')),
-    ]);
+    const digits = RangeSet.of(
+      Range.closed(CodePoint.of('0'), CodePoint.of('9'))
+    );
     const numeral = build.character(digits);
 
     it('must parse a code point within its ranges', () => {

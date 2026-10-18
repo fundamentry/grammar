@@ -6,13 +6,9 @@ import { CodePoint } from '@fundamentry/scalar';
 import { Characters } from './Characters.js';
 import { Named } from './Named.js';
 
-const DIGITS = RangeSet.from([
-  Range.closed(CodePoint.of('0'), CodePoint.of('9')),
-]);
+const DIGITS = RangeSet.of(Range.closed(CodePoint.of('0'), CodePoint.of('9')));
 
-const LETTERS = RangeSet.from([
-  Range.closed(CodePoint.of('a'), CodePoint.of('z')),
-]);
+const LETTERS = RangeSet.of(Range.closed(CodePoint.of('a'), CodePoint.of('z')));
 
 describe('Characters', () => {
   describe('instanceof', () => {
@@ -30,19 +26,19 @@ describe('Characters', () => {
   });
 
   it('must render each of its ranges as an element', () => {
-    const ranges = RangeSet.from([
+    const ranges = RangeSet.of(
       Range.closed(CodePoint.of('0'), CodePoint.of('9')),
-      Range.singleton(CodePoint.of('t')),
-    ]);
+      Range.singleton(CodePoint.of('t'))
+    );
 
     expect(new Characters(ranges).elements()).toEqual(['%x30-39', '%x74']);
   });
 
   it('must render as the alternation of its elements', () => {
-    const ranges = RangeSet.from([
+    const ranges = RangeSet.of(
       Range.closed(CodePoint.of('0'), CodePoint.of('9')),
-      Range.singleton(CodePoint.of('t')),
-    ]);
+      Range.singleton(CodePoint.of('t'))
+    );
 
     expect(String(new Characters(ranges))).toBe('%x30-39 / %x74');
   });

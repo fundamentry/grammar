@@ -37,11 +37,11 @@ export class Characters extends Expectation {
         );
 
     return new Characters(
-      RangeSet.from([
+      RangeSet.of(
         ...this.#ranges.asRanges(),
         ...swapped(0x41, 0x20),
-        ...swapped(0x61, -0x20),
-      ])
+        ...swapped(0x61, -0x20)
+      )
     );
   }
 

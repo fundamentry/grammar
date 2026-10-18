@@ -1,4 +1,4 @@
-import { type Range } from '@fundamentry/range';
+import { AboveAll, type Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 import { type Point } from '@fundamentry/stream';
 
@@ -26,7 +26,9 @@ export class Repetitions {
     const states = new Cache<number, Spans<Token>>(new Map());
 
     const state = (count: Integer, satisfied: boolean) =>
-      satisfied && !this.#bounds.hasUpperBound() ? Infinity : count.value();
+      satisfied && this.#bounds.upper() instanceof AboveAll
+        ? Infinity
+        : count.value();
 
     const path: Node[] = [];
 

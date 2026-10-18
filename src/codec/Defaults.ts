@@ -1,11 +1,5 @@
-import {
-  Failure,
-  Option,
-  Present,
-  type Result,
-  Success,
-} from '@fundamentry/coproduct';
-import { Range, RangeSet } from '@fundamentry/range';
+import { Failure, Present, type Result, Success } from '@fundamentry/coproduct';
+import { BelowValue, Range, RangeSet, ValueCut } from '@fundamentry/range';
 import { type CodePoint, type Integer } from '@fundamentry/scalar';
 
 import { Characters, type Expectation, Named } from '#project/expectation';
@@ -30,13 +24,11 @@ export class Defaults implements Expression.Visitor<
   terminal(_: unknown, expectation: Expectation): Defaults.Text {
     return new Present(expectation)
       .filter(candidate => candidate instanceof Characters)
-      .flatMap(characters =>
-        Option.from(characters.ranges().span().lowerEndpoint())
-      )
+      .map(characters => characters.ranges().span().lower())
+      .filter(lower => lower instanceof ValueCut)
+      .map(lower => lower.value())
       .filter(first =>
-        expectation.equals(
-          new Characters(RangeSet.from([Range.singleton(first)]))
-        )
+        expectation.equals(new Characters(RangeSet.of(Range.singleton(first))))
       )
       .map(String)
       .orFail(expectation);
@@ -79,7 +71,8 @@ export class Defaults implements Expression.Visitor<
     bounds: Range<Integer>,
     rules: Defaults.Rules
   ): Defaults.Text {
-    const minimum = bounds.canonical().lowerEndpoint()?.value() ?? 0;
+    const lower = bounds.canonical().lower();
+    const minimum = lower instanceof BelowValue ? lower.value().value() : 0;
 
     return minimum
       ? element.accept(this, rules).map(text => text.repeat(minimum))

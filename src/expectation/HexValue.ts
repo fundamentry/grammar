@@ -1,10 +1,13 @@
-import { type Range } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { Range } from '@fundamentry/range';
+import { CodePoint } from '@fundamentry/scalar';
 
 import { Data } from '#project/data';
 
 export class HexValue extends Data {
-  static readonly #last = 0x10ffff;
+  static readonly #codePoints = Range.closed(
+    CodePoint.of(0),
+    CodePoint.of(0x10ffff)
+  );
 
   readonly #values: readonly number[];
 
@@ -18,12 +21,13 @@ export class HexValue extends Data {
   }
 
   static range(range: Range<CodePoint>): HexValue {
+    const bounded = range.clamp(HexValue.#codePoints);
     const first =
-      (range.lowerEndpoint()?.value() ?? 0) +
-      Number(range.lowerBoundType() === 'OPEN');
+      bounded.lower().value().value() +
+      Number(bounded.lowerBoundType() === 'OPEN');
     const last =
-      (range.upperEndpoint()?.value() ?? HexValue.#last) -
-      Number(range.upperBoundType() === 'OPEN');
+      bounded.upper().value().value() -
+      Number(bounded.upperBoundType() === 'OPEN');
 
     return new HexValue(first === last ? [first] : [first, last], '-');
   }

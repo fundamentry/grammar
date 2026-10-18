@@ -5,10 +5,10 @@ import { Expectation } from './Expectation.js';
 import { HexValue } from './HexValue.js';
 
 export class Quoted extends Expectation {
-  static readonly #quotable = RangeSet.from([
+  static readonly #quotable = RangeSet.of(
     Range.closed(CodePoint.of(0x20), CodePoint.of(0x21)),
-    Range.closed(CodePoint.of(0x23), CodePoint.of(0x7e)),
-  ]);
+    Range.closed(CodePoint.of(0x23), CodePoint.of(0x7e))
+  );
 
   readonly #text: string;
 
