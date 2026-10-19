@@ -4,6 +4,7 @@ import { Range } from '@fundamentry/range';
 import { type Codec } from '#project/codec';
 import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
+import { type Rule } from '#project/rule';
 import { Node } from '#project/tree';
 
 import { type Divergence } from './Divergence.js';
@@ -95,17 +96,14 @@ export class Document<T extends Node> extends Data {
       });
   }
 
-  replace(
-    pick: (tree: T) => Iterable<Node>,
-    update: (text: string) => string
-  ): Document<T> {
+  replace(rules: Rule.Any, update: (text: string) => string): Document<T> {
     return this.#reading.writable().match({
       onSuccess: tree => {
         const layout = new Layout(tree);
 
         return this.apply(
           ...Array.from(
-            pick(tree),
+            rules.in(tree),
             node => new Edit(layout.range(node), update(String(node)))
           )
         );
