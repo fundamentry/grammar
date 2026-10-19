@@ -5,6 +5,7 @@ import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
+import { Divergence } from './Divergence.js';
 import { type Refusal } from './Refusal.js';
 
 export class Reading<T extends Node> extends Data {
@@ -12,14 +13,18 @@ export class Reading<T extends Node> extends Data {
 
   readonly #mismatch?: Mismatch;
 
-  readonly #refusal?: Refusal;
+  readonly #report?: Divergence | Refusal;
 
-  private constructor(tree: T, mismatch?: Mismatch, refusal?: Refusal) {
+  private constructor(
+    tree: T,
+    mismatch?: Mismatch,
+    report?: Divergence | Refusal
+  ) {
     super();
 
     this.#tree = tree;
     this.#mismatch = mismatch;
-    this.#refusal = refusal;
+    this.#report = report;
   }
 
   static current<T extends Node>(tree: T): Reading<T> {
@@ -38,8 +43,8 @@ export class Reading<T extends Node> extends Data {
     return !this.#mismatch;
   }
 
-  diagnostics(): readonly (Mismatch | Refusal)[] {
-    return [this.#mismatch, this.#refusal].filter(
+  diagnostics(): readonly (Divergence | Mismatch | Refusal)[] {
+    return [this.#mismatch, this.#report].filter(
       diagnostic => diagnostic !== undefined
     );
   }
@@ -51,8 +56,16 @@ export class Reading<T extends Node> extends Data {
     });
   }
 
-  refused(refusal: Refusal): Reading<T> {
-    return new Reading(this.#tree, this.#mismatch, refusal);
+  compared(written: T): Reading<T> {
+    return this.isCurrent()
+      ? Divergence.between(written, this.#tree)
+          .map(divergence => this.reported(divergence))
+          .getOr(this)
+      : this;
+  }
+
+  reported(report: Divergence | Refusal): Reading<T> {
+    return new Reading(this.#tree, this.#mismatch, report);
   }
 
   override equals(other: unknown): boolean {
@@ -60,7 +73,7 @@ export class Reading<T extends Node> extends Data {
       other instanceof Reading &&
       this.#tree.equals(other.#tree) &&
       Equatable.equals<unknown>(this.#mismatch, other.#mismatch) &&
-      Equatable.equals<unknown>(this.#refusal, other.#refusal)
+      Equatable.equals<unknown>(this.#report, other.#report)
     );
   }
 

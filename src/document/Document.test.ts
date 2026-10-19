@@ -4,6 +4,7 @@ import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
 import { Rule } from '#project/rule';
+import { Choice } from '#project/tree';
 
 import { Document } from './Document.js';
 import { Edit } from './Edit.js';
@@ -210,6 +211,31 @@ describe('Document', () => {
       read('42').apply(replace(1, 'x')).update(update);
 
       expect(update).not.toHaveBeenCalled();
+    });
+
+    it('must report an update that reads back differently', () => {
+      const LETTER = new Rule('LETTER', codec => codec.character(['a', 'z']));
+      const NAME = new Rule('name', codec =>
+        codec.choice(DIGIT, LETTER).oneOrMore()
+      );
+      const HOST = new Rule('host', codec => codec.choice(NUMBER, NAME));
+      const document = Document.read(HOST, '12');
+      const name = NAME.parse('34');
+
+      assert(document.ok());
+      assert(name.ok());
+
+      const updated = document
+        .value()
+        .update(current =>
+          HOST.in(current).elements().set(new Choice(1, name.value()))
+        );
+
+      expect(updated.print()).toBe('34');
+      expect(updated.isRead()).toBe(true);
+      expect(updated.diagnostics().map(String)).toEqual([
+        'The update reads back as number instead of name at [0..2)',
+      ]);
     });
 
     it('must report nothing once an update succeeds after a refusal', () => {

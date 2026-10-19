@@ -113,9 +113,23 @@ describe('Reading', () => {
     });
   });
 
-  describe('refused', () => {
+  describe('compared', () => {
+    it('must report nothing when it reads what was written', () => {
+      expect(
+        Reading.current(tree('42')).compared(tree('42')).diagnostics()
+      ).toEqual([]);
+    });
+
+    it('must leave a reading whose latest read failed as it is', () => {
+      expect(
+        Reading.stale(tree('42'), mismatch('4x')).compared(tree('43'))
+      ).toEqual(Reading.stale(tree('42'), mismatch('4x')));
+    });
+  });
+
+  describe('reported', () => {
     it('must keep its tree and whether it is current', () => {
-      const reading = Reading.stale(tree('42'), mismatch('4x')).refused(
+      const reading = Reading.stale(tree('42'), mismatch('4x')).reported(
         Refusal.stale()
       );
 
@@ -123,18 +137,18 @@ describe('Reading', () => {
       expect(reading.isCurrent()).toBe(false);
     });
 
-    it('must report the refusal after why its latest read failed', () => {
+    it('must report what the latest update reported after why its latest read failed', () => {
       expect(
         Reading.stale(tree('42'), mismatch('4x'))
-          .refused(Refusal.stale())
+          .reported(Refusal.stale())
           .diagnostics()
       ).toEqual([mismatch('4x'), Refusal.stale()]);
     });
 
-    it('must drop the refusal once it reads again', () => {
+    it('must drop the report once it reads again', () => {
       expect(
         Reading.current(tree('42'))
-          .refused(Refusal.stale())
+          .reported(Refusal.stale())
           .next(new Success(tree('43')))
           .diagnostics()
       ).toEqual([]);
@@ -142,10 +156,10 @@ describe('Reading', () => {
   });
 
   describe('equals', () => {
-    it('must not equal a reading after a refused update', () => {
+    it('must not equal a reading after an update that reported something', () => {
       expect(
         Reading.current(tree('42')).equals(
-          Reading.current(tree('42')).refused(Refusal.stale())
+          Reading.current(tree('42')).reported(Refusal.stale())
         )
       ).toBe(false);
     });

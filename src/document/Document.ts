@@ -6,13 +6,14 @@ import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
 import { Node } from '#project/tree';
 
+import { type Divergence } from './Divergence.js';
 import { Edit } from './Edit.js';
 import { Patch } from './Patch.js';
 import { Reading } from './Reading.js';
 import { Refusal } from './Refusal.js';
 
 export namespace Document {
-  export type Diagnostic = Mismatch | Refusal;
+  export type Diagnostic = Divergence | Mismatch | Refusal;
 
   export type Update<T extends Node> = (
     tree: T
@@ -80,12 +81,20 @@ export class Document<T extends Node> extends Data {
         this.isRead() ? new Success(this.tree()) : new Failure(Refusal.stale())
       )
       .match({
-        onSuccess: tree => this.apply(new Edit(Range.all(), String(tree))),
+        onSuccess: tree => {
+          const applied = this.apply(new Edit(Range.all(), String(tree)));
+
+          return new Document(
+            applied.#grammar,
+            applied.#text,
+            applied.#reading.compared(tree)
+          );
+        },
         onFailure: refusal =>
           new Document(
             this.#grammar,
             this.#text,
-            this.#reading.refused(refusal)
+            this.#reading.reported(refusal)
           ),
       });
   }
