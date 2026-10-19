@@ -873,6 +873,39 @@ describe('Selection', () => {
       expect(String(set.value())).toBe('h:929');
     });
 
+    it('must write every value that passed, even when the write makes it fail', () => {
+      expect(
+        String(
+          DIGIT.in(parsed(PORT, 'h:121'))
+            .where(digit => String(digit) === '1')
+            .modify(() => parsed(DIGIT, '2'))
+        )
+      ).toBe('h:222');
+    });
+
+    it('must write each value that passed once, even when the write keeps it passing', () => {
+      expect(
+        String(
+          DIGIT.in(parsed(PORT, 'h:123'))
+            .where(digit => String(digit) < '9')
+            .modify(digit => parsed(DIGIT, String(Number(String(digit)) + 1)))
+        )
+      ).toBe('h:234');
+    });
+
+    it('must decide which values pass on the tree it selects from', () => {
+      const written = DIGIT.in(parsed(PORT, 'h:121'))
+        .where(digit => String(digit) === '1')
+        .modify(() => parsed(DIGIT, '2'));
+
+      expect(
+        DIGIT.in(written)
+          .where(digit => String(digit) === '1')
+          .values()
+          .toArray()
+      ).toEqual([]);
+    });
+
     it('must remove the elements of a list that pass, with their separators', () => {
       const PARAM = new Rule('param', codec =>
         codec.character(['a', 'z']).oneOrMore()
