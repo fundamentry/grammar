@@ -5,16 +5,21 @@ import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
+import { type Refusal } from './Refusal.js';
+
 export class Reading<T extends Node> extends Data {
   readonly #tree: T;
 
   readonly #mismatch?: Mismatch;
 
-  private constructor(tree: T, mismatch?: Mismatch) {
+  readonly #refusal?: Refusal;
+
+  private constructor(tree: T, mismatch?: Mismatch, refusal?: Refusal) {
     super();
 
     this.#tree = tree;
     this.#mismatch = mismatch;
+    this.#refusal = refusal;
   }
 
   static current<T extends Node>(tree: T): Reading<T> {
@@ -33,8 +38,10 @@ export class Reading<T extends Node> extends Data {
     return !this.#mismatch;
   }
 
-  diagnostics(): readonly Mismatch[] {
-    return this.#mismatch ? [this.#mismatch] : [];
+  diagnostics(): readonly (Mismatch | Refusal)[] {
+    return [this.#mismatch, this.#refusal].filter(
+      diagnostic => diagnostic !== undefined
+    );
   }
 
   next(parsed: Codec.Parsed<T>): Reading<T> {
@@ -44,11 +51,16 @@ export class Reading<T extends Node> extends Data {
     });
   }
 
+  refused(refusal: Refusal): Reading<T> {
+    return new Reading(this.#tree, this.#mismatch, refusal);
+  }
+
   override equals(other: unknown): boolean {
     return (
       other instanceof Reading &&
       this.#tree.equals(other.#tree) &&
-      Equatable.equals<unknown>(this.#mismatch, other.#mismatch)
+      Equatable.equals<unknown>(this.#mismatch, other.#mismatch) &&
+      Equatable.equals<unknown>(this.#refusal, other.#refusal)
     );
   }
 

@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
@@ -119,6 +119,109 @@ describe('Document', () => {
     });
   });
 
+  describe('update', () => {
+    const digit = (text: string) => {
+      const parsed = DIGIT.parse(text);
+
+      assert(parsed.ok());
+
+      return parsed.value();
+    };
+
+    it('must write the tree its updates return and read it again', () => {
+      const updated = read('42').update(current =>
+        DIGIT.in(current).modify(() => digit('7'))
+      );
+
+      expect(updated.print()).toBe('77');
+      expect(updated.tree()).toEqual(tree('77'));
+      expect(updated.diagnostics()).toEqual([]);
+    });
+
+    it('must run each update on the tree the update before it returned', () => {
+      const replaced = (from: string, to: string) => (current: Number) =>
+        DIGIT.in(current)
+          .where(value => String(value) === from)
+          .modify(() => digit(to));
+
+      expect(
+        read('42').update(replaced('4', '5'), replaced('5', '6')).print()
+      ).toBe('62');
+    });
+
+    it('must take an update that returns a result', () => {
+      expect(
+        read('42')
+          .update(current => DIGIT.in(current).set('7'))
+          .print()
+      ).toBe('77');
+    });
+
+    it('must refuse every update when one of them fails', () => {
+      const updated = read('42').update(
+        current => DIGIT.in(current).set('7'),
+        current => DIGIT.in(current).set('x')
+      );
+
+      expect(updated.print()).toBe('42');
+      expect(updated.diagnostics().map(String)).toEqual([
+        "Refused the update at index 1: Expected DIGIT, got 'x' at offset 0 of the text it wrote",
+      ]);
+    });
+
+    it('must refuse a removal that would lose other parts', () => {
+      const PARAM = new Rule('param', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+      const LIST = new Rule('list', codec =>
+        codec
+          .sequence(PARAM, codec.sequence(codec.literal('&'), PARAM).many())
+          .optional()
+      );
+      const document = Document.read(LIST, 'a&b&c');
+
+      assert(document.ok());
+
+      const updated = document
+        .value()
+        .update(current => LIST.in(current).elements().value().at(0).remove());
+
+      expect(updated.print()).toBe('a&b&c');
+      expect(updated.diagnostics().map(String)).toEqual([
+        "Refused the update at index 0: it would lose '&b&c'",
+      ]);
+    });
+
+    it('must refuse updates to a tree that does not read the current text', () => {
+      const updated = read('42')
+        .apply(replace(1, 'x'))
+        .update(current => DIGIT.in(current).modify(() => digit('7')));
+
+      expect(updated.print()).toBe('4x');
+      expect(updated.diagnostics().map(String)).toEqual([
+        "Expected DIGIT or end of input, got 'x'",
+        'Refused the updates: the tree does not read the current text',
+      ]);
+    });
+
+    it('must not run updates on a tree that does not read the current text', () => {
+      const update = vi.fn((current: Number) => current);
+
+      read('42').apply(replace(1, 'x')).update(update);
+
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('must report nothing once an update succeeds after a refusal', () => {
+      expect(
+        read('42')
+          .update(current => DIGIT.in(current).set('x'))
+          .update(current => DIGIT.in(current).set('7'))
+          .diagnostics()
+      ).toEqual([]);
+    });
+  });
+
   describe('print', () => {
     it('must return the text it was read from', () => {
       expect(read('42').print()).toBe('42');
@@ -146,6 +249,14 @@ describe('Document', () => {
         read('42')
           .apply(replace(1, 'x'))
           .equals(read('43').apply(replace(1, 'x')))
+      ).toBe(false);
+    });
+
+    it('must not equal a document whose latest update was refused', () => {
+      expect(
+        read('42')
+          .update(current => DIGIT.in(current).set('x'))
+          .equals(read('42'))
       ).toBe(false);
     });
 

@@ -6,6 +6,7 @@ import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
 
 import { Reading } from './Reading.js';
+import { Refusal } from './Refusal.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
@@ -112,7 +113,43 @@ describe('Reading', () => {
     });
   });
 
+  describe('refused', () => {
+    it('must keep its tree and whether it is current', () => {
+      const reading = Reading.stale(tree('42'), mismatch('4x')).refused(
+        Refusal.stale()
+      );
+
+      expect(reading.tree()).toEqual(tree('42'));
+      expect(reading.isCurrent()).toBe(false);
+    });
+
+    it('must report the refusal after why its latest read failed', () => {
+      expect(
+        Reading.stale(tree('42'), mismatch('4x'))
+          .refused(Refusal.stale())
+          .diagnostics()
+      ).toEqual([mismatch('4x'), Refusal.stale()]);
+    });
+
+    it('must drop the refusal once it reads again', () => {
+      expect(
+        Reading.current(tree('42'))
+          .refused(Refusal.stale())
+          .next(new Success(tree('43')))
+          .diagnostics()
+      ).toEqual([]);
+    });
+  });
+
   describe('equals', () => {
+    it('must not equal a reading after a refused update', () => {
+      expect(
+        Reading.current(tree('42')).equals(
+          Reading.current(tree('42')).refused(Refusal.stale())
+        )
+      ).toBe(false);
+    });
+
     it('must equal a reading of the same tree with the same diagnostics', () => {
       expect(
         Reading.stale(tree('42'), mismatch('4x')).equals(

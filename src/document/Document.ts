@@ -1,11 +1,23 @@
+import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import { Range } from '@fundamentry/range';
+
 import { type Codec } from '#project/codec';
 import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
-import { type Node } from '#project/tree';
+import { Node } from '#project/tree';
 
-import { type Edit } from './Edit.js';
+import { Edit } from './Edit.js';
 import { Patch } from './Patch.js';
 import { Reading } from './Reading.js';
+import { Refusal } from './Refusal.js';
+
+export namespace Document {
+  export type Diagnostic = Mismatch | Refusal;
+
+  export type Update<T extends Node> = (
+    tree: T
+  ) => T | Result<T, Refusal.Reason>;
+}
 
 export class Document<T extends Node> extends Data {
   readonly #grammar: Codec<T>;
@@ -39,7 +51,7 @@ export class Document<T extends Node> extends Data {
     return this.#reading.isCurrent();
   }
 
-  diagnostics(): readonly Mismatch[] {
+  diagnostics(): readonly Document.Diagnostic[] {
     return this.#reading.diagnostics();
   }
 
@@ -51,6 +63,31 @@ export class Document<T extends Node> extends Data {
       text,
       this.#reading.next(this.#grammar.parse(text))
     );
+  }
+
+  update(...updates: readonly Document.Update<T>[]): Document<T> {
+    const result = (returned: T | Result<T, Refusal.Reason>) =>
+      returned instanceof Node ? new Success(returned) : returned;
+
+    return updates
+      .reduce<Result<T, Refusal>>(
+        (written, update, index) =>
+          written.flatMap(tree =>
+            result(update(tree)).mapError(reason =>
+              Refusal.failed(index, reason)
+            )
+          ),
+        this.isRead() ? new Success(this.tree()) : new Failure(Refusal.stale())
+      )
+      .match({
+        onSuccess: tree => this.apply(new Edit(Range.all(), String(tree))),
+        onFailure: refusal =>
+          new Document(
+            this.#grammar,
+            this.#text,
+            this.#reading.refused(refusal)
+          ),
+      });
   }
 
   print(): string {
