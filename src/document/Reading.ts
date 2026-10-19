@@ -1,3 +1,4 @@
+import { Failure, type Result, Success } from '@fundamentry/coproduct';
 import { Equatable } from '@fundamentry/trait';
 
 import { type Codec } from '#project/codec';
@@ -6,7 +7,7 @@ import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
 import { Divergence } from './Divergence.js';
-import { type Refusal } from './Refusal.js';
+import { Refusal } from './Refusal.js';
 
 export class Reading<T extends Node> extends Data {
   readonly #tree: T;
@@ -41,6 +42,12 @@ export class Reading<T extends Node> extends Data {
 
   isCurrent(): boolean {
     return !this.#mismatch;
+  }
+
+  writable(): Result<T, Refusal> {
+    return this.isCurrent()
+      ? new Success(this.#tree)
+      : new Failure(Refusal.stale());
   }
 
   diagnostics(): readonly (Divergence | Mismatch | Refusal)[] {

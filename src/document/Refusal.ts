@@ -16,9 +16,7 @@ export class Refusal extends Data {
   }
 
   static stale(): Refusal {
-    return new Refusal(
-      'Refused the updates: the tree does not read the current text'
-    );
+    return new Refusal('Refused: the tree does not read the current text');
   }
 
   static failed(index: number, reason: Refusal.Reason): Refusal {

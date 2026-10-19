@@ -67,6 +67,20 @@ describe('Reading', () => {
     });
   });
 
+  describe('writable', () => {
+    it('must hand out its tree when it reads the current text', () => {
+      expect(Reading.current(tree('42')).writable()).toEqual(
+        new Success(tree('42'))
+      );
+    });
+
+    it('must refuse writes when its latest read failed', () => {
+      expect(Reading.stale(tree('42'), mismatch('4x')).writable()).toEqual(
+        new Failure(Refusal.stale())
+      );
+    });
+  });
+
   describe('diagnostics', () => {
     it('must report nothing when its latest read succeeded', () => {
       expect(Reading.current(tree('42')).diagnostics()).toEqual([]);

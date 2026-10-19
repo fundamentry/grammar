@@ -25,9 +25,9 @@ const digit = (text: string) => {
 
 describe('Refusal', () => {
   describe('stale', () => {
-    it('must refuse updates to a tree that does not read the current text', () => {
+    it('must refuse writes to a tree that does not read the current text', () => {
       expect(String(Refusal.stale())).toBe(
-        'Refused the updates: the tree does not read the current text'
+        'Refused: the tree does not read the current text'
       );
     });
   });

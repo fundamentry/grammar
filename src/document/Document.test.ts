@@ -201,7 +201,7 @@ describe('Document', () => {
       expect(updated.print()).toBe('4x');
       expect(updated.diagnostics().map(String)).toEqual([
         "Expected DIGIT or end of input, got 'x'",
-        'Refused the updates: the tree does not read the current text',
+        'Refused: the tree does not read the current text',
       ]);
     });
 
@@ -245,6 +245,67 @@ describe('Document', () => {
           .update(current => DIGIT.in(current).set('7'))
           .diagnostics()
       ).toEqual([]);
+    });
+  });
+
+  describe('replace', () => {
+    it('must replace the text of the nodes it picks and read the text again', () => {
+      const replaced = read('42').replace(
+        current => DIGIT.in(current),
+        text => String(Number(text) + 1)
+      );
+
+      expect(replaced.print()).toBe('53');
+      expect(replaced.tree()).toEqual(tree('53'));
+      expect(replaced.diagnostics()).toEqual([]);
+    });
+
+    it('must keep text its grammar does not parse, and report why', () => {
+      const replaced = read('42').replace(
+        current => DIGIT.in(current).where(digit => String(digit) === '2'),
+        () => 'x'
+      );
+
+      expect(replaced.print()).toBe('4x');
+      expect(replaced.isRead()).toBe(false);
+      expect(replaced.diagnostics().map(String)).toEqual([
+        "Expected DIGIT or end of input, got 'x'",
+      ]);
+    });
+
+    it('must leave the text as it is when it picks nothing', () => {
+      expect(
+        read('42')
+          .replace(
+            current => DIGIT.in(current).where(() => false),
+            () => 'x'
+          )
+          .print()
+      ).toBe('42');
+    });
+
+    it('must refuse to replace on a tree that does not read the current text', () => {
+      const replaced = read('42')
+        .apply(replace(1, 'x'))
+        .replace(
+          current => DIGIT.in(current),
+          () => '7'
+        );
+
+      expect(replaced.print()).toBe('4x');
+      expect(replaced.diagnostics().map(String)).toEqual([
+        "Expected DIGIT or end of input, got 'x'",
+        'Refused: the tree does not read the current text',
+      ]);
+    });
+
+    it('must refuse picks that overlap', () => {
+      expect(() =>
+        read('42').replace(
+          current => [current, ...DIGIT.in(current)],
+          () => '7'
+        )
+      ).toThrow('Edits [0..1) "7" and [0..2) "7" conflict');
     });
   });
 

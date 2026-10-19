@@ -1,4 +1,4 @@
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import { type Result, Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
 
 import { type Codec } from '#project/codec';
@@ -8,6 +8,7 @@ import { Node } from '#project/tree';
 
 import { type Divergence } from './Divergence.js';
 import { Edit } from './Edit.js';
+import { Layout } from './Layout.js';
 import { Patch } from './Patch.js';
 import { Reading } from './Reading.js';
 import { Refusal } from './Refusal.js';
@@ -78,7 +79,7 @@ export class Document<T extends Node> extends Data {
               Refusal.failed(index, reason)
             )
           ),
-        this.isRead() ? new Success(this.tree()) : new Failure(Refusal.stale())
+        this.#reading.writable()
       )
       .match({
         onSuccess: tree => {
@@ -90,13 +91,27 @@ export class Document<T extends Node> extends Data {
             applied.#reading.compared(tree)
           );
         },
-        onFailure: refusal =>
-          new Document(
-            this.#grammar,
-            this.#text,
-            this.#reading.reported(refusal)
-          ),
+        onFailure: refusal => this.#refused(refusal),
       });
+  }
+
+  replace(
+    pick: (tree: T) => Iterable<Node>,
+    update: (text: string) => string
+  ): Document<T> {
+    return this.#reading.writable().match({
+      onSuccess: tree => {
+        const layout = new Layout(tree);
+
+        return this.apply(
+          ...Array.from(
+            pick(tree),
+            node => new Edit(layout.range(node), update(String(node)))
+          )
+        );
+      },
+      onFailure: refusal => this.#refused(refusal),
+    });
   }
 
   print(): string {
@@ -114,5 +129,13 @@ export class Document<T extends Node> extends Data {
 
   override toString(): string {
     return this.#text;
+  }
+
+  #refused(refusal: Refusal): Document<T> {
+    return new Document(
+      this.#grammar,
+      this.#text,
+      this.#reading.reported(refusal)
+    );
   }
 }
