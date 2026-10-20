@@ -1,6 +1,6 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Absent, Failure, Success } from '@fundamentry/coproduct';
 
 import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
@@ -127,17 +127,22 @@ describe('Reading', () => {
     });
   });
 
-  describe('compared', () => {
-    it('must report nothing when it reads what was written', () => {
+  describe('checked', () => {
+    it('must report nothing when its check finds nothing', () => {
       expect(
-        Reading.current(tree('42')).compared(tree('42')).diagnostics()
+        Reading.current(tree('42'))
+          .checked(() => new Absent())
+          .diagnostics()
       ).toEqual([]);
     });
 
     it('must leave a reading whose latest read failed as it is', () => {
-      expect(
-        Reading.stale(tree('42'), mismatch('4x')).compared(tree('43'))
-      ).toEqual(Reading.stale(tree('42'), mismatch('4x')));
+      const check = vi.fn(() => new Absent());
+
+      expect(Reading.stale(tree('42'), mismatch('4x')).checked(check)).toEqual(
+        Reading.stale(tree('42'), mismatch('4x'))
+      );
+      expect(check).not.toHaveBeenCalled();
     });
   });
 

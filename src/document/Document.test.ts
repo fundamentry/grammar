@@ -234,7 +234,7 @@ describe('Document', () => {
       expect(updated.print()).toBe('34');
       expect(updated.isRead()).toBe(true);
       expect(updated.diagnostics().map(String)).toEqual([
-        'The update reads back as number instead of name at [0..2)',
+        'Reads back as number instead of name at [0..2)',
       ]);
     });
 
@@ -277,6 +277,31 @@ describe('Document', () => {
           .replace(LETTER, () => 'x')
           .print()
       ).toBe('42');
+    });
+
+    it('must report a replacement that reads back differently', () => {
+      const HOST = new Rule('host', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+      const PATH = new Rule('path', codec =>
+        codec
+          .sequence(codec.literal('/'), codec.character(['a', 'z']).oneOrMore())
+          .many()
+      );
+      const AUTHORITY = new Rule('authority', codec =>
+        codec.sequence(codec.literal('//'), HOST, PATH)
+      );
+      const document = Document.read(AUTHORITY, '//h/a');
+
+      assert(document.ok());
+
+      const replaced = document.value().replace(PATH, () => 'b');
+
+      expect(replaced.print()).toBe('//hb');
+      expect(replaced.isRead()).toBe(true);
+      expect(replaced.diagnostics().map(String)).toEqual([
+        'Reads back as host instead of path at [3..4)',
+      ]);
     });
 
     it('must refuse to replace on a tree that does not read the current text', () => {

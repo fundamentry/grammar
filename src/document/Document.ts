@@ -7,12 +7,12 @@ import { type Mismatch } from '#project/mismatch';
 import { type Rule } from '#project/rule';
 import { Node } from '#project/tree';
 
-import { type Divergence } from './Divergence.js';
+import { Divergence } from './Divergence.js';
 import { Edit } from './Edit.js';
-import { Layout } from './Layout.js';
 import { Patch } from './Patch.js';
 import { Reading } from './Reading.js';
 import { Refusal } from './Refusal.js';
+import { Replacement } from './Replacement.js';
 
 export namespace Document {
   export type Diagnostic = Divergence | Mismatch | Refusal;
@@ -89,7 +89,7 @@ export class Document<T extends Node> extends Data {
           return new Document(
             applied.#grammar,
             applied.#text,
-            applied.#reading.compared(tree)
+            applied.#reading.checked(read => Divergence.between(tree, read))
           );
         },
         onFailure: refusal => this.#refused(refusal),
@@ -99,13 +99,13 @@ export class Document<T extends Node> extends Data {
   replace(rules: Rule.Any, update: (text: string) => string): Document<T> {
     return this.#reading.writable().match({
       onSuccess: tree => {
-        const layout = new Layout(tree);
+        const replacement = new Replacement(tree, rules, update);
+        const applied = this.apply(...replacement.edits());
 
-        return this.apply(
-          ...Array.from(
-            rules.in(tree),
-            node => new Edit(layout.range(node), update(String(node)))
-          )
+        return new Document(
+          applied.#grammar,
+          applied.#text,
+          applied.#reading.checked(read => replacement.divergence(read))
         );
       },
       onFailure: refusal => this.#refused(refusal),

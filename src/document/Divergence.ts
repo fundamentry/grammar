@@ -10,11 +10,11 @@ import { Layout } from './Layout.js';
 export class Divergence extends Data {
   readonly #range: Range<Integer>;
 
-  readonly #written?: string;
+  readonly #written: Node;
 
-  readonly #read?: string;
+  readonly #read?: Node;
 
-  private constructor(range: Range<Integer>, written?: string, read?: string) {
+  private constructor(range: Range<Integer>, written: Node, read?: Node) {
     super();
 
     this.#range = range;
@@ -29,13 +29,6 @@ export class Divergence extends Data {
       node instanceof Choice && node.index(),
       node.children().length,
     ];
-
-    const name = (node: Node) =>
-      node
-        .nodes()
-        .find(part => part instanceof Nonterminal)
-        ?.rule()
-        .name();
 
     const reads = read.nodes().toArray();
 
@@ -52,8 +45,21 @@ export class Divergence extends Data {
 
     return Option.from(parted).map(
       ([ours, theirs]) =>
-        new Divergence(new Layout(read).range(theirs), name(ours), name(theirs))
+        new Divergence(new Layout(read).range(theirs), ours, theirs)
     );
+  }
+
+  static within(written: Node, read: Node, range: Range<Integer>): Divergence {
+    const layout = new Layout(read);
+
+    const holder = read
+      .nodes()
+      .filter(node => node instanceof Nonterminal)
+      .filter(node => layout.range(node).encloses(range))
+      .toArray()
+      .at(-1);
+
+    return new Divergence(range, written, holder);
   }
 
   override equals(other: unknown): boolean {
@@ -61,11 +67,18 @@ export class Divergence extends Data {
   }
 
   override toString(): string {
-    const how =
-      this.#written && this.#read
-        ? `as ${this.#read} instead of ${this.#written}`
-        : 'differently';
+    const name = (node?: Node) =>
+      node
+        ?.nodes()
+        .find(part => part instanceof Nonterminal)
+        ?.rule()
+        .name();
 
-    return `The update reads back ${how} at ${String(this.#range)}`;
+    const [written, read] = [name(this.#written), name(this.#read)];
+
+    const how =
+      written && read ? `as ${read} instead of ${written}` : 'differently';
+
+    return `Reads back ${how} at ${String(this.#range)}`;
   }
 }

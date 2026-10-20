@@ -1,4 +1,9 @@
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Failure,
+  type Option,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 import { Equatable } from '@fundamentry/trait';
 
 import { type Codec } from '#project/codec';
@@ -6,7 +11,7 @@ import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
-import { Divergence } from './Divergence.js';
+import { type Divergence } from './Divergence.js';
 import { Refusal } from './Refusal.js';
 
 export class Reading<T extends Node> extends Data {
@@ -63,9 +68,9 @@ export class Reading<T extends Node> extends Data {
     });
   }
 
-  compared(written: T): Reading<T> {
+  checked(check: (read: T) => Option<Divergence>): Reading<T> {
     return this.isCurrent()
-      ? Divergence.between(written, this.#tree)
+      ? check(this.#tree)
           .map(divergence => this.reported(divergence))
           .getOr(this)
       : this;

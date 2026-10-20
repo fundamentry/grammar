@@ -1,6 +1,8 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Absent } from '@fundamentry/coproduct';
+import { Range } from '@fundamentry/range';
+import { Integer } from '@fundamentry/scalar';
 
 import { type Codec } from '#project/codec';
 import { Rule } from '#project/rule';
@@ -39,7 +41,7 @@ describe('Divergence', () => {
 
       expect(
         String(Divergence.between(written, parsed(HOST, '12')).getOr(undefined))
-      ).toBe('The update reads back as number instead of name at [0..2)');
+      ).toBe('Reads back as number instead of name at [0..2)');
     });
 
     it('must place where the trees part within the text', () => {
@@ -52,7 +54,7 @@ describe('Divergence', () => {
         .set(HOST.node(new Choice(1, parsed(NAME, '12'))));
 
       expect(String(Divergence.between(written, read).getOr(undefined))).toBe(
-        'The update reads back as number instead of name at [2..4)'
+        'Reads back as number instead of name at [2..4)'
       );
     });
 
@@ -64,8 +66,38 @@ describe('Divergence', () => {
       const written = TWIN.node(new Choice(1, read.elements().value()));
 
       expect(String(Divergence.between(written, read).getOr(undefined))).toBe(
-        'The update reads back differently at [0..1)'
+        'Reads back differently at [0..1)'
       );
+    });
+  });
+
+  describe('within', () => {
+    it('must name the deepest rule that holds the range in the tree read back', () => {
+      const PAIR = new Rule('pair', codec =>
+        codec.sequence(LETTER, codec.literal('='), HOST)
+      );
+
+      expect(
+        String(
+          Divergence.within(
+            parsed(NAME, '12'),
+            parsed(PAIR, 'a=12'),
+            Range.closedOpen(Integer.of(3), Integer.of(4))
+          )
+        )
+      ).toBe('Reads back as DIGIT instead of name at [3..4)');
+    });
+
+    it('must say only where when no rule holds the range', () => {
+      expect(
+        String(
+          Divergence.within(
+            parsed(NAME, '12'),
+            parsed(HOST, '12'),
+            Range.closedOpen(Integer.of(0), Integer.of(5))
+          )
+        )
+      ).toBe('Reads back differently at [0..5)');
     });
   });
 
