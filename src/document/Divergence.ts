@@ -10,16 +10,23 @@ import { Layout } from './Layout.js';
 export class Divergence extends Data {
   readonly #range: Range<Integer>;
 
-  readonly #written: Node;
+  readonly #written?: string;
 
-  readonly #read?: Node;
+  readonly #read?: string;
 
   private constructor(range: Range<Integer>, written: Node, read?: Node) {
     super();
 
+    const name = (node?: Node) =>
+      node
+        ?.nodes()
+        .find(part => part instanceof Nonterminal)
+        ?.rule()
+        .name();
+
     this.#range = range;
-    this.#written = written;
-    this.#read = read;
+    this.#written = name(written);
+    this.#read = name(read);
   }
 
   static between(written: Node, read: Node): Option<Divergence> {
@@ -62,22 +69,28 @@ export class Divergence extends Data {
     return new Divergence(range, written, holder);
   }
 
+  range(): Range<Integer> {
+    return this.#range;
+  }
+
+  written(): Option<string> {
+    return Option.from(this.#written);
+  }
+
+  read(): Option<string> {
+    return Option.from(this.#read);
+  }
+
   override equals(other: unknown): boolean {
     return other instanceof Divergence && this.toString() === other.toString();
   }
 
   override toString(): string {
-    const name = (node?: Node) =>
-      node
-        ?.nodes()
-        .find(part => part instanceof Nonterminal)
-        ?.rule()
-        .name();
-
-    const [written, read] = [name(this.#written), name(this.#read)];
-
-    const how =
-      written && read ? `as ${read} instead of ${written}` : 'differently';
+    const how = this.written()
+      .flatMap(written =>
+        this.read().map(read => `as ${read} instead of ${written}`)
+      )
+      .getOr('differently');
 
     return `Reads back ${how} at ${String(this.#range)}`;
   }

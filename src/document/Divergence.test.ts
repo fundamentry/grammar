@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { Absent } from '@fundamentry/coproduct';
+import { Absent, Present } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
@@ -98,6 +98,63 @@ describe('Divergence', () => {
           )
         )
       ).toBe('Reads back differently at [0..5)');
+    });
+  });
+
+  describe('range', () => {
+    it('must give where the trees part in the text read back', () => {
+      expect(
+        Divergence.between(
+          HOST.node(new Choice(1, parsed(NAME, '12'))),
+          parsed(HOST, '12')
+        ).map(divergence => divergence.range())
+      ).toEqual(new Present(Range.closedOpen(Integer.of(0), Integer.of(2))));
+    });
+  });
+
+  describe('written', () => {
+    it('must name the rule that was written', () => {
+      expect(
+        Divergence.between(
+          HOST.node(new Choice(1, parsed(NAME, '12'))),
+          parsed(HOST, '12')
+        ).flatMap(divergence => divergence.written())
+      ).toEqual(new Present('name'));
+    });
+
+    it('must have no name when no rule was written there', () => {
+      const TWIN = new Rule('twin', codec =>
+        codec.choice(codec.literal('a'), codec.literal('a'))
+      );
+      const read = parsed(TWIN, 'a');
+
+      expect(
+        Divergence.between(
+          TWIN.node(new Choice(1, read.elements().value())),
+          read
+        ).flatMap(divergence => divergence.written())
+      ).toEqual(new Absent());
+    });
+  });
+
+  describe('read', () => {
+    it('must name the rule that was read back', () => {
+      expect(
+        Divergence.between(
+          HOST.node(new Choice(1, parsed(NAME, '12'))),
+          parsed(HOST, '12')
+        ).flatMap(divergence => divergence.read())
+      ).toEqual(new Present('number'));
+    });
+
+    it('must have no name when no rule holds the range read back', () => {
+      expect(
+        Divergence.within(
+          parsed(NAME, '12'),
+          parsed(HOST, '12'),
+          Range.closedOpen(Integer.of(0), Integer.of(5))
+        ).read()
+      ).toEqual(new Absent());
     });
   });
 

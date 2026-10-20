@@ -1,5 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
+import { Absent, Present } from '@fundamentry/coproduct';
+
 import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
 
@@ -42,6 +44,34 @@ describe('Refusal', () => {
     it('must refuse an update that would lose other parts', () => {
       expect(String(Refusal.failed(0, [digit('1'), digit('2')]))).toBe(
         "Refused the update at index 0: it would lose '1', '2'"
+      );
+    });
+  });
+
+  describe('index', () => {
+    it('must have no index when it refuses a stale tree', () => {
+      expect(Refusal.stale().index()).toEqual(new Absent());
+    });
+
+    it('must give the index of the update it refuses', () => {
+      expect(Refusal.failed(2, mismatch('x')).index()).toEqual(new Present(2));
+    });
+  });
+
+  describe('reason', () => {
+    it('must have no reason when it refuses a stale tree', () => {
+      expect(Refusal.stale().reason()).toEqual(new Absent());
+    });
+
+    it('must give the mismatch of an update whose text does not parse', () => {
+      expect(Refusal.failed(1, mismatch('x')).reason()).toEqual(
+        new Present(mismatch('x'))
+      );
+    });
+
+    it('must give the parts an update would lose', () => {
+      expect(Refusal.failed(0, [digit('1'), digit('2')]).reason()).toEqual(
+        new Present([digit('1'), digit('2')])
       );
     });
   });

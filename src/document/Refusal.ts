@@ -1,3 +1,5 @@
+import { Option } from '@fundamentry/coproduct';
+
 import { Data } from '#project/data';
 import { Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
@@ -7,34 +9,45 @@ export namespace Refusal {
 }
 
 export class Refusal extends Data {
-  readonly #message: string;
+  readonly #failure?: readonly [index: number, reason: Refusal.Reason];
 
-  private constructor(message: string) {
+  private constructor(failure?: readonly [number, Refusal.Reason]) {
     super();
 
-    this.#message = message;
+    this.#failure = failure;
   }
 
   static stale(): Refusal {
-    return new Refusal('Refused: the tree does not read the current text');
+    return new Refusal();
   }
 
   static failed(index: number, reason: Refusal.Reason): Refusal {
-    const explanation =
+    return new Refusal([index, reason]);
+  }
+
+  index(): Option<number> {
+    return Option.from(this.#failure).map(([index]) => index);
+  }
+
+  reason(): Option<Refusal.Reason> {
+    return Option.from(this.#failure).map(([, reason]) => reason);
+  }
+
+  override equals(other: unknown): boolean {
+    return other instanceof Refusal && this.toString() === other.toString();
+  }
+
+  override toString(): string {
+    const explanation = (reason: Refusal.Reason) =>
       reason instanceof Mismatch
         ? `${String(reason)} at offset ${String(reason.offset())} of the text it wrote`
         : `it would lose ${reason.map(node => `'${String(node)}'`).join(', ')}`;
 
-    return new Refusal(
-      `Refused the update at index ${String(index)}: ${explanation}`
-    );
-  }
-
-  override equals(other: unknown): boolean {
-    return other instanceof Refusal && this.#message === other.#message;
-  }
-
-  override toString(): string {
-    return this.#message;
+    return Option.from(this.#failure)
+      .map(
+        ([index, reason]) =>
+          `Refused the update at index ${String(index)}: ${explanation(reason)}`
+      )
+      .getOr('Refused: the tree does not read the current text');
   }
 }
