@@ -1,7 +1,14 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { Rule } from '#project/rule';
+import { Failure, Success } from '@fundamentry/coproduct';
+import { Range } from '@fundamentry/range';
+import { Integer } from '@fundamentry/scalar';
 
+import { Rule } from '#project/rule';
+import { Choice } from '#project/tree';
+
+import { Document } from './Document.js';
+import { Edit } from './Edit.js';
 import { Sentence } from './Sentence.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
@@ -26,6 +33,9 @@ const tree = (text: string): Number => {
   return parsed.value();
 };
 
+const replace = (index: number, text: string): Edit =>
+  new Edit(Range.singleton(Integer.of(index)), text);
+
 describe('Sentence', () => {
   describe('read', () => {
     it('must read a sentence from text its grammar parses', () => {
@@ -37,9 +47,128 @@ describe('Sentence', () => {
     });
   });
 
+  describe('of', () => {
+    it('must make a sentence of a document with no diagnostics', () => {
+      const document = Document.read(NUMBER, '42');
+
+      assert(document.ok());
+      expect(Sentence.of(document.value())).toEqual(new Success(read('42')));
+    });
+
+    it('must fail with the first diagnostic of a document', () => {
+      const document = Document.read(NUMBER, '42');
+
+      assert(document.ok());
+      expect(
+        Sentence.of(
+          document
+            .value()
+            .apply(replace(1, 'x'))
+            .update(current => current)
+        ).mapError(String)
+      ).toEqual(new Failure("Expected DIGIT or end of input, got 'x'"));
+    });
+  });
+
   describe('tree', () => {
     it('must return the reading of its text', () => {
       expect(read('42').tree()).toEqual(tree('42'));
+    });
+  });
+
+  describe('apply', () => {
+    it('must return the sentence its edited text reads as', () => {
+      expect(read('42').apply(replace(1, '3'))).toEqual(
+        new Success(read('43'))
+      );
+    });
+
+    it('must fail with the reason its grammar does not parse the edited text', () => {
+      expect(read('42').apply(replace(1, 'x')).mapError(String)).toEqual(
+        new Failure("Expected DIGIT or end of input, got 'x'")
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('must return the sentence its updates write', () => {
+      expect(read('42').update(current => DIGIT.in(current).set('7'))).toEqual(
+        new Success(read('77'))
+      );
+    });
+
+    it('must fail with the refusal of an update', () => {
+      expect(
+        read('42')
+          .update(current => DIGIT.in(current).set('x'))
+          .mapError(String)
+      ).toEqual(
+        new Failure(
+          "Refused the update at index 0: Expected DIGIT, got 'x' at offset 0 of the text it wrote"
+        )
+      );
+    });
+
+    it('must fail when its updates read back differently', () => {
+      const LETTER = new Rule('LETTER', codec => codec.character(['a', 'z']));
+      const NAME = new Rule('name', codec =>
+        codec.choice(DIGIT, LETTER).oneOrMore()
+      );
+      const HOST = new Rule('host', codec => codec.choice(NUMBER, NAME));
+      const sentence = Sentence.read(HOST, '12');
+      const name = NAME.parse('34');
+
+      assert(sentence.ok());
+      assert(name.ok());
+
+      expect(
+        sentence
+          .value()
+          .update(current =>
+            HOST.in(current).elements().set(new Choice(1, name.value()))
+          )
+          .mapError(String)
+      ).toEqual(new Failure('Reads back as number instead of name at [0..2)'));
+    });
+  });
+
+  describe('replace', () => {
+    it('must return the sentence its replaced text reads as', () => {
+      expect(
+        read('42').replace(DIGIT, text => String(Number(text) + 1))
+      ).toEqual(new Success(read('53')));
+    });
+
+    it('must fail with the reason its grammar does not parse the replaced text', () => {
+      expect(
+        read('42')
+          .replace(DIGIT, () => 'x')
+          .mapError(String)
+      ).toEqual(new Failure("Expected number, got 'x'"));
+    });
+
+    it('must fail when its replaced text reads back differently', () => {
+      const HOST = new Rule('host', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+      const PATH = new Rule('path', codec =>
+        codec
+          .sequence(codec.literal('/'), codec.character(['a', 'z']).oneOrMore())
+          .many()
+      );
+      const AUTHORITY = new Rule('authority', codec =>
+        codec.sequence(codec.literal('//'), HOST, PATH)
+      );
+      const sentence = Sentence.read(AUTHORITY, '//h/a');
+
+      assert(sentence.ok());
+
+      expect(
+        sentence
+          .value()
+          .replace(PATH, () => 'b')
+          .mapError(String)
+      ).toEqual(new Failure('Reads back as host instead of path at [3..4)'));
     });
   });
 
