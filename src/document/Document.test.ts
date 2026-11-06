@@ -166,7 +166,7 @@ describe('Document', () => {
 
       expect(updated.print()).toBe('42');
       expect(updated.diagnostics().map(String)).toEqual([
-        "Refused the update at index 1: Expected DIGIT, got 'x' at offset 0 of the text it wrote",
+        "Refused the update at index 1: Expected DIGIT, got 'x'",
       ]);
     });
 

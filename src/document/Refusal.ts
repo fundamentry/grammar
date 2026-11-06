@@ -40,7 +40,7 @@ export class Refusal extends Data {
   override toString(): string {
     const explanation = (reason: Refusal.Reason) =>
       reason instanceof Mismatch
-        ? `${String(reason)} at offset ${String(reason.offset())} of the text it wrote`
+        ? String(reason)
         : `it would lose ${reason.map(node => `'${String(node)}'`).join(', ')}`;
 
     return Option.from(this.#failure)

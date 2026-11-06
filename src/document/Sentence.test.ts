@@ -103,9 +103,7 @@ describe('Sentence', () => {
           .update(current => DIGIT.in(current).set('x'))
           .mapError(String)
       ).toEqual(
-        new Failure(
-          "Refused the update at index 0: Expected DIGIT, got 'x' at offset 0 of the text it wrote"
-        )
+        new Failure("Refused the update at index 0: Expected DIGIT, got 'x'")
       );
     });
 

@@ -37,7 +37,7 @@ describe('Refusal', () => {
   describe('failed', () => {
     it('must refuse an update whose text its grammar does not parse', () => {
       expect(String(Refusal.failed(1, mismatch('x')))).toBe(
-        "Refused the update at index 1: Expected DIGIT, got 'x' at offset 0 of the text it wrote"
+        "Refused the update at index 1: Expected DIGIT, got 'x'"
       );
     });
 
