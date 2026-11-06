@@ -40,7 +40,7 @@ const parsed = <T extends Node>(codec: Codec<T>, input: string) => {
   return result.value();
 };
 
-const removed = <T>(result: Result<T, readonly Node[]>) => {
+const removed = <T>(result: Result<T, unknown>) => {
   assert(result.ok());
 
   return result.value();
@@ -830,7 +830,9 @@ describe('Selection', () => {
         const result = params('a&b&c').at(0).remove();
 
         assert(!result.ok());
-        expect(result.error().map(String)).toEqual(['&b&c']);
+        expect(result.error()).toEqual(
+          params('a&b&c').at(1).values().toArray()
+        );
       });
 
       it('must remove the only element', () => {
@@ -842,6 +844,13 @@ describe('Selection', () => {
           'a&c'
         );
       });
+    });
+
+    it('must refuse to remove a part its grammar requires', () => {
+      const result = DIGIT.in(parsed(SIGNED, '#7')).remove();
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe("Cannot omit '7'");
     });
 
     it('must leave a missing part missing', () => {

@@ -28,7 +28,7 @@ const parsed = (input: string) => {
   return result.value();
 };
 
-const removed = <T>(result: Result<T, readonly Node[]>) => {
+const removed = <T>(result: Result<T, unknown>) => {
   assert(result.ok());
 
   return result.value();

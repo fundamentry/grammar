@@ -4,6 +4,7 @@ import { Absent, Present } from '@fundamentry/coproduct';
 
 import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
+import { Omission } from '#project/tree';
 
 import { Refusal } from './Refusal.js';
 
@@ -38,6 +39,12 @@ describe('Refusal', () => {
     it('must refuse an update whose text its grammar does not parse', () => {
       expect(String(Refusal.failed(1, mismatch('x')))).toBe(
         "Refused the update at index 1: Expected DIGIT, got 'x'"
+      );
+    });
+
+    it('must refuse an update that would omit a part its grammar requires', () => {
+      expect(String(Refusal.failed(0, new Omission([digit('1')])))).toBe(
+        "Refused the update at index 0: Cannot omit '1'"
       );
     });
 

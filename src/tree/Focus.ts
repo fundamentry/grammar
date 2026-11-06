@@ -2,6 +2,7 @@ import { Morphism, type Optic, Optional } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
 
 import { type Node } from './Node.js';
+import { Omission } from './Omission.js';
 import { Option } from './Option.js';
 import { Repetition } from './Repetition.js';
 import { View } from './View.js';
@@ -71,9 +72,19 @@ export class Focus<T extends Node, A> extends View<A> {
     return this.#modify(Morphism.of(update));
   }
 
-  remove(): Result<T, readonly Node[]> {
+  remove(): Result<T, Omission | readonly Node[]> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
+
+    const unremovable = (node: Node): readonly Node[] => {
+      if (node instanceof Option || node instanceof Repetition) return [];
+
+      return targets.has(node) ? [node] : node.children().flatMap(unremovable);
+    };
+
+    const omitted = unremovable(this.#tree);
+
+    if (omitted.length > 0) return new Failure(new Omission(omitted));
 
     const holds = (node: Node): boolean =>
       targets.has(node) ||

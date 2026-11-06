@@ -7,11 +7,12 @@ import { Character } from './Character.js';
 import { Focus } from './Focus.js';
 import { Node } from './Node.js';
 import { Nonterminal } from './Nonterminal.js';
+import { Omission } from './Omission.js';
 import { Option } from './Option.js';
 import { Repetition } from './Repetition.js';
 import { Sequence } from './Sequence.js';
 
-const removed = <T>(result: Result<T, readonly Node[]>) => {
+const removed = <T>(result: Result<T, unknown>) => {
   assert(result.ok());
 
   return result.value();
@@ -263,10 +264,21 @@ describe('Focus', () => {
       ).toEqual(new Repetition([new Option(), A]));
     });
 
-    it('must leave a focused node no option holds as it is', () => {
-      const tree = new Sequence([digit(A)]);
+    it('must refuse to remove a focused node no option holds', () => {
+      const result = Focus.of(new Sequence([digit(A)]), isDigit).remove();
 
-      expect(removed(Focus.of(tree, isDigit).remove())).toEqual(tree);
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Omission([digit(A)]));
+    });
+
+    it('must refuse to remove any focused node when one of them cannot be omitted', () => {
+      const result = Focus.of(
+        new Sequence([digit(A), new Option(digit(B))]),
+        isDigit
+      ).remove();
+
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Omission([digit(A)]));
     });
 
     it('must refuse to make absent an option that holds another part with content', () => {

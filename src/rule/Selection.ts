@@ -19,6 +19,7 @@ import {
   type Nonterminal,
   type Option,
   type Repetition,
+  type Omission,
   type Sequence,
   View,
 } from '#project/tree';
@@ -143,7 +144,7 @@ export class Selection<
     return this.#grammar[write](this.#place, update, Slots.edit);
   }
 
-  remove(): Result<T, readonly Node[]> {
+  remove(): Result<T, Omission | readonly Node[]> {
     return this.#focus.remove();
   }
 

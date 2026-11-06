@@ -2,10 +2,10 @@ import { Option } from '@fundamentry/coproduct';
 
 import { Data } from '#project/data';
 import { Mismatch } from '#project/mismatch';
-import { type Node } from '#project/tree';
+import { type Node, Omission } from '#project/tree';
 
 export namespace Refusal {
-  export type Reason = Mismatch | readonly Node[];
+  export type Reason = Mismatch | Omission | readonly Node[];
 }
 
 export class Refusal extends Data {
@@ -39,7 +39,7 @@ export class Refusal extends Data {
 
   override toString(): string {
     const explanation = (reason: Refusal.Reason) =>
-      reason instanceof Mismatch
+      reason instanceof Mismatch || reason instanceof Omission
         ? String(reason)
         : `it would lose ${reason.map(node => `'${String(node)}'`).join(', ')}`;
 
