@@ -11,6 +11,7 @@ import { type Codec } from '#project/codec';
 import { Focus, type Node, Repetition, Sequence } from '#project/tree';
 
 import { Rule } from './Rule.js';
+import { type Selection } from './Selection.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
@@ -290,6 +291,12 @@ describe('Selection', () => {
         expect(String(set.value())).toBe('h:80');
       }
     );
+
+    it('must fit any selection of the same tree', () => {
+      expectTypeOf(ADDRESS.in(parsed(ADDRESS, 'h')).to(NUMBER)).toExtend<
+        Selection.Any<Rule.Selected<typeof ADDRESS>>
+      >();
+    });
 
     it('must create a missing place even from its default text', () => {
       const set = ADDRESS.in(parsed(ADDRESS, 'h')).to(NUMBER).set('');

@@ -32,6 +32,16 @@ export const select: unique symbol = Symbol('select');
 export const reach: unique symbol = Symbol('reach');
 
 export namespace Selection {
+  export interface Any<T extends Node> extends View<Node> {
+    only(): Node;
+
+    set(text: string): Codec.Parsed<T>;
+
+    remove(): Result<T, Omission | readonly Node[]>;
+
+    to(rule: Rule.Any): Selection.Any<T>;
+  }
+
   export interface Grammar<A> {
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
 

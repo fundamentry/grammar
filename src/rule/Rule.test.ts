@@ -264,6 +264,28 @@ describe('Rule', () => {
 
       expect([text(DIGIT), text(LIST)]).toEqual([['1', '2'], ['1,2']]);
     });
+
+    it('must select from any rule to any other rule', () => {
+      const parsed = LIST.parse('1');
+
+      assert(parsed.ok());
+
+      const root: Rule.Any = LIST;
+
+      expect(String(root.in(parsed.value()).to(DIGIT).only())).toBe('1');
+    });
+
+    it('must type the selection by the tree', () => {
+      const parsed = LIST.parse('1');
+
+      assert(parsed.ok());
+
+      const root: Rule.Any = LIST;
+
+      expectTypeOf(root.in(parsed.value())).toEqualTypeOf<
+        Selection.Any<Rule.Selected<typeof LIST>>
+      >();
+    });
   });
 
   describe('Value', () => {

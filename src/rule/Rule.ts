@@ -1,5 +1,5 @@
 import { Codec, gaps, members, route, type Union } from '#project/codec';
-import { type Node, Nonterminal, type View } from '#project/tree';
+import { type Node, Nonterminal } from '#project/tree';
 
 import { Rules } from './Rules.js';
 import { reach, select, Selection } from './Selection.js';
@@ -10,7 +10,7 @@ export namespace Rule {
 
     is(node: Node): boolean;
 
-    in(tree: Node): View<Node>;
+    in<T extends Node>(tree: T): Selection.Any<T>;
 
     [members](): readonly Union.Member[];
 
