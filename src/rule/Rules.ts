@@ -23,11 +23,25 @@ export namespace Rules {
   }
 }
 
-export class Rules<const R extends readonly Rule.Any[]> {
+export class Rules<
+  const R extends readonly Rule.Any[],
+  const Name extends string = string,
+> {
   readonly #rules: R;
 
-  constructor(rules: R) {
+  readonly #name: Name;
+
+  constructor(rules: R, name: Name) {
     this.#rules = rules;
+    this.#name = name;
+  }
+
+  name(): Name {
+    return this.#name;
+  }
+
+  as<const N extends string>(name: N): Rules<R, N> {
+    return new Rules(this.#rules, name);
   }
 
   is(node: Node): node is Rule.Selected<R[number]> {

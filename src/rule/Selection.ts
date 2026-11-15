@@ -261,6 +261,11 @@ export class Selection<
     rules: Rules<R>
   ): Selection<T, Rule.Selected<R[number]>, Union<Rule.Selected<R[number]>>>;
 
+  to(
+    this: Selection<T, A>,
+    rule: Rule.Any
+  ): Selection<T, Node, Selection.Grammar<Node>>;
+
   to<B extends Node, H extends Selection.Grammar<B>>(
     this: Selection<T, A>,
     target: Selection.Destination<H>

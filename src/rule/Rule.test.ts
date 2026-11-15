@@ -49,6 +49,32 @@ describe('Rule', () => {
     });
   });
 
+  describe('as', () => {
+    it('must name a union of the rule', () => {
+      expect(DIGIT.as('digit').name()).toBe('digit');
+    });
+
+    it('must select the nodes of the rule', () => {
+      const parsed = LIST.parse('1,2');
+
+      assert(parsed.ok());
+
+      expect(
+        DIGIT.as('digit').in(parsed.value()).map(String).values().toArray()
+      ).toEqual(['1', '2']);
+    });
+
+    it('must keep the name of the rule', () => {
+      DIGIT.as('digit');
+
+      expect(DIGIT.name()).toBe('DIGIT');
+    });
+
+    it('must type the name as written', () => {
+      expectTypeOf(DIGIT.as('digit').name()).toEqualTypeOf<'digit'>();
+    });
+  });
+
   describe('parse', () => {
     it('must parse into a nonterminal of the rule', () => {
       const parsed = DIGIT.parse('7');

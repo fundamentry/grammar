@@ -278,6 +278,19 @@ describe('Selection', () => {
       expect(String(set.value())).toBe('h:80');
     });
 
+    it.each<[string, Rule.Any]>([
+      ['a rule', NUMBER],
+      ['a named union of rules', Rule.any(NUMBER).as('port')],
+    ])(
+      'must create the parts around a missing place of %s typed as any rule',
+      (_, rule) => {
+        const set = ADDRESS.in(parsed(ADDRESS, 'h')).to(rule).set('80');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('h:80');
+      }
+    );
+
     it('must create a missing place even from its default text', () => {
       const set = ADDRESS.in(parsed(ADDRESS, 'h')).to(NUMBER).set('');
 

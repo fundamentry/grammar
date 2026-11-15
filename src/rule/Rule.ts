@@ -5,12 +5,16 @@ import { Rules } from './Rules.js';
 import { reach, select, Selection } from './Selection.js';
 
 export namespace Rule {
-  export interface Any {
+  export interface Any<Name extends string = string> {
+    name(): Name;
+
     is(node: Node): boolean;
 
     in(tree: Node): View<Node>;
 
     [members](): readonly Union.Member[];
+
+    [reach](routes: Selection.Routes): Selection.Reached<unknown>;
   }
 
   export type Selected<R> = R extends {
@@ -49,11 +53,17 @@ export class Rule<
   }
 
   static any<const R extends readonly Rule.Any[]>(...rules: R): Rules<R> {
-    return new Rules(rules);
+    return new Rules(rules, rules.map(rule => rule.name()).join(' / '));
   }
 
   name(): Name {
     return this.#name;
+  }
+
+  as<const N extends string>(
+    name: N
+  ): Rules<readonly [Rule<Name, Elements>], N> {
+    return new Rules([this] as const, name);
   }
 
   node(elements: Elements): Nonterminal<Name, Elements> {
