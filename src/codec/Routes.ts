@@ -117,7 +117,7 @@ export class Routes<
       ? []
       : element
           .accept(this, new Set(rules).add(rule))
-          .map(route => route.after(Move.rule(rule.name())));
+          .map(route => route.after(Move.rule(rule)));
   }
 
   reference(

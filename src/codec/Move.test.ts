@@ -18,13 +18,15 @@ const fallback = <T>(result: T) => ({ default: () => result });
 
 const A = new Character(CodePoint.of('a'));
 
+const RULE = { name: () => 'rule' };
+
+const OTHER = { name: () => 'other' };
+
 describe('Move', () => {
   describe('rule', () => {
     it('must move into the elements of a nonterminal, named by its rule', () => {
-      const move = Move.rule('rule');
-      const previewed = move
-        .step(Slots.edit)
-        .preview(new Nonterminal({ name: () => 'rule' }, A));
+      const move = Move.rule(RULE);
+      const previewed = move.step(Slots.edit).preview(new Nonterminal(RULE, A));
 
       assert(previewed.ok());
       expect(previewed.value()).toBe(A);
@@ -115,6 +117,19 @@ describe('Move', () => {
       assert(previewed.ok());
       expect(previewed.value()).toBe(A);
     });
+
+    it('must preview the elements of a nonterminal of its rule', () => {
+      const previewed = Move.rule(RULE).preview(new Nonterminal(RULE, A));
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(A);
+    });
+
+    it('must find nothing in a nonterminal of another rule', () => {
+      expect(Move.rule(RULE).preview(new Nonterminal(OTHER, A)).ok()).toBe(
+        false
+      );
+    });
   });
 
   describe('blocks', () => {
@@ -139,6 +154,14 @@ describe('Move', () => {
         Move.option(fallback(new Failure(undefined))).blocks(new Option())
       ).toBe(false);
     });
+
+    it('must be blocked by a nonterminal of another rule', () => {
+      expect(Move.rule(RULE).blocks(new Nonterminal(OTHER, A))).toBe(true);
+    });
+
+    it('must not be blocked by a nonterminal of its rule', () => {
+      expect(Move.rule(RULE).blocks(new Nonterminal(RULE, A))).toBe(false);
+    });
   });
 
   describe('excludes', () => {
@@ -162,7 +185,8 @@ describe('Move', () => {
       expect(
         Move.option(fallback(new Failure(undefined))).excludes(choice)
       ).toBe(false);
-      expect(Move.rule('rule').excludes(choice)).toBe(false);
+      expect(Move.rule(RULE).excludes(choice)).toBe(false);
+      expect(Move.rule(RULE).excludes(Move.rule(OTHER))).toBe(false);
       expect(choice.excludes(undefined)).toBe(false);
     });
   });

@@ -1,7 +1,7 @@
-import { type Result } from '@fundamentry/coproduct';
+import { Present, type Result } from '@fundamentry/coproduct';
 
 import { Data } from '#project/data';
-import { type Node } from '#project/tree';
+import { type Node, Nonterminal } from '#project/tree';
 
 import { Slot } from './Slot.js';
 import { type Slots } from './Slots.js';
@@ -20,18 +20,41 @@ export class Move extends Data {
 
   readonly #way: Move.Way;
 
+  readonly #shape?: Steps.Step;
+
   readonly #choice?: Steps.Step;
 
-  private constructor(label: string, way: Move.Way, choice?: Steps.Step) {
+  private constructor(
+    label: string,
+    way: Move.Way,
+    shape?: Steps.Step,
+    choice?: Steps.Step
+  ) {
     super();
 
     this.#label = label;
     this.#way = way;
+    this.#shape = shape;
     this.#choice = choice;
   }
 
-  static rule(name: string): Move {
-    return new Move(name, Move.#through(Steps.elements()));
+  static rule(rule: Nonterminal.Rule<string>): Move {
+    const elements = Steps.elements();
+
+    return new Move(
+      rule.name(),
+      {
+        preview: node =>
+          new Present(node)
+            .filter(
+              owned => owned instanceof Nonterminal && owned.rule() === rule
+            )
+            .orFail(undefined)
+            .flatMap(owned => elements.preview(owned)),
+        step: () => elements,
+      },
+      elements
+    );
   }
 
   static sequence(index: number): Move {
@@ -42,10 +65,13 @@ export class Move extends Data {
   }
 
   static choice(index: number, fallback: Steps.Fallback): Move {
+    const choose = Steps.choose(index);
+
     return new Move(
       `choice[${String(index)}]`,
       Slot.alternative(index, fallback),
-      Steps.choose(index)
+      choose,
+      choose
     );
   }
 
@@ -67,7 +93,7 @@ export class Move extends Data {
 
   blocks(node: Node): boolean {
     return (
-      !this.#way.preview(node).ok() && Boolean(this.#choice?.preview(node).ok())
+      !this.#way.preview(node).ok() && Boolean(this.#shape?.preview(node).ok())
     );
   }
 
