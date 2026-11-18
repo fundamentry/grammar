@@ -124,4 +124,65 @@ describe('Junction', () => {
       );
     });
   });
+
+  describe('required', () => {
+    it('must keep routes that lead somewhere', () => {
+      const junction = among([first]);
+
+      expect(junction.required([FIRST])).toBe(junction);
+    });
+
+    it('must refuse to lead nowhere, naming the targets', () => {
+      expect(() => among([]).required([FIRST, SECOND])).toThrow(
+        new RangeError('0 routes lead to first or second')
+      );
+    });
+  });
+
+  describe('targets', () => {
+    it('must list each target of its routes once', () => {
+      expect(among([first, optional(FIRST), second]).targets()).toEqual([
+        FIRST,
+        SECOND,
+      ]);
+    });
+  });
+
+  describe('andThen', () => {
+    const NEXT = { name: () => 'next' };
+
+    const within = (target: Nonterminal.Rule<string>) =>
+      among([
+        Route.to(NEXT)
+          .after(Move.option(fallback(new Failure(undefined))))
+          .after(Move.rule(target)),
+      ]);
+
+    it('must continue each route with the routes from its target', () => {
+      const found = new Nonterminal(NEXT, character('n'));
+      const tree = new Choice(1, new Nonterminal(SECOND, new Option(found)));
+      const previewed = among([first, second])
+        .andThen(within)
+        .optic(Slots.edit)
+        .preview(tree);
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(found);
+    });
+
+    it('must find nothing within a node of another rule', () => {
+      const tree = new Nonterminal(
+        FIRST,
+        new Option(new Nonterminal(NEXT, character('n')))
+      );
+
+      expect(
+        among([Route.to(SECOND)])
+          .andThen(within)
+          .optic(Slots.edit)
+          .preview(tree)
+          .ok()
+      ).toBe(false);
+    });
+  });
 });

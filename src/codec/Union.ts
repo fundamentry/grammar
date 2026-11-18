@@ -5,14 +5,30 @@ import { type Mismatch } from '#project/mismatch';
 import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { Junction } from './Junction.js';
-import { type Route } from './Route.js';
+import { Route } from './Route.js';
 import { type Slots } from './Slots.js';
 import { write, Writer } from './Writer.js';
 
 export const members: unique symbol = Symbol('members');
 
+export const route: unique symbol = Symbol('route');
+
+export const union: unique symbol = Symbol('union');
+
+export const gaps: unique symbol = Symbol('gaps');
+
 export namespace Union {
-  export interface Member extends Nonterminal.Rule<string> {
+  export interface Routes {
+    [route](
+      target: Nonterminal.Rule<string>
+    ): Junction<Nonterminal.Rule<string>>;
+
+    [gaps](targets: Pick<Targets<Node>, typeof members>): readonly string[];
+
+    [union]<A extends Node>(targets: Targets<A>): Union<A>;
+  }
+
+  export interface Member extends Nonterminal.Rule<string>, Routes {
     is(node: Node): boolean;
 
     parse(input: string): Result<Node, Mismatch>;
@@ -31,15 +47,45 @@ export class Union<A extends Node> {
   readonly #witness: Prism<Node, A, unknown>;
 
   constructor(
-    routes: readonly Route<Union.Member>[],
+    junction: Junction<Union.Member>,
     witness: Prism<Node, A, unknown>
   ) {
-    this.#junction = new Junction(routes);
+    this.#junction = junction;
     this.#witness = witness;
+  }
+
+  static here<A extends Node>(targets: Union.Targets<A>): Union<A> {
+    return new Union(
+      new Junction(targets[members]().map(member => Route.to(member))),
+      targets.optic()
+    );
   }
 
   optic(slots: Slots): Optional<Node, A, unknown> {
     return this.#junction.optic(slots).andThen(this.#witness);
+  }
+
+  required(targets: readonly Nonterminal.Rule<string>[]): Union<A> {
+    return new Union(this.#junction.required(targets), this.#witness);
+  }
+
+  [route](
+    target: Nonterminal.Rule<string>
+  ): Junction<Nonterminal.Rule<string>> {
+    return this.#junction.andThen(member => member[route](target));
+  }
+
+  [gaps](
+    targets: Pick<Union.Targets<Node>, typeof members>
+  ): readonly string[] {
+    return this.#junction.targets().flatMap(member => member[gaps](targets));
+  }
+
+  [union]<B extends Node>(targets: Union.Targets<B>): Union<B> {
+    return new Union(
+      this.#junction.andThen(member => member[union](targets).#junction),
+      targets.optic()
+    );
   }
 
   [write]<T extends Node>(
@@ -53,8 +99,8 @@ export class Union<A extends Node> {
           this.#put(node, taken, update(String(value)), slots)
         )
         .orElse(() =>
-          this.#junction.fitting(node, route =>
-            Union.#create(node, route, update, slots)
+          this.#junction.fitting(node, way =>
+            Union.#create(node, way, update, slots)
           )
         )
         .getOr(new Success(node))
@@ -70,9 +116,9 @@ export class Union<A extends Node> {
     return this.#junction
       .alternates(taken)
       .reduce(
-        (result, route) =>
+        (result, alternate) =>
           result.orElse(mismatch =>
-            Union.#take(node, route, text, slots).orElse(
+            Union.#take(node, alternate, text, slots).orElse(
               () => new Failure(mismatch)
             )
           ),
@@ -82,27 +128,27 @@ export class Union<A extends Node> {
 
   static #create(
     node: Node,
-    route: Route<Union.Member>,
+    way: Route<Union.Member>,
     update: (text: string) => string,
     slots: Slots
   ): Result<Node, Mismatch> {
-    return new Writer(value =>
-      route.target().parse(update(String(value)))
-    ).write({
-      modify: rewrite =>
-        route.optic(slots).modify(Morphism.of(rewrite)).apply(node),
-    });
+    return new Writer(value => way.target().parse(update(String(value)))).write(
+      {
+        modify: rewrite =>
+          way.optic(slots).modify(Morphism.of(rewrite)).apply(node),
+      }
+    );
   }
 
   static #take(
     node: Node,
-    route: Route<Union.Member>,
+    way: Route<Union.Member>,
     text: string,
     slots: Slots
   ): Result<Node, Mismatch> {
-    return route
+    return way
       .target()
       .parse(text)
-      .map(parsed => route.choose(slots).set(node, parsed));
+      .map(parsed => way.choose(slots).set(node, parsed));
   }
 }

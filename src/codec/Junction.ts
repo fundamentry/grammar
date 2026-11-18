@@ -8,6 +8,10 @@ import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 
 export class Junction<R extends Nonterminal.Rule<string>> {
+  static readonly #alternatives = new Intl.ListFormat('en', {
+    type: 'disjunction',
+  });
+
   readonly #routes: readonly Route<R>[];
 
   constructor(routes: readonly Route<R>[]) {
@@ -87,5 +91,29 @@ export class Junction<R extends Nonterminal.Rule<string>> {
 
   alternates(taken: Route<R>): readonly Route<R>[] {
     return this.#routes.filter(route => taken.alternates(route));
+  }
+
+  required(targets: readonly Nonterminal.Rule<string>[]): this {
+    if (this.#routes.length > 0) return this;
+
+    throw new RangeError(
+      `0 routes lead to ${Junction.#alternatives.format(
+        targets.map(target => target.name())
+      )}`
+    );
+  }
+
+  targets(): readonly R[] {
+    return [...new Set(this.#routes.map(route => route.target()))];
+  }
+
+  andThen<S extends Nonterminal.Rule<string>>(
+    next: (target: R) => Junction<S>
+  ): Junction<S> {
+    return new Junction(
+      this.#routes.flatMap((taken: Route<R>) =>
+        next(taken.target()).#routes.map(route => taken.andThen(route))
+      )
+    );
   }
 }

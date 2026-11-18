@@ -16,10 +16,6 @@ export namespace Routes {
 export class Routes<
   R extends Nonterminal.Rule<string> = Nonterminal.Rule<string>,
 > implements Expression.Visitor<CodePoint, Routes.Rules, readonly Route<R>[]> {
-  static readonly #alternatives = new Intl.ListFormat('en', {
-    type: 'disjunction',
-  });
-
   readonly #targets: readonly R[];
 
   readonly #fallbacks: Routes.Fallbacks;
@@ -35,10 +31,6 @@ export class Routes<
 
   exclusive(expression: Expression<CodePoint>): readonly Route<R>[] {
     const routes = this.from(expression);
-    const [first] = routes;
-
-    if (!first) throw new RangeError(`0 routes lead to ${this.#names()}`);
-
     const [clash] = routes.flatMap((route: Route<R>, index) =>
       routes
         .slice(index + 1)
@@ -125,9 +117,5 @@ export class Routes<
     rules: Routes.Rules
   ): readonly Route<R>[] {
     return target().accept(this, rules);
-  }
-
-  #names(): string {
-    return Routes.#alternatives.format(this.#targets.map(rule => rule.name()));
   }
 }

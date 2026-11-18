@@ -30,6 +30,10 @@ export class Route<
     return new Route([move, ...this.#moves], this.#target);
   }
 
+  andThen<S extends Nonterminal.Rule<string>>(next: Route<S>): Route<S> {
+    return new Route([...this.#moves, ...next.#moves], next.#target);
+  }
+
   target(): R {
     return this.#target;
   }

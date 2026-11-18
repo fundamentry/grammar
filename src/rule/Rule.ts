@@ -14,7 +14,7 @@ export namespace Rule {
 
     [members](): readonly Union.Member[];
 
-    [reach](routes: Selection.Routes): Selection.Reached<unknown>;
+    [reach](routes: Union.Routes): Selection.Reached<unknown>;
   }
 
   export type Selected<R> = R extends {
@@ -82,9 +82,11 @@ export class Rule<
     return [this];
   }
 
-  [reach](routes: Selection.Routes): Selection.Reached<this> {
+  [reach](routes: Union.Routes): Selection.Reached<this> {
+    const junction = routes[route](this).required([this]);
+
     return {
-      step: slots => routes[route](this).optic(slots),
+      step: slots => junction.optic(slots),
       grammar: this,
       gaps: routes[gaps](this),
     };

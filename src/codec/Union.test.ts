@@ -15,10 +15,11 @@ import {
   Option,
 } from '#project/tree';
 
+import { Junction } from './Junction.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
 import { Slots } from './Slots.js';
-import { Union } from './Union.js';
+import { gaps, members, route, union, Union } from './Union.js';
 import { write } from './Writer.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });
@@ -26,13 +27,20 @@ const fallback = <T>(result: T) => ({ default: () => result });
 const character = (text: string) => new Character(CodePoint.of(text));
 
 const member = (name: string, accepts: RegExp): Union.Member => {
-  const rule = {
+  const within = <R extends Nonterminal.Rule<string>>(target: R) =>
+    Route.to(target).after(Move.rule(rule));
+
+  const rule: Union.Member = {
     name: () => name,
     is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
     parse: (text: string) =>
       accepts.test(text)
         ? new Success(new Nonterminal(rule, character(text)))
         : new Failure(new Mismatch(0, [new Named(name)], `'${text}'`)),
+    [route]: target => new Junction([within(target)]),
+    [gaps]: () => [`/${name}`],
+    [union]: targets =>
+      new Union(new Junction(targets[members]().map(within)), targets.optic()),
   };
 
   return rule;
@@ -40,10 +48,11 @@ const member = (name: string, accepts: RegExp): Union.Member => {
 
 const FIRST = member('first', /^[ac]$/u);
 const SECOND = member('second', /^[bc]$/u);
+const NEXT = member('next', /^n$/u);
 
 const among = (routes: readonly Route<Union.Member>[]) =>
   new Union(
-    routes,
+    new Junction(routes),
     Prism.fromPredicate(
       (node: Node): node is Node => node instanceof Nonterminal,
       () => undefined
@@ -65,11 +74,11 @@ const taken = (text: string) =>
   new Choice(0, new Nonterminal(FIRST, character(text)));
 
 const written = (
-  union: Union<Node>,
+  writer: Union<Node>,
   tree: Node,
   update: (text: string) => string
 ) =>
-  union[write](
+  writer[write](
     Focus.of(tree, (node): node is Node => node instanceof Choice),
     update,
     Slots.edit
@@ -92,7 +101,10 @@ describe('Union', () => {
       );
 
       expect(
-        new Union([first], witness).optic(Slots.edit).preview(taken('a')).ok()
+        new Union(new Junction([first]), witness)
+          .optic(Slots.edit)
+          .preview(taken('a'))
+          .ok()
       ).toBe(false);
     });
   });
@@ -201,6 +213,70 @@ describe('Union', () => {
       expect(result.error()).toEqual(
         new Mismatch(0, [new Named('first')], "'x'")
       );
+    });
+  });
+
+  describe('required', () => {
+    it('must keep a union that leads somewhere', () => {
+      const tree = new Choice(1, new Nonterminal(SECOND, character('b')));
+      const previewed = among([first, second])
+        .required([FIRST, SECOND])
+        .optic(Slots.edit)
+        .preview(tree);
+
+      assert(previewed.ok());
+      expect(String(previewed.value())).toBe('b');
+    });
+
+    it('must refuse a union that leads nowhere, naming the targets', () => {
+      expect(() => among([]).required([FIRST])).toThrow(
+        new RangeError('0 routes lead to first')
+      );
+    });
+  });
+
+  describe('route', () => {
+    it('must lead on from whichever member the tree takes', () => {
+      const found = new Nonterminal(NEXT, character('n'));
+      const tree = new Choice(1, new Nonterminal(SECOND, found));
+      const previewed = among([first, second])
+        [route](NEXT)
+        .optic(Slots.edit)
+        .preview(tree);
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(found);
+    });
+  });
+
+  describe('gaps', () => {
+    it('must gather where each member can lack the targets, once', () => {
+      expect(
+        among([first, optional(FIRST), second])[gaps]({
+          [members]: () => [NEXT],
+        })
+      ).toEqual(['/first', '/second']);
+    });
+  });
+
+  describe('union', () => {
+    it('must lead on to the targets from whichever member the tree takes', () => {
+      const found = new Nonterminal(NEXT, character('n'));
+      const tree = new Choice(0, new Nonterminal(FIRST, found));
+      const previewed = among([first, second])
+        [union]({
+          [members]: () => [NEXT],
+          optic: () =>
+            Prism.fromPredicate(
+              (node: Node): node is Node => node instanceof Nonterminal,
+              () => undefined
+            ),
+        })
+        .optic(Slots.edit)
+        .preview(tree);
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(found);
     });
   });
 });

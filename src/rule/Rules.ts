@@ -4,13 +4,15 @@ import { Option } from '@fundamentry/coproduct';
 import {
   type Codec,
   gaps,
+  type Junction,
   members,
+  route,
   union,
-  type Union,
+  Union,
   write,
   Writer,
 } from '#project/codec';
-import { type Focus, type Node } from '#project/tree';
+import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { type Rule } from './Rule.js';
 import { reach, select, Selection } from './Selection.js';
@@ -66,13 +68,29 @@ export class Rules<
   }
 
   [reach](
-    routes: Selection.Routes
+    routes: Union.Routes
   ): Selection.Reached<Union<Rule.Selected<R[number]>>> {
     return {
       step: () => Optional.id(),
-      grammar: routes[union](this),
+      grammar: routes[union](this).required(this[members]()),
       gaps: routes[gaps](this),
     };
+  }
+
+  [route](
+    target: Nonterminal.Rule<string>
+  ): Junction<Nonterminal.Rule<string>> {
+    return Union.here(this)[route](target);
+  }
+
+  [gaps](
+    targets: Pick<Union.Targets<Node>, typeof members>
+  ): readonly string[] {
+    return Union.here(this)[gaps](targets);
+  }
+
+  [union]<B extends Node>(targets: Union.Targets<B>): Union<B> {
+    return Union.here(this)[union](targets);
   }
 
   [write]<T extends Node>(

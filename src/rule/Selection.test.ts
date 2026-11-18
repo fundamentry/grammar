@@ -632,6 +632,157 @@ describe('Selection', () => {
     });
   });
 
+  describe('to a rule beyond several rules', () => {
+    const ALPHA = new Rule('ALPHA', codec => codec.character(['a', 'z']));
+
+    const NUMBER = new Rule('number', () => DIGIT.many());
+
+    const IP = new Rule('ip', codec =>
+      codec.sequence(codec.literal('#'), NUMBER)
+    );
+
+    const NAME = new Rule('name', codec =>
+      codec.sequence(
+        ALPHA,
+        codec.sequence(codec.literal(':'), NUMBER).optional()
+      )
+    );
+
+    const HOST = new Rule('host', codec => codec.choice(IP, NAME));
+
+    const number = (input: string) =>
+      HOST.in(parsed(HOST, input)).to(Rule.any(IP, NAME)).to(NUMBER);
+
+    const set = (input: string, text: string) => {
+      const result = number(input).set(text);
+
+      assert(result.ok());
+
+      return String(result.value());
+    };
+
+    it('must narrow within whichever of the rules the tree has', () => {
+      expect(number('#12').find().map(String)).toEqual(new Present('12'));
+      expect(number('a:3').find().map(String)).toEqual(new Present('3'));
+      expect(number('a').find()).toEqual(new Absent());
+    });
+
+    it('must set within whichever of the rules the tree has', () => {
+      expect(set('#12', '7')).toBe('#7');
+      expect(set('a:3', '7')).toBe('a:7');
+    });
+
+    it('must create a missing place within the rule the tree has', () => {
+      expect(set('a', '7')).toBe('a:7');
+    });
+
+    it('must create a missing place within the first of the rules that fits', () => {
+      const AT = new Rule('at', codec =>
+        codec.sequence(codec.literal('@'), codec.choice(IP, NAME).optional())
+      );
+
+      const result = AT.in(parsed(AT, '@'))
+        .to(Rule.any(IP, NAME))
+        .to(NUMBER)
+        .set('7');
+
+      assert(result.ok());
+      expect(String(result.value())).toBe('@#7');
+    });
+
+    it('must name the rules that do not guarantee the place', () => {
+      expect(() => number('#12').only()).toThrow(
+        new RangeError('Exactly one node is not guaranteed at /name')
+      );
+    });
+
+    it('must narrow within a named rule', () => {
+      const address = (input: string) =>
+        HOST.in(parsed(HOST, input)).to(IP.as('address')).to(NUMBER);
+
+      expect(address('#12').find().map(String)).toEqual(new Present('12'));
+      expect(address('a:3').find()).toEqual(new Absent());
+    });
+
+    it('must narrow within the rules a selection starts from', () => {
+      const tree = parsed(HOST, 'a:3');
+
+      expect(Rule.any(IP, NAME).in(tree).to(NUMBER).find().map(String)).toEqual(
+        new Present('3')
+      );
+      expect(NAME.as('x').in(tree).to(NUMBER).find().map(String)).toEqual(
+        new Present('3')
+      );
+    });
+
+    it('must create a missing place within the rule a selection starts from', () => {
+      const result = Rule.any(IP, NAME)
+        .in(parsed(HOST, 'a'))
+        .to(NUMBER)
+        .set('7');
+
+      assert(result.ok());
+      expect(String(result.value())).toBe('a:7');
+    });
+
+    describe('some of which cannot hold it', () => {
+      const LOCAL = new Rule('local', codec => codec.literal('~'));
+
+      const PLACE = new Rule('place', codec => codec.choice(IP, LOCAL));
+
+      it('must narrow within whichever of the rules the tree has', () => {
+        const within = (input: string) =>
+          PLACE.in(parsed(PLACE, input)).to(Rule.any(IP, LOCAL)).to(NUMBER);
+
+        expect(within('#12').find().map(String)).toEqual(new Present('12'));
+        expect(within('~').find()).toEqual(new Absent());
+      });
+
+      it('must name the rules that cannot hold the place', () => {
+        expect(() =>
+          PLACE.in(parsed(PLACE, '#12'))
+            .to(Rule.any(IP, LOCAL))
+            .to(NUMBER)
+            .only()
+        ).toThrow(
+          new RangeError('Exactly one node is not guaranteed at /local')
+        );
+      });
+
+      it('must narrow to several rules within whichever of the rules the tree has', () => {
+        expect(
+          PLACE.in(parsed(PLACE, '#12'))
+            .to(Rule.any(IP, LOCAL))
+            .to(Rule.any(NUMBER))
+            .find()
+            .map(String)
+        ).toEqual(new Present('12'));
+      });
+
+      it('must narrow within the rules a selection starts from', () => {
+        expect(
+          Rule.any(IP, LOCAL)
+            .in(parsed(PLACE, '#12'))
+            .to(NUMBER)
+            .find()
+            .map(String)
+        ).toEqual(new Present('12'));
+      });
+
+      it('must refuse a rule that none of the rules can hold', () => {
+        expect(() =>
+          PLACE.in(parsed(PLACE, '~')).to(Rule.any(LOCAL)).to(NUMBER)
+        ).toThrow(new RangeError('0 routes lead to number'));
+      });
+    });
+
+    it('must type the selection as the nodes of the rule', () => {
+      expectTypeOf(number('#12').find()).toEqualTypeOf<
+        Option<Rule.Value<typeof NUMBER>>
+      >();
+    });
+  });
+
   describe('within', () => {
     const PAIR = new Rule('pair', codec =>
       codec.sequence(PORT, codec.literal(','), PORT)

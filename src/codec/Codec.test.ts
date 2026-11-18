@@ -19,8 +19,9 @@ import {
   type Literal,
 } from '#project/tree';
 
-import { Codec, gaps, route, union } from './Codec.js';
-import { members, type Union } from './Union.js';
+import { Codec } from './Codec.js';
+import { Junction } from './Junction.js';
+import { gaps, members, route, union, Union } from './Union.js';
 import { write } from './Writer.js';
 
 class Exposed extends Codec<never> {
@@ -42,6 +43,15 @@ class Exposed extends Codec<never> {
 }
 
 const { build, terminal } = Exposed;
+
+const member = (): Union.Member => ({
+  name: () => 'target',
+  is: () => false,
+  parse: () => new Failure(new Mismatch(0, [], 'nothing')),
+  [route]: () => new Junction([]),
+  [gaps]: () => [],
+  [union]: targets => new Union(new Junction([]), targets.optic()),
+});
 
 const character = (value: string): Character =>
   new Character(CodePoint.of(value));
@@ -787,11 +797,7 @@ describe('Codec', () => {
 
   describe('route', () => {
     it('must find the route to a target once', () => {
-      const target: Union.Member = {
-        name: () => 'target',
-        is: () => false,
-        parse: () => new Failure(new Mismatch(0, [], 'nothing')),
-      };
+      const target = member();
       const codec = build.sequence(digit, Exposed.rule(target, letter));
 
       expect(codec[route](target)).toBe(codec[route](target));
@@ -800,11 +806,7 @@ describe('Codec', () => {
 
   describe('gaps', () => {
     it('must find where trees can lack its targets, once', () => {
-      const target: Union.Member = {
-        name: () => 'target',
-        is: () => false,
-        parse: () => new Failure(new Mismatch(0, [], 'nothing')),
-      };
+      const target = member();
       const targets = { [members]: () => [target] };
       const codec = build.choice(digit, Exposed.rule(target, letter));
 
@@ -815,11 +817,7 @@ describe('Codec', () => {
 
   describe('union', () => {
     it('must find the routes to its targets once', () => {
-      const target: Union.Member = {
-        name: () => 'target',
-        is: () => false,
-        parse: () => new Failure(new Mismatch(0, [], 'nothing')),
-      };
+      const target = member();
       const targets = {
         [members]: vi.fn(() => [target]),
         optic: () =>

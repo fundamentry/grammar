@@ -227,10 +227,8 @@ describe('Routes', () => {
       );
     });
 
-    it('must refuse an expression without a route to any target', () => {
-      expect(() => exclusive(letter)).toThrow(
-        new RangeError('0 routes lead to target or second')
-      );
+    it('must find no routes in an expression without a route to any target', () => {
+      expect(exclusive(letter)).toEqual([]);
     });
   });
 });

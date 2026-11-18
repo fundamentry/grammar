@@ -53,6 +53,24 @@ describe('Route', () => {
     });
   });
 
+  describe('andThen', () => {
+    it('must take its own moves first, then the moves of the next route', () => {
+      const next = { name: () => 'next' };
+      const found = new Nonterminal(next, A);
+      const route = through(Move.sequence(1)).andThen(
+        Route.to(next).after(Move.rule(TARGET))
+      );
+      const previewed = route.preview(
+        new Sequence([A, new Nonterminal(TARGET, found)])
+      );
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(found);
+      expect(String(route)).toBe('/sequence[1]/target/next');
+      expect(route.target()).toBe(next);
+    });
+  });
+
   describe('preview', () => {
     it('must find nothing where a move finds nothing', () => {
       expect(

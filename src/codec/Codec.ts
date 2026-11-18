@@ -47,14 +47,8 @@ import { Junction } from './Junction.js';
 import { Parts } from './Parts.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
-import { members, Union } from './Union.js';
+import { gaps, members, route, union, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
-
-export const route: unique symbol = Symbol('route');
-
-export const union: unique symbol = Symbol('union');
-
-export const gaps: unique symbol = Symbol('gaps');
 
 export namespace Codec {
   export type CodePointLike = string | number | CodePoint;
@@ -270,8 +264,10 @@ export class Codec<in out Value extends Node> {
 
   [union]<A extends Node>(targets: Union.Targets<A>): Union<A> {
     return new Union(
-      this.#unions.get(targets, () =>
-        Codec.#routes(targets[members]()).exclusive(this.#expression)
+      new Junction(
+        this.#unions.get(targets, () =>
+          Codec.#routes(targets[members]()).exclusive(this.#expression)
+        )
       ),
       targets.optic()
     );
