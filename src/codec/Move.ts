@@ -20,22 +20,22 @@ export class Move extends Data {
 
   readonly #way: Move.Way;
 
-  readonly #shape?: Steps.Step;
+  readonly #place?: Steps.Step;
 
-  readonly #choice?: Steps.Step;
+  readonly #alternative: boolean;
 
   private constructor(
     label: string,
     way: Move.Way,
-    shape?: Steps.Step,
-    choice?: Steps.Step
+    place?: Steps.Step,
+    alternative = false
   ) {
     super();
 
     this.#label = label;
     this.#way = way;
-    this.#shape = shape;
-    this.#choice = choice;
+    this.#place = place;
+    this.#alternative = alternative;
   }
 
   static rule(rule: Nonterminal.Rule<string>): Move {
@@ -65,13 +65,11 @@ export class Move extends Data {
   }
 
   static choice(index: number, fallback: Steps.Fallback): Move {
-    const choose = Steps.choose(index);
-
     return new Move(
       `choice[${String(index)}]`,
       Slot.alternative(index, fallback),
-      choose,
-      choose
+      Steps.choose(index),
+      true
     );
   }
 
@@ -88,20 +86,20 @@ export class Move extends Data {
   }
 
   choose(slots: Slots): Steps.Step {
-    return this.#choice ?? this.#way.step(slots);
+    return this.#place ?? this.#way.step(slots);
   }
 
   blocks(node: Node): boolean {
     return (
-      !this.#way.preview(node).ok() && Boolean(this.#shape?.preview(node).ok())
+      !this.#way.preview(node).ok() && Boolean(this.#place?.preview(node).ok())
     );
   }
 
   excludes(other: unknown): boolean {
-    return Boolean(
+    return (
       other instanceof Move &&
-      this.#choice &&
-      other.#choice &&
+      this.#alternative &&
+      other.#alternative &&
       !this.equals(other)
     );
   }
