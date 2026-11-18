@@ -39,7 +39,7 @@ export class Union<A extends Node> {
     this.#witness = witness;
   }
 
-  static here<A extends Node>(targets: Union.Targets<A>): Union<A> {
+  static of<A extends Node>(targets: Union.Targets<A>): Union<A> {
     return new Union(
       new Junction(targets[members]().map(member => Route.to(member))),
       targets.optic()

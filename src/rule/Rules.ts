@@ -34,9 +34,12 @@ export class Rules<
 
   readonly #name: Name;
 
+  readonly #union: Union<Rule.Selected<R[number]>>;
+
   constructor(rules: R, name: Name) {
     this.#rules = rules;
     this.#name = name;
+    this.#union = Union.of(this);
   }
 
   name(): Name {
@@ -79,17 +82,17 @@ export class Rules<
   [route](
     target: Nonterminal.Rule<string>
   ): Junction<Nonterminal.Rule<string>> {
-    return Union.here(this)[route](target);
+    return this.#union[route](target);
   }
 
   [gaps](
     targets: Pick<Union.Targets<Node>, typeof members>
   ): readonly string[] {
-    return Union.here(this)[gaps](targets);
+    return this.#union[gaps](targets);
   }
 
   [union]<B extends Node>(targets: Union.Targets<B>): Union<B> {
-    return Union.here(this)[union](targets);
+    return this.#union[union](targets);
   }
 
   [write]<T extends Node>(

@@ -217,6 +217,36 @@ describe('Union', () => {
     });
   });
 
+  describe('of', () => {
+    const targets = {
+      [members]: () => [FIRST, SECOND],
+      optic: () =>
+        Prism.fromPredicate(
+          (node: Node): node is Node => node instanceof Nonterminal,
+          () => undefined
+        ),
+    };
+
+    it('must preview whichever of the targets the node is', () => {
+      const node = new Nonterminal(SECOND, character('b'));
+      const previewed = Union.of(targets).optic(Slots.edit).preview(node);
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(node);
+    });
+
+    it('must lead on from whichever of the targets the node is', () => {
+      const found = new Nonterminal(NEXT, character('n'));
+      const previewed = Union.of(targets)
+        [route](NEXT)
+        .optic(Slots.edit)
+        .preview(new Nonterminal(SECOND, found));
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(found);
+    });
+  });
+
   describe('required', () => {
     it('must keep a union that leads somewhere', () => {
       const tree = new Choice(1, new Nonterminal(SECOND, character('b')));
