@@ -18,8 +18,9 @@ import {
 import { Junction } from './Junction.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
+import { gaps, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
-import { gaps, members, route, union, Union } from './Union.js';
+import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });

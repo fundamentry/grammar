@@ -7,6 +7,7 @@ import {
   type Junction,
   members,
   route,
+  type Routing,
   union,
   Union,
   write,
@@ -67,9 +68,7 @@ export class Rules<
     return this.#rules.flatMap(rule => rule[members]());
   }
 
-  [reach](
-    routes: Union.Routes
-  ): Selection.Reached<Union<Rule.Selected<R[number]>>> {
+  [reach](routes: Routing): Selection.Reached<Union<Rule.Selected<R[number]>>> {
     return {
       step: () => Optional.id(),
       grammar: routes[union](this).required(this[members]()),

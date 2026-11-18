@@ -47,7 +47,8 @@ import { Junction } from './Junction.js';
 import { Parts } from './Parts.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
-import { gaps, members, route, union, Union } from './Union.js';
+import { gaps, route, union } from './Routing.js';
+import { members, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
 
 export namespace Codec {

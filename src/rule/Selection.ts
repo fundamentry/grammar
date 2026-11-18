@@ -3,6 +3,7 @@ import { type Result } from '@fundamentry/coproduct';
 
 import {
   type Codec,
+  type Routing,
   Slot,
   Slots,
   Steps,
@@ -39,7 +40,7 @@ export namespace Selection {
     to(rule: Rule.Any): Selection.Any<T>;
   }
 
-  export interface Grammar<A> extends Union.Routes {
+  export interface Grammar<A> extends Routing {
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
 
     [write]<T extends Node>(
@@ -62,7 +63,7 @@ export namespace Selection {
   }
 
   export interface Destination<H> {
-    [reach](routes: Union.Routes): Reached<H>;
+    [reach](routes: Routing): Reached<H>;
   }
 }
 

@@ -6,29 +6,14 @@ import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { Junction } from './Junction.js';
 import { Route } from './Route.js';
+import { gaps, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
 import { write, Writer } from './Writer.js';
 
 export const members: unique symbol = Symbol('members');
 
-export const route: unique symbol = Symbol('route');
-
-export const union: unique symbol = Symbol('union');
-
-export const gaps: unique symbol = Symbol('gaps');
-
 export namespace Union {
-  export interface Routes {
-    [route](
-      target: Nonterminal.Rule<string>
-    ): Junction<Nonterminal.Rule<string>>;
-
-    [gaps](targets: Pick<Targets<Node>, typeof members>): readonly string[];
-
-    [union]<A extends Node>(targets: Targets<A>): Union<A>;
-  }
-
-  export interface Member extends Nonterminal.Rule<string>, Routes {
+  export interface Member extends Nonterminal.Rule<string>, Routing {
     is(node: Node): boolean;
 
     parse(input: string): Result<Node, Mismatch>;

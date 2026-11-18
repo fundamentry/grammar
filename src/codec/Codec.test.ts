@@ -21,7 +21,8 @@ import {
 
 import { Codec } from './Codec.js';
 import { Junction } from './Junction.js';
-import { gaps, members, route, union, Union } from './Union.js';
+import { gaps, route, union } from './Routing.js';
+import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
 class Exposed extends Codec<never> {

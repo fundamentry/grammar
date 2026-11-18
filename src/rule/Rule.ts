@@ -1,4 +1,11 @@
-import { Codec, gaps, members, route, type Union } from '#project/codec';
+import {
+  Codec,
+  gaps,
+  members,
+  route,
+  type Routing,
+  type Union,
+} from '#project/codec';
 import { type Node, Nonterminal } from '#project/tree';
 
 import { Rules } from './Rules.js';
@@ -14,7 +21,7 @@ export namespace Rule {
 
     [members](): readonly Union.Member[];
 
-    [reach](routes: Union.Routes): Selection.Reached<unknown>;
+    [reach](routes: Routing): Selection.Reached<unknown>;
   }
 
   export type Selected<R> = R extends {
@@ -82,7 +89,7 @@ export class Rule<
     return [this];
   }
 
-  [reach](routes: Union.Routes): Selection.Reached<this> {
+  [reach](routes: Routing): Selection.Reached<this> {
     const junction = routes[route](this).required([this]);
 
     return {
