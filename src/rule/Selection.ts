@@ -159,12 +159,13 @@ export class Selection<
   set(text: string): Codec.Parsed<T>;
 
   set(value: A | string): T | Codec.Parsed<T> {
-    const slots = Slots.fill.presetting(this.#grammar[preset](String(value)));
-    const place = this.#path(this.#kept ? slots.keeping(this.#kept) : slots);
+    const presets = Slots.fill.presetting(this.#grammar[preset](String(value)));
+    const slots = this.#kept ? presets.keeping(this.#kept) : presets;
+    const place = this.#path(slots);
 
     return typeof value === 'string'
-      ? this.#grammar[write](place, () => value, Slots.fill)
-      : place.focus(this.#grammar.optic(Slots.fill)).set(value);
+      ? this.#grammar[write](place, () => value, slots)
+      : place.focus(this.#grammar.optic(slots)).set(value);
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection<T, A, G> {

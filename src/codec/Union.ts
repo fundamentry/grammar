@@ -14,6 +14,7 @@ import { Junction } from './Junction.js';
 import { Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
+import { Unbuilt } from './Unbuilt.js';
 import { write, Writer } from './Writer.js';
 
 export const members: unique symbol = Symbol('members');
@@ -105,6 +106,18 @@ export class Union<A extends Node> {
           this.#junction.fitting(node, way =>
             Union.#create(node, way, update, slots)
           )
+        )
+        .orElse(() =>
+          this.#junction
+            .switching(node, slots, (way, switched) =>
+              Union.#create(node, way, update, switched).match({
+                onSuccess: created => created,
+                onFailure: mismatch => {
+                  throw new Unbuilt(mismatch);
+                },
+              })
+            )
+            .map<Result<Node, Mismatch>>(switched => new Success(switched))
         )
         .getOr(new Success(node))
     ).write(place);

@@ -308,6 +308,15 @@ describe('Selection', () => {
         expect(String(set.value())).toBe('1-23');
       });
 
+      it('must create the place around the text of any of several rules', () => {
+        const set = VERSION.in(parsed(VERSION, '1'))
+          .to(RELEASE.as('release'))
+          .set('23');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('1-23');
+      });
+
       it('must report text the place does not accept', () => {
         const set = VERSION.in(parsed(VERSION, '1')).to(RELEASE).set('x');
 
@@ -1000,6 +1009,47 @@ describe('Selection', () => {
       assert(origin.ok());
       expect(String(set.value())).toBe('a://h/p');
       expect(String(origin.value())).toBe('a:/p');
+    });
+
+    it('must switch to set any of several rules from text', () => {
+      const set = (input: string, target: Rule.Any) => {
+        const result = URI.in(parsed(URI, input))
+          .to(HIER)
+          .to(target)
+          .keeping(PATH)
+          .set('h');
+
+        assert(result.ok());
+
+        return String(result.value());
+      };
+
+      expect(set('a:/p', AUTHORITY.as('authority'))).toBe('a://h/p');
+      expect(set('a:', Rule.any(AUTHORITY))).toBe('a://h');
+    });
+
+    it('must refuse to switch to set any of several rules from text they do not accept', () => {
+      const result = URI.in(parsed(URI, 'a:/p'))
+        .to(HIER)
+        .to(AUTHORITY.as('authority'))
+        .keeping(PATH)
+        .set('!');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe(
+        "Expected authority or end of input, got '!'"
+      );
+    });
+
+    it('must refuse to switch to set any of several rules from text when a kept part cannot follow', () => {
+      const result = URI.in(parsed(URI, 'a:b'))
+        .to(HIER)
+        .to(AUTHORITY.as('authority'))
+        .keeping(PATH)
+        .set('h');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe("Expected path, got 'b'");
     });
 
     it('must set a place that is there without switching', () => {
