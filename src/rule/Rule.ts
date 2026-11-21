@@ -100,6 +100,7 @@ export class Rule<
       step: slots => junction.optic(slots),
       grammar: this,
       gaps: routes[gaps](this),
+      removing: (node, slots) => junction.removing(node, slots),
     };
   }
 }

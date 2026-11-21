@@ -74,10 +74,13 @@ export class Rules<
   }
 
   [reach](routes: Routing): Selection.Reached<Union<Rule.Selected<R[number]>>> {
+    const grammar = routes[union](this).required(this[members]());
+
     return {
       step: () => Optional.id(),
-      grammar: routes[union](this).required(this[members]()),
+      grammar,
       gaps: routes[gaps](this),
+      removing: (node, slots) => grammar.removing(node, slots),
     };
   }
 

@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Failure, Present, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
@@ -291,6 +291,34 @@ describe('Union', () => {
     it('must refuse a union that leads nowhere, naming the targets', () => {
       expect(() => among([]).required([FIRST])).toThrow(
         new RangeError('0 routes lead to first')
+      );
+    });
+  });
+
+  describe('removing', () => {
+    it('must switch away from the member the tree takes', () => {
+      const alternatives = [
+        fallback(new Success(new Nonterminal(FIRST, character('a')))),
+        fallback(new Success(new Nonterminal(NEXT, character('n')))),
+      ];
+      const reaching = Route.to(FIRST).after(
+        Move.choice(
+          0,
+          alternatives[0] ?? fallback(new Failure(new Named('x'))),
+          alternatives
+        )
+      );
+
+      expect(
+        new Union(
+          new Junction([reaching]),
+          Prism.fromPredicate(
+            (node: Node): node is Node => node instanceof Nonterminal,
+            () => undefined
+          )
+        ).removing(taken('a'), Slots.fill.keeping([]))
+      ).toEqual(
+        new Present(new Choice(1, new Nonterminal(NEXT, character('n'))))
       );
     });
   });

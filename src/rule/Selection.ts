@@ -1,5 +1,10 @@
 import { type Optic, Optional, Prism } from '@fundamentry/category';
-import { type Result } from '@fundamentry/coproduct';
+import {
+  Failure,
+  type Option as Maybe,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 
 import {
   type Codec,
@@ -19,7 +24,7 @@ import {
   type Nonterminal,
   type Option,
   type Repetition,
-  type Omission,
+  Omission,
   type Sequence,
   View,
 } from '#project/tree';
@@ -64,6 +69,14 @@ export namespace Selection {
     readonly grammar: H;
 
     readonly gaps: readonly string[];
+
+    readonly removing: (node: Node, slots: Slots) => Maybe<Node>;
+  }
+
+  export interface Source<T extends Node> {
+    readonly path: (slots: Slots) => Focus<T, Node>;
+
+    readonly removing: (node: Node, slots: Slots) => Maybe<Node>;
   }
 
   export interface Destination<H> {
@@ -88,11 +101,14 @@ export class Selection<
 
   readonly #kept?: readonly Rule.Any[];
 
+  readonly #source?: Selection.Source<T>;
+
   private constructor(
     path: (slots: Slots) => Focus<T, Node>,
     grammar: G,
     gaps: readonly string[],
-    kept?: readonly Rule.Any[]
+    kept?: readonly Rule.Any[],
+    source?: Selection.Source<T>
   ) {
     const place = path(Slots.edit);
     const focus = place.focus(grammar.optic(Slots.edit));
@@ -105,6 +121,7 @@ export class Selection<
     this.#focus = focus;
     this.#gaps = gaps;
     this.#kept = kept;
+    this.#source = source;
   }
 
   static [select]<
@@ -149,7 +166,13 @@ export class Selection<
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection<T, A, G> {
-    return new Selection(this.#path, this.#grammar, this.#gaps, parts);
+    return new Selection(
+      this.#path,
+      this.#grammar,
+      this.#gaps,
+      parts,
+      this.#source
+    );
   }
 
   modify(update: (value: A) => A): T {
@@ -161,7 +184,35 @@ export class Selection<
   }
 
   remove(): Result<T, Omission | readonly Node[]> {
-    return this.#focus.remove();
+    const switched = (
+      omission: Omission,
+      parts: readonly Rule.Any[],
+      { path, removing }: Selection.Source<T>
+    ): Result<T, Omission> => {
+      const slots = Slots.fill.keeping(parts);
+      const refused: Node[] = [];
+
+      const written = path(Slots.edit).modify(node =>
+        removing(node, slots).match({
+          onPresent: removed => removed,
+          onAbsent: () => {
+            refused.push(node);
+
+            return node;
+          },
+        })
+      );
+
+      return refused.length > 0 ? new Failure(omission) : new Success(written);
+    };
+
+    return this.#focus
+      .remove()
+      .orElse(reason =>
+        reason instanceof Omission && this.#kept && this.#source
+          ? switched(reason, this.#kept, this.#source)
+          : new Failure(reason)
+      );
   }
 
   insert<E extends Node, S extends Node = never>(
@@ -280,12 +331,14 @@ export class Selection<
   to<B extends Node, H extends Selection.Grammar<B>>(
     target: Selection.Destination<H>
   ): Selection<T, B, H> {
-    const { step, grammar, gaps } = target[reach](this.#grammar);
+    const { step, grammar, gaps, removing } = target[reach](this.#grammar);
 
     return new Selection(
       slots => this.#path(slots).focus(step(slots)),
       grammar,
-      [...this.#gaps, ...gaps]
+      [...this.#gaps, ...gaps],
+      undefined,
+      { path: this.#path, removing }
     );
   }
 

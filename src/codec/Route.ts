@@ -79,6 +79,19 @@ export class Route<
     return this.#through(move => move.step(slots));
   }
 
+  bypasses(slots: Slots): readonly Steps.Step[] {
+    const index = this.#moves.findLastIndex(
+      move => move.bypasses(slots).length > 0
+    );
+    const before = new Route(this.#moves.slice(0, index), this.#target).optic(
+      slots
+    );
+
+    return Option.from(this.#moves[index])
+      .map(move => move.bypasses(slots).map(bypass => before.andThen(bypass)))
+      .getOr([]);
+  }
+
   preview(node: Node): Result<Node, unknown> {
     return this.#moves.reduce<Result<Node, unknown>>(
       (result, move) => result.flatMap(current => move.preview(current)),

@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
+import { Morphism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
@@ -164,6 +165,29 @@ describe('Move', () => {
 
     it('must not be blocked by a nonterminal of its rule', () => {
       expect(Move.rule(RULE).blocks(new Nonterminal(RULE, A))).toBe(false);
+    });
+  });
+
+  describe('bypasses', () => {
+    it('must step to each other alternative of its choice', () => {
+      const bypasses = Move.choice(1, fallback(new Success(A)), [
+        fallback(new Success(A)),
+        fallback(new Success(A)),
+        fallback(new Success(A)),
+      ]).bypasses(Slots.fill);
+
+      expect(
+        bypasses.map(bypass =>
+          bypass.modify(Morphism.of(value => value)).apply(new Choice(1, A))
+        )
+      ).toEqual([new Choice(0, A), new Choice(2, A)]);
+    });
+
+    it('must have no bypass but for a choice', () => {
+      expect(Move.sequence(0).bypasses(Slots.fill)).toEqual([]);
+      expect(
+        Move.choice(0, fallback(new Success(A))).bypasses(Slots.fill)
+      ).toEqual([]);
     });
   });
 

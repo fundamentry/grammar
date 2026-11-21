@@ -24,11 +24,14 @@ export class Move extends Data {
 
   readonly #alternative: boolean;
 
+  readonly #bypasses: readonly ((slots: Slots) => Steps.Step)[];
+
   private constructor(
     label: string,
     way: Move.Way,
     place?: Steps.Step,
-    alternative = false
+    alternative = false,
+    bypasses: readonly ((slots: Slots) => Steps.Step)[] = []
   ) {
     super();
 
@@ -36,6 +39,7 @@ export class Move extends Data {
     this.#way = way;
     this.#place = place;
     this.#alternative = alternative;
+    this.#bypasses = bypasses;
   }
 
   static rule(rule: Nonterminal.Rule<string>): Move {
@@ -64,12 +68,21 @@ export class Move extends Data {
     );
   }
 
-  static choice(index: number, fallback: Steps.Fallback): Move {
+  static choice(
+    index: number,
+    fallback: Steps.Fallback,
+    alternatives: readonly Steps.Fallback[] = []
+  ): Move {
     return new Move(
       `choice[${String(index)}]`,
       Slot.alternative(index, fallback),
       Steps.choose(index),
-      true
+      true,
+      alternatives.flatMap((other, at) =>
+        at === index
+          ? []
+          : [(slots: Slots) => Slot.alternative(at, other).step(slots)]
+      )
     );
   }
 
@@ -93,6 +106,10 @@ export class Move extends Data {
     return (
       !this.#way.preview(node).ok() && Boolean(this.#place?.preview(node).ok())
     );
+  }
+
+  bypasses(slots: Slots): readonly Steps.Step[] {
+    return this.#bypasses.map(bypass => bypass(slots));
   }
 
   switches(node: Node): boolean {

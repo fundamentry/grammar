@@ -8,7 +8,13 @@ import {
 } from '@fundamentry/coproduct';
 
 import { type Codec } from '#project/codec';
-import { Focus, type Node, Repetition, Sequence } from '#project/tree';
+import {
+  Focus,
+  type Node,
+  Omission,
+  Repetition,
+  Sequence,
+} from '#project/tree';
 
 import { Rule } from './Rule.js';
 import { type Selection } from './Selection.js';
@@ -1085,16 +1091,79 @@ describe('Selection', () => {
         codec.choice(ORIGIN, ABSOLUTE_URI)
       );
 
-      const result = TARGET.in(parsed(TARGET, '/p?q'))
+      const PATHS = Rule.any(ABSOLUTE_PATH, ABEMPTY, ABSOLUTE, EMPTY);
+
+      const set = TARGET.in(parsed(TARGET, '/p?q'))
         .to(SCHEME)
-        .keeping(
-          Rule.any(ABSOLUTE_PATH, ABEMPTY, ABSOLUTE, EMPTY).as('path'),
-          QUERY
-        )
+        .keeping(PATHS, QUERY)
         .set('h');
 
-      assert(result.ok());
-      expect(String(result.value())).toBe('h:/p?q');
+      const origin = TARGET.in(parsed(TARGET, 'h://x/p?q'))
+        .to(SCHEME)
+        .keeping(PATHS, QUERY)
+        .remove();
+
+      assert(set.ok());
+      assert(origin.ok());
+      expect(String(set.value())).toBe('h:/p?q');
+      expect(String(origin.value())).toBe('/p?q');
+    });
+
+    describe('when removing', () => {
+      const unauthorized = (input: string) => {
+        const result = URI.in(parsed(URI, input))
+          .to(AUTHORITY)
+          .keeping(PATH)
+          .remove();
+
+        assert(result.ok());
+
+        return String(result.value());
+      };
+
+      it('must switch to another alternative without the place, keeping the parts', () => {
+        expect(unauthorized('a://h/p')).toBe('a:/p');
+        expect(unauthorized('a://h/')).toBe('a:/');
+        expect(unauthorized('a://h')).toBe('a:');
+        expect(unauthorized('a://h/p?q')).toBe('a:/p?q');
+      });
+
+      it('must remove a place it can remove without switching', () => {
+        const result = URI.in(parsed(URI, 'a://h:80/p'))
+          .to(PORT_NUMBER)
+          .keeping(PATH)
+          .remove();
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('a://h/p');
+      });
+
+      it('must refuse to remove when no other alternative keeps the parts', () => {
+        const result = URI.in(parsed(URI, 'a://h//x'))
+          .to(AUTHORITY)
+          .keeping(PATH)
+          .remove();
+
+        assert(!result.ok());
+        expect(result.error()).toBeInstanceOf(Omission);
+      });
+
+      it('must not switch without keeping', () => {
+        const result = URI.in(parsed(URI, 'a://h/p')).to(AUTHORITY).remove();
+
+        assert(!result.ok());
+        expect(result.error()).toBeInstanceOf(Omission);
+      });
+
+      it('must switch away from any of several rules', () => {
+        const result = URI.in(parsed(URI, 'a://h/p'))
+          .to(Rule.any(AUTHORITY))
+          .keeping(PATH)
+          .remove();
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('a:/p');
+      });
     });
 
     it('must refuse to switch when the kept text would read as another part', () => {

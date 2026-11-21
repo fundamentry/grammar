@@ -19,6 +19,7 @@ import { type Kept } from './Kept.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
 import { Slots } from './Slots.js';
+import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });
@@ -212,6 +213,102 @@ describe('Junction', () => {
         among([first]).switching(tree, Slots.fill.keeping([]), () => {
           throw error;
         })
+      ).toThrow(error);
+    });
+  });
+
+  describe('removing', () => {
+    const THIRD = { name: () => 'third' };
+
+    const node = (rule: Nonterminal.Rule<string>, text: string) =>
+      new Nonterminal(rule, character(text));
+
+    const choosing = (...alternatives: readonly Steps.Fallback[]) => {
+      const reaching = (index: number, target: Nonterminal.Rule<string>) =>
+        Route.to(target).after(
+          Move.choice(
+            index,
+            alternatives[index] ?? fallback(new Success(node(target, 'x'))),
+            alternatives
+          )
+        );
+
+      return reaching;
+    };
+
+    const tree = new Choice(0, node(FIRST, 'a'));
+
+    const keeping = (text: string): Kept.Part => ({
+      name: () => 'first',
+      is: (part: Node) => part instanceof Nonterminal && String(part) === text,
+      [preset]: () => new Map(),
+    });
+
+    it('must not switch without kept parts', () => {
+      const reaching = choosing(
+        fallback(new Success(node(FIRST, 'a'))),
+        fallback(new Success(node(SECOND, 'b')))
+      );
+
+      expect(among([reaching(0, FIRST)]).removing(tree, Slots.fill)).toEqual(
+        new Absent()
+      );
+    });
+
+    it('must not switch where the tree lacks the place', () => {
+      const reaching = choosing(
+        fallback(new Success(node(FIRST, 'a'))),
+        fallback(new Success(node(SECOND, 'b')))
+      );
+
+      expect(
+        among([reaching(0, FIRST)]).removing(
+          new Choice(1, node(SECOND, 'b')),
+          Slots.fill.keeping([])
+        )
+      ).toEqual(new Absent());
+    });
+
+    it('must switch to the first other alternative without the place', () => {
+      const reaching = choosing(
+        fallback(new Success(node(FIRST, 'a'))),
+        fallback(new Failure(new Named('default'))),
+        fallback(new Success(node(FIRST, 'c'))),
+        fallback(new Success(node(THIRD, 'd')))
+      );
+
+      expect(
+        among([reaching(0, FIRST), reaching(2, FIRST)]).removing(
+          tree,
+          Slots.fill.keeping([])
+        )
+      ).toEqual(new Present(new Choice(3, node(THIRD, 'd'))));
+    });
+
+    it('must not switch to an alternative that loses a kept part', () => {
+      const reaching = choosing(
+        fallback(new Success(node(FIRST, 'a'))),
+        fallback(new Success(node(SECOND, 'b')))
+      );
+
+      expect(
+        among([reaching(0, FIRST)]).removing(
+          tree,
+          Slots.fill.keeping([keeping('a')])
+        )
+      ).toEqual(new Absent());
+    });
+
+    it('must let any other error through', () => {
+      const error = new Error('Oops!');
+      const reaching = choosing(fallback(new Success(node(FIRST, 'a'))), {
+        default: () => {
+          throw error;
+        },
+      });
+
+      expect(() =>
+        among([reaching(0, FIRST)]).removing(tree, Slots.fill.keeping([]))
       ).toThrow(error);
     });
   });

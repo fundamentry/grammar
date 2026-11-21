@@ -1,5 +1,10 @@
 import { Morphism, type Optional, type Prism } from '@fundamentry/category';
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Failure,
+  type Option,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 
 import { type Mismatch } from '#project/mismatch';
 import { type Focus, type Node, type Nonterminal } from '#project/tree';
@@ -55,6 +60,10 @@ export class Union<A extends Node> {
 
   required(targets: readonly Nonterminal.Rule<string>[]): Union<A> {
     return new Union(this.#junction.required(targets), this.#witness);
+  }
+
+  removing(node: Node, slots: Slots): Option<Node> {
+    return this.#junction.removing(node, slots);
   }
 
   [preset](text: string): Defaults.Presets {

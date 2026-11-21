@@ -63,11 +63,15 @@ export class Routes<
     rules: Routes.Rules
   ): readonly Route<R>[] {
     return alternatives.flatMap((alternative, index) =>
-      alternative
-        .accept(this, rules)
-        .map(route =>
-          route.after(Move.choice(index, this.#fallbacks(alternative)))
+      alternative.accept(this, rules).map(route =>
+        route.after(
+          Move.choice(
+            index,
+            this.#fallbacks(alternative),
+            alternatives.map(other => this.#fallbacks(other))
+          )
         )
+      )
     );
   }
 

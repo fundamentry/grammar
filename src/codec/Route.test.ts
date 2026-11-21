@@ -1,6 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { Absent, Failure, Present } from '@fundamentry/coproduct';
+import { Morphism } from '@fundamentry/category';
+import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
@@ -104,6 +105,31 @@ describe('Route', () => {
       const longer = through(Move.sequence(0), choice(0));
 
       expect(longer.excludes(shorter)).toBe(shorter.excludes(longer));
+    });
+  });
+
+  describe('bypasses', () => {
+    it('must step to the other alternatives of its innermost choice', () => {
+      const alternatives = [fallback(new Success(A)), fallback(new Success(A))];
+      const route = through(
+        Move.choice(0, fallback(new Success(A)), alternatives),
+        Move.sequence(1),
+        Move.choice(1, fallback(new Success(A)), alternatives)
+      );
+
+      expect(
+        route
+          .bypasses(Slots.fill)
+          .map(bypass =>
+            bypass
+              .modify(Morphism.of(value => value))
+              .apply(new Choice(0, new Sequence([A, new Choice(1, A)])))
+          )
+      ).toEqual([new Choice(0, new Sequence([A, new Choice(0, A)]))]);
+    });
+
+    it('must have no bypass without a choice', () => {
+      expect(through(Move.sequence(1)).bypasses(Slots.fill)).toEqual([]);
     });
   });
 

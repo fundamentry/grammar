@@ -148,6 +148,39 @@ export class Junction<R extends Nonterminal.Rule<string>> {
     });
   }
 
+  removing(node: Node, slots: Slots): Option<Node> {
+    return slots.kept().flatMap(parts => {
+      const kept = new Kept(parts, node);
+      const switched = slots.presetting(kept.presets());
+
+      const built = (bypass: Steps.Step): Option<Node> => {
+        try {
+          return new Present(
+            bypass.modify(Morphism.of(value => value)).apply(node)
+          );
+        } catch (error) {
+          if (error instanceof Unbuilt) return new Absent();
+
+          throw error;
+        }
+      };
+
+      const removed = (created: Node) =>
+        !kept.lost(created).present() &&
+        !this.along(created, () => created).present();
+
+      return this.along(node, taken => taken).flatMap((taken: Route<R>) =>
+        taken
+          .bypasses(switched)
+          .reduce<Option<Node>>(
+            (found, bypass) =>
+              found.orElse(() => built(bypass).filter(removed)),
+            new Absent()
+          )
+      );
+    });
+  }
+
   alternates(taken: Route<R>): readonly Route<R>[] {
     return this.#routes.filter(route => taken.alternates(route));
   }
