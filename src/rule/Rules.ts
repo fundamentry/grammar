@@ -3,7 +3,9 @@ import { Option } from '@fundamentry/coproduct';
 
 import {
   type Codec,
+  type Defaults,
   gaps,
+  preset,
   type Junction,
   members,
   route,
@@ -77,6 +79,10 @@ export class Rules<
       grammar: routes[union](this).required(this[members]()),
       gaps: routes[gaps](this),
     };
+  }
+
+  [preset](text: string): Defaults.Presets {
+    return this.#union[preset](text);
   }
 
   [route](

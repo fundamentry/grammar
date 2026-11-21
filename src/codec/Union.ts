@@ -4,6 +4,7 @@ import { Failure, type Result, Success } from '@fundamentry/coproduct';
 import { type Mismatch } from '#project/mismatch';
 import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
+import { type Defaults, preset } from './Defaults.js';
 import { Junction } from './Junction.js';
 import { Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
@@ -15,6 +16,8 @@ export const members: unique symbol = Symbol('members');
 export namespace Union {
   export interface Member extends Nonterminal.Rule<string>, Routing {
     is(node: Node): boolean;
+
+    [preset](text: string): Defaults.Presets;
 
     parse(input: string): Result<Node, Mismatch>;
   }
@@ -52,6 +55,12 @@ export class Union<A extends Node> {
 
   required(targets: readonly Nonterminal.Rule<string>[]): Union<A> {
     return new Union(this.#junction.required(targets), this.#witness);
+  }
+
+  [preset](text: string): Defaults.Presets {
+    return new Map(
+      this.#junction.targets().flatMap(member => [...member[preset](text)])
+    );
   }
 
   [route](

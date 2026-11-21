@@ -20,6 +20,7 @@ import {
 } from '#project/tree';
 
 import { Codec } from './Codec.js';
+import { preset } from './Defaults.js';
 import { Junction } from './Junction.js';
 import { gaps, route, union } from './Routing.js';
 import { members, Union } from './Union.js';
@@ -51,6 +52,7 @@ const member = (): Union.Member => ({
   parse: () => new Failure(new Mismatch(0, [], 'nothing')),
   [route]: () => new Junction([]),
   [gaps]: () => [],
+  [preset]: () => new Map(),
   [union]: targets => new Union(new Junction([]), targets.optic()),
 });
 
@@ -793,6 +795,26 @@ describe('Codec', () => {
 
       assert(!defaulted.ok());
       expect(String(defaulted.error())).toBe('a digit');
+    });
+
+    it('must parse the default text around the presets', () => {
+      const defaulted = build
+        .sequence(build.literal('-'), digit)
+        .default(digit[preset]('7'));
+
+      assert(defaulted.ok());
+      expect(defaulted.value()).toEqual(
+        new Sequence([new Sequence(characters('-')), character('7')])
+      );
+    });
+  });
+
+  describe('preset', () => {
+    it('must preset its own text', () => {
+      const parsed = digit.default(digit[preset]('5'));
+
+      assert(parsed.ok());
+      expect(parsed.value()).toEqual(character('5'));
     });
   });
 

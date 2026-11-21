@@ -217,6 +217,20 @@ describe('Selection', () => {
       expect(String(set.value())).toBe('h:80');
     });
 
+    it('must report text a missing part does not accept', () => {
+      const set = PORT.in(parsed(PORT, 'h'))
+        .elements()
+        .at(1)
+        .value()
+        .at(1)
+        .set('x');
+
+      assert(!set.ok());
+      expect(String(set.error())).toBe(
+        "Expected DIGIT or end of input, got 'x'"
+      );
+    });
+
     it('must create a missing part even from its default text', () => {
       const set = PORT.in(parsed(PORT, 'h'))
         .elements()
@@ -247,6 +261,46 @@ describe('Selection', () => {
 
       assert(set.ok());
       expect(String(set.value())).toBe('-');
+    });
+
+    describe('in a missing place whose parts have no default', () => {
+      const RELEASE = new Rule('release', () => DIGIT.oneOrMore());
+
+      const VERSION = new Rule('version', codec =>
+        codec.sequence(
+          DIGIT,
+          codec.sequence(codec.literal('-'), RELEASE).optional()
+        )
+      );
+
+      it('must create the place around the text', () => {
+        const set = VERSION.in(parsed(VERSION, '1')).to(RELEASE).set('23');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('1-23');
+      });
+
+      it('must create the place around the value', () => {
+        expect(
+          String(
+            VERSION.in(parsed(VERSION, '1'))
+              .to(RELEASE)
+              .set(parsed(RELEASE, '23'))
+          )
+        ).toBe('1-23');
+      });
+
+      it('must create the place around the text of a part reached step by step', () => {
+        const set = VERSION.in(parsed(VERSION, '1'))
+          .elements()
+          .at(1)
+          .value()
+          .at(1)
+          .set('23');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('1-23');
+      });
     });
   });
 
@@ -769,6 +823,16 @@ describe('Selection', () => {
         ).toEqual(new Present('12'));
       });
 
+      it('must narrow to several rules within the rules a selection starts from', () => {
+        expect(
+          Rule.any(IP, LOCAL)
+            .in(parsed(PLACE, '#12'))
+            .to(Rule.any(NUMBER))
+            .find()
+            .map(String)
+        ).toEqual(new Present('12'));
+      });
+
       it('must refuse a rule that none of the rules can hold', () => {
         expect(() =>
           PLACE.in(parsed(PLACE, '~')).to(Rule.any(LOCAL)).to(NUMBER)
@@ -1217,14 +1281,14 @@ describe('Selection', () => {
       ).toEqual(tree);
     });
 
-    it('must skip an absent option without a default', () => {
+    it('must create an absent option without a default around the value set', () => {
       const OPTIONAL = new Rule('optional', () => DIGIT.optional());
       const tree = parsed(OPTIONAL, '');
 
       expect(OPTIONAL.in(tree).elements().value().find()).toEqual(new Absent());
       expect(
-        OPTIONAL.in(tree).elements().value().set(parsed(DIGIT, '1'))
-      ).toEqual(tree);
+        String(OPTIONAL.in(tree).elements().value().set(parsed(DIGIT, '1')))
+      ).toBe('1');
     });
   });
 
@@ -1396,15 +1460,17 @@ describe('Selection', () => {
       ).toEqual(tree);
     });
 
-    it('must skip another alternative without a default', () => {
+    it('must take another alternative without a default around the value set', () => {
       const tree = parsed(SIGNED, '#1');
 
       expect(SIGNED.in(tree).elements().alternative(0).find()).toEqual(
         new Absent()
       );
       expect(
-        SIGNED.in(tree).elements().alternative(0).set(parsed(DIGIT, '2'))
-      ).toEqual(tree);
+        String(
+          SIGNED.in(tree).elements().alternative(0).set(parsed(DIGIT, '2'))
+        )
+      ).toBe('2');
     });
   });
 });

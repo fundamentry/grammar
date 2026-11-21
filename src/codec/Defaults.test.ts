@@ -183,4 +183,106 @@ describe('Defaults', () => {
       expect(text(list)).toBe('a');
     });
   });
+
+  describe('text around presets', () => {
+    const around = (
+      expression: Expression<CodePoint>,
+      presets: readonly (readonly [Expression<CodePoint>, string])[]
+    ) => {
+      const result = new Defaults(new Map(presets)).text(expression);
+
+      assert(result.ok());
+
+      return result.value();
+    };
+
+    it('must default a preset expression to its text', () => {
+      const rule = new Rule(digit, () => ({ name: () => 'DIGIT' }));
+
+      expect(around(rule, [[rule, '7']])).toBe('7');
+    });
+
+    it('must default a preset expression within others to its text', () => {
+      expect(
+        around(new Concatenation([letter('a'), digit]), [[digit, '5']])
+      ).toBe('a5');
+    });
+
+    it('must make an option present when it holds a preset', () => {
+      expect(
+        around(new Optional(new Concatenation([letter('-'), digit])), [
+          [digit, '5'],
+        ])
+      ).toBe('-5');
+    });
+
+    it('must leave an option absent when it holds no preset', () => {
+      expect(
+        around(new Concatenation([letter('a'), new Optional(letter('b'))]), [
+          [digit, '5'],
+        ])
+      ).toBe('a');
+    });
+
+    it('must repeat once an element that holds a preset', () => {
+      expect(
+        around(new Repetition(digit, Range.atLeast(Integer.of(0))), [
+          [digit, '5'],
+        ])
+      ).toBe('5');
+    });
+
+    it('must fill the fewest elements around the one that holds a preset', () => {
+      const element = new Alternation([letter('a'), digit]);
+
+      expect(
+        around(
+          new Repetition(element, Range.closed(Integer.of(3), Integer.of(4))),
+          [[digit, '5']]
+        )
+      ).toBe('5aa');
+    });
+
+    it('must refuse to fill the fewest elements without a default', () => {
+      expect(
+        new Defaults(new Map([[digit, '5']]))
+          .text(new Repetition(digit, Range.atLeast(Integer.of(2))))
+          .ok()
+      ).toBe(false);
+    });
+
+    it('must prefer the alternative that holds a preset', () => {
+      expect(
+        around(new Alternation([letter('a'), digit]), [[digit, '5']])
+      ).toBe('5');
+    });
+
+    it('must prefer the alternative that holds more presets', () => {
+      const other = characters(
+        Range.closed(CodePoint.of('a'), CodePoint.of('z'))
+      );
+
+      expect(
+        around(
+          new Alternation([
+            digit,
+            new Concatenation([digit, letter('-'), other]),
+          ]),
+          [
+            [digit, '5'],
+            [other, 'x'],
+          ]
+        )
+      ).toBe('5-x');
+    });
+
+    it('must prefer the shortest of the alternatives that hold as many presets', () => {
+      expect(
+        around(
+          new Alternation([new Concatenation([letter('x'), digit]), digit]),
+          [[digit, '5']]
+        )
+      ).toBe('5');
+    });
+  });
 });

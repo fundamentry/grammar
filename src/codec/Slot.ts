@@ -74,7 +74,7 @@ export class Slot<S extends Node> {
       this.#read(slot).match({
         onPresent: value => this.#wrap(update.apply(value)),
         onAbsent: () =>
-          this.#fallback.default().match({
+          slots.default(this.#fallback).match({
             onSuccess: created(slot, update),
             onFailure: () => slot,
           }),

@@ -41,7 +41,7 @@ import {
 } from '#project/tree';
 
 import { Caseless } from './Caseless.js';
-import { Defaults } from './Defaults.js';
+import { Defaults, preset } from './Defaults.js';
 import { Gaps } from './Gaps.js';
 import { Junction } from './Junction.js';
 import { Parts } from './Parts.js';
@@ -237,13 +237,19 @@ export class Codec<in out Value extends Node> {
       .map(codePoints => Array.from(codePoints, String).join(''));
   }
 
-  default(): Result<Value, Expectation | Mismatch> {
-    return new Defaults()
+  default(
+    presets: Defaults.Presets = new Map()
+  ): Result<Value, Expectation | Mismatch> {
+    return new Defaults(presets)
       .text(this.#expression)
       .match<Result<Value, Expectation | Mismatch>>({
         onSuccess: text => this.parse(text),
         onFailure: expectation => new Failure(expectation),
       });
+  }
+
+  [preset](text: string): Defaults.Presets {
+    return new Map([[this.#expression, text]]);
   }
 
   [route](

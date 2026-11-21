@@ -20,11 +20,13 @@ import {
   Sequence,
 } from '#project/tree';
 
+import { type Defaults } from './Defaults.js';
+
 export namespace Steps {
   export type Step = Optional<Node, Node, unknown>;
 
   export interface Fallback {
-    default(): Result<Node, unknown>;
+    default(presets: Defaults.Presets): Result<Node, unknown>;
   }
 }
 

@@ -5,6 +5,7 @@ import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
+import { type Expression, Reference } from '#project/expression';
 import { Mismatch } from '#project/mismatch';
 import {
   Character,
@@ -15,6 +16,7 @@ import {
   Option,
 } from '#project/tree';
 
+import { preset } from './Defaults.js';
 import { Junction } from './Junction.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
@@ -40,6 +42,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
         : new Failure(new Mismatch(0, [new Named(name)], `'${text}'`)),
     [route]: target => new Junction([within(target)]),
     [gaps]: () => [`/${name}`],
+    [preset]: () => new Map(),
     [union]: targets =>
       new Union(new Junction(targets[members]().map(within)), targets.optic()),
   };
@@ -214,6 +217,32 @@ describe('Union', () => {
       expect(result.error()).toEqual(
         new Mismatch(0, [new Named('first')], "'x'")
       );
+    });
+  });
+
+  describe('preset', () => {
+    it('must preset the text of each of its members', () => {
+      const presetting = (name: string): Union.Member => {
+        const expression: Expression<CodePoint> = new Reference(
+          () => expression
+        );
+
+        return {
+          ...member(name, /^$/u),
+          [preset]: text => new Map([[expression, text]]),
+        };
+      };
+
+      const presets = Union.of({
+        [members]: () => [presetting('first'), presetting('second')],
+        optic: () =>
+          Prism.fromPredicate(
+            (node: Node): node is Node => node instanceof Nonterminal,
+            () => undefined
+          ),
+      })[preset]('t');
+
+      expect([...presets.values()]).toEqual(['t', 't']);
     });
   });
 

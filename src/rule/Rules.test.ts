@@ -8,7 +8,7 @@ import {
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { members, write } from '#project/codec';
+import { members, preset, write } from '#project/codec';
 import { Character, Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { Rule } from './Rule.js';
@@ -62,6 +62,15 @@ describe('Rules', () => {
           members
         ]()
       ).toEqual([DIGIT, ALPHA]);
+    });
+  });
+
+  describe('preset', () => {
+    it('must preset the text of each of its rules', () => {
+      const presets = new Rules([DIGIT, ALPHA], 'DIGIT / ALPHA')[preset]('7');
+
+      expect(String(removed(DIGIT.default(presets)))).toBe('7');
+      expect(ALPHA.default(presets).ok()).toBe(false);
     });
   });
 

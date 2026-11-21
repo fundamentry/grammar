@@ -3,6 +3,8 @@ import { type Result } from '@fundamentry/coproduct';
 
 import {
   type Codec,
+  type Defaults,
+  preset,
   type Routing,
   Slot,
   Slots,
@@ -42,6 +44,8 @@ export namespace Selection {
 
   export interface Grammar<A> extends Routing {
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
+
+    [preset](text: string): Defaults.Presets;
 
     [write]<T extends Node>(
       place: Focus<T, Node>,
@@ -132,7 +136,9 @@ export class Selection<
   set(text: string): Codec.Parsed<T>;
 
   set(value: A | string): T | Codec.Parsed<T> {
-    const place = this.#path(Slots.fill);
+    const place = this.#path(
+      Slots.fill.presetting(this.#grammar[preset](String(value)))
+    );
 
     return typeof value === 'string'
       ? this.#grammar[write](place, () => value, Slots.fill)
