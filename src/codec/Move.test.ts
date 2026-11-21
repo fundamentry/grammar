@@ -167,6 +167,36 @@ describe('Move', () => {
     });
   });
 
+  describe('switches', () => {
+    it('must switch a choice taken another way', () => {
+      expect(
+        Move.choice(1, fallback(new Failure(new Named('default')))).switches(
+          new Choice(0, A)
+        )
+      ).toBe(true);
+    });
+
+    it('must not switch a choice taken its way', () => {
+      expect(
+        Move.choice(0, fallback(new Failure(new Named('default')))).switches(
+          new Choice(0, A)
+        )
+      ).toBe(false);
+    });
+
+    it('must not switch a nonterminal of another rule', () => {
+      expect(Move.rule(RULE).switches(new Nonterminal(OTHER, A))).toBe(false);
+    });
+
+    it('must not switch an absent option', () => {
+      expect(
+        Move.option(fallback(new Failure(new Named('default')))).switches(
+          new Option()
+        )
+      ).toBe(false);
+    });
+  });
+
   describe('excludes', () => {
     it('must hold for moves to different alternatives', () => {
       const first = Move.choice(0, fallback(new Failure(new Named('default'))));

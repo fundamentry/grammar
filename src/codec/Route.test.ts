@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { Failure } from '@fundamentry/coproduct';
+import { Absent, Failure, Present } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
@@ -104,6 +104,36 @@ describe('Route', () => {
       const longer = through(Move.sequence(0), choice(0));
 
       expect(longer.excludes(shorter)).toBe(shorter.excludes(longer));
+    });
+  });
+
+  describe('switching', () => {
+    it('must find the choice a tree takes another way', () => {
+      const taken = new Choice(0, A);
+
+      expect(through(choice(1)).switching(taken)).toEqual(new Present(taken));
+    });
+
+    it('must find the choice past the moves the tree takes', () => {
+      const taken = new Choice(0, A);
+
+      expect(
+        through(Move.sequence(1), choice(1)).switching(new Sequence([A, taken]))
+      ).toEqual(new Present(taken));
+    });
+
+    it('must find nothing in a tree that takes it', () => {
+      expect(
+        through(choice(1)).switching(new Choice(1, new Nonterminal(TARGET, A)))
+      ).toEqual(new Absent());
+    });
+
+    it('must find nothing in a tree that lacks an option on the way', () => {
+      expect(
+        through(
+          Move.option(fallback(new Failure(new Named('default'))))
+        ).switching(new Option())
+      ).toEqual(new Absent());
     });
   });
 

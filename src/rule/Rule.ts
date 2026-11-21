@@ -1,7 +1,9 @@
 import {
   Codec,
+  type Defaults,
   gaps,
   members,
+  type preset,
   route,
   type Routing,
   type Union,
@@ -20,6 +22,8 @@ export namespace Rule {
     in<T extends Node>(tree: T): Selection.Any<T>;
 
     [members](): readonly Union.Member[];
+
+    [preset](text: string): Defaults.Presets;
 
     [reach](routes: Routing): Selection.Reached<unknown>;
   }

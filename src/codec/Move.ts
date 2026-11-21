@@ -95,6 +95,10 @@ export class Move extends Data {
     );
   }
 
+  switches(node: Node): boolean {
+    return this.#alternative && this.blocks(node);
+  }
+
   excludes(other: unknown): boolean {
     return (
       other instanceof Move &&

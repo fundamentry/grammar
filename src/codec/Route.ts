@@ -1,5 +1,11 @@
 import { Optional } from '@fundamentry/category';
-import { type Result, Success } from '@fundamentry/coproduct';
+import {
+  Absent,
+  Option,
+  Present,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 
 import { Data } from '#project/data';
 import { type Node, Nonterminal } from '#project/tree';
@@ -51,6 +57,22 @@ export class Route<
       });
 
     return fits(node, this.#moves);
+  }
+
+  switching(node: Node): Option<Node> {
+    const switching = (
+      current: Node,
+      [move, ...rest]: readonly Move[]
+    ): Option<Node> =>
+      Option.from(move).flatMap(next =>
+        next.preview(current).match({
+          onSuccess: value => switching(value, rest),
+          onFailure: () =>
+            next.switches(current) ? new Present(current) : new Absent(),
+        })
+      );
+
+    return switching(node, this.#moves);
   }
 
   optic(slots: Slots): Steps.Step {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { type Expression, Reference } from '#project/expression';
 import { Character } from '#project/tree';
 
-import { type Defaults } from './Defaults.js';
+import { type Defaults, preset } from './Defaults.js';
 import { Slots } from './Slots.js';
 import { Unbuilt } from './Unbuilt.js';
 
@@ -73,6 +73,23 @@ describe('Slots', () => {
     });
   });
 
+  describe('keeping', () => {
+    it('must keep no parts unless asked', () => {
+      expect(Slots.fill.kept()).toEqual(new Absent());
+    });
+
+    it('must keep the parts it is given', () => {
+      const parts = [
+        { name: () => 'part', is: () => false, [preset]: () => new Map() },
+      ];
+
+      expect(Slots.fill.keeping(parts).kept()).toEqual(new Present(parts));
+      expect(Slots.fill.keeping(parts).presetting(new Map()).kept()).toEqual(
+        new Present(parts)
+      );
+    });
+  });
+
   describe('presetting', () => {
     it('must default a fallback around the presets', () => {
       const a = new Character(CodePoint.of('a'));
@@ -114,6 +131,25 @@ describe('Slots', () => {
       expect(
         Slots.fill.presetting(new Map([[expression, 'b']])).default(fallback)
       ).toEqual(new Failure(new Named('preset')));
+    });
+
+    it('must add to the presets it has', () => {
+      const first: Expression<CodePoint> = new Reference(() => first);
+      const second: Expression<CodePoint> = new Reference(() => second);
+      const fallback = {
+        default: (presets: Defaults.Presets) =>
+          presets.get(first) === 'a' && presets.get(second) === 'b'
+            ? new Success(new Character(CodePoint.of('a')))
+            : new Failure(new Named('default')),
+      };
+
+      expect(
+        Slots.fill
+          .presetting(new Map([[first, 'a']]))
+          .presetting(new Map([[second, 'b']]))
+          .default(fallback)
+          .ok()
+      ).toBe(true);
     });
 
     it('must keep what the slots keep', () => {

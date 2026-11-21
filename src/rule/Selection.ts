@@ -86,10 +86,13 @@ export class Selection<
 
   readonly #gaps: readonly string[];
 
+  readonly #kept?: readonly Rule.Any[];
+
   private constructor(
     path: (slots: Slots) => Focus<T, Node>,
     grammar: G,
-    gaps: readonly string[]
+    gaps: readonly string[],
+    kept?: readonly Rule.Any[]
   ) {
     const place = path(Slots.edit);
     const focus = place.focus(grammar.optic(Slots.edit));
@@ -101,6 +104,7 @@ export class Selection<
     this.#grammar = grammar;
     this.#focus = focus;
     this.#gaps = gaps;
+    this.#kept = kept;
   }
 
   static [select]<
@@ -136,13 +140,16 @@ export class Selection<
   set(text: string): Codec.Parsed<T>;
 
   set(value: A | string): T | Codec.Parsed<T> {
-    const place = this.#path(
-      Slots.fill.presetting(this.#grammar[preset](String(value)))
-    );
+    const slots = Slots.fill.presetting(this.#grammar[preset](String(value)));
+    const place = this.#path(this.#kept ? slots.keeping(this.#kept) : slots);
 
     return typeof value === 'string'
       ? this.#grammar[write](place, () => value, Slots.fill)
       : place.focus(this.#grammar.optic(Slots.fill)).set(value);
+  }
+
+  keeping(...parts: readonly Rule.Any[]): Selection<T, A, G> {
+    return new Selection(this.#path, this.#grammar, this.#gaps, parts);
   }
 
   modify(update: (value: A) => A): T {

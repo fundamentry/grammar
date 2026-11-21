@@ -1,7 +1,7 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 import { Morphism } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
@@ -13,10 +13,13 @@ import {
   Option,
 } from '#project/tree';
 
+import { preset } from './Defaults.js';
 import { Junction } from './Junction.js';
+import { type Kept } from './Kept.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
 import { Slots } from './Slots.js';
+import { Unbuilt } from './Unbuilt.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
@@ -123,6 +126,93 @@ describe('Junction', () => {
       expect(() => create.apply(new Option())).toThrow(
         new RangeError("'b' cannot take the place of /option/first")
       );
+    });
+  });
+
+  describe('switching', () => {
+    const THIRD = { name: () => 'third' };
+
+    const third = Route.to(THIRD).after(choice(2));
+
+    const kept: Kept.Part = {
+      name: () => 'second',
+      is: (node: Node) => node instanceof Nonterminal && node.rule() === SECOND,
+      [preset]: () => new Map(),
+    };
+
+    const tree = new Choice(1, new Nonterminal(SECOND, character('b')));
+
+    const unbuilt = () => {
+      throw new Unbuilt(new Named('default'));
+    };
+
+    it('must not switch without kept parts', () => {
+      const create = vi.fn(() => tree);
+
+      expect(among([first]).switching(tree, Slots.fill, create)).toEqual(
+        new Absent()
+      );
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('must not switch where no route meets another alternative', () => {
+      const create = vi.fn(() => tree);
+
+      expect(
+        among([optional(FIRST)]).switching(
+          new Option(),
+          Slots.fill.keeping([]),
+          create
+        )
+      ).toEqual(new Absent());
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('must switch along the first route that can be built', () => {
+      const switched = new Choice(2, new Nonterminal(SECOND, character('b')));
+
+      expect(
+        among([first, third]).switching(
+          tree,
+          Slots.fill.keeping([kept]),
+          route => (route === first ? unbuilt() : switched)
+        )
+      ).toEqual(new Present(switched));
+    });
+
+    it('must switch along another route when one loses a kept part', () => {
+      const lost = new Choice(0, new Nonterminal(FIRST, character('a')));
+      const switched = new Choice(2, new Nonterminal(SECOND, character('b')));
+
+      expect(
+        among([first, third]).switching(
+          tree,
+          Slots.fill.keeping([kept]),
+          route => (route === first ? lost : switched)
+        )
+      ).toEqual(new Present(switched));
+    });
+
+    it('must refuse to fill when no route can be built', () => {
+      expect(() =>
+        among([first, third]).switching(tree, Slots.fill.keeping([]), unbuilt)
+      ).toThrow(new Unbuilt(new Named('default')));
+    });
+
+    it('must leave the tree as it is when editing and no route can be built', () => {
+      expect(
+        among([first]).switching(tree, Slots.edit.keeping([]), unbuilt)
+      ).toEqual(new Present(tree));
+    });
+
+    it('must let any other error through', () => {
+      const error = new Error('Oops!');
+
+      expect(() =>
+        among([first]).switching(tree, Slots.fill.keeping([]), () => {
+          throw error;
+        })
+      ).toThrow(error);
     });
   });
 

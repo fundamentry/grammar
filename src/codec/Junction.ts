@@ -1,11 +1,21 @@
 import { FallibleMorphism, Morphism, Optional } from '@fundamentry/category';
-import { Absent, Option, Present } from '@fundamentry/coproduct';
+import {
+  Absent,
+  Failure,
+  Option,
+  Present,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 
+import { type Mismatch } from '#project/mismatch';
 import { type Node, type Nonterminal } from '#project/tree';
 
+import { Kept } from './Kept.js';
 import { type Route } from './Route.js';
 import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
+import { Unbuilt } from './Unbuilt.js';
 
 export class Junction<R extends Nonterminal.Rule<string>> {
   static readonly #alternatives = new Intl.ListFormat('en', {
@@ -39,10 +49,11 @@ export class Junction<R extends Nonterminal.Rule<string>> {
     const create = (
       node: Node,
       route: Route<R>,
-      update: Morphism<Node, Node>
+      update: Morphism<Node, Node>,
+      creating: Slots
     ) =>
       route
-        .optic(slots)
+        .optic(creating)
         .modify(
           Morphism.of(value => {
             const created = update.apply(value);
@@ -64,7 +75,12 @@ export class Junction<R extends Nonterminal.Rule<string>> {
             replace(node, taken, update.apply(value))
           )
             .orElse(() =>
-              this.fitting(node, route => create(node, route, update))
+              this.fitting(node, route => create(node, route, update, slots))
+            )
+            .orElse(() =>
+              this.switching(node, slots, (route, switched) =>
+                create(node, route, update, switched)
+              )
             )
             .getOr(node)
         )
@@ -87,6 +103,49 @@ export class Junction<R extends Nonterminal.Rule<string>> {
 
   fitting<T>(node: Node, visit: (route: Route<R>) => T): Option<T> {
     return Option.from(this.#routes.find(route => route.fits(node))).map(visit);
+  }
+
+  switching(
+    node: Node,
+    slots: Slots,
+    create: (route: Route<R>, switched: Slots) => Node
+  ): Option<Node> {
+    const attempt = (route: Route<R>, kept: Kept): Result<Node, Mismatch> => {
+      try {
+        const created = create(route, slots.presetting(kept.presets()));
+
+        return kept.lost(created).match<Result<Node, Mismatch>>({
+          onPresent: mismatch => new Failure(mismatch),
+          onAbsent: () => new Success(created),
+        });
+      } catch (error) {
+        if (error instanceof Unbuilt) return new Failure(error.mismatch());
+
+        throw error;
+      }
+    };
+
+    return slots.kept().flatMap(parts => {
+      const [first, ...others] = this.#routes.flatMap(route =>
+        route
+          .switching(node)
+          .map(holder => [() => attempt(route, new Kept(parts, holder))])
+          .getOr([])
+      );
+
+      return Option.from(first).map(firstAttempt =>
+        others
+          .reduce(
+            (result, next) =>
+              result.orElse(mismatch => next().mapError(() => mismatch)),
+            firstAttempt()
+          )
+          .match({
+            onSuccess: created => created,
+            onFailure: mismatch => slots.unbuilt(node, mismatch),
+          })
+      );
+    });
   }
 
   alternates(taken: Route<R>): readonly Route<R>[] {

@@ -896,6 +896,238 @@ describe('Selection', () => {
     });
   });
 
+  describe('keeping', () => {
+    const ALPHA = new Rule('ALPHA', codec => codec.character(['a', 'z']));
+
+    const SEGMENT = new Rule('segment', codec =>
+      codec.choice(ALPHA, DIGIT, codec.literal(':')).many()
+    );
+
+    const ABEMPTY = new Rule('path-abempty', codec =>
+      codec.sequence(codec.literal('/'), SEGMENT).many()
+    );
+
+    const ABSOLUTE = new Rule('path-absolute', codec =>
+      codec.sequence(
+        codec.literal('/'),
+        codec
+          .sequence(
+            codec.choice(ALPHA, DIGIT, codec.literal(':')).oneOrMore(),
+            codec.sequence(codec.literal('/'), SEGMENT).many()
+          )
+          .optional()
+      )
+    );
+
+    const ROOTLESS = new Rule('path-rootless', codec =>
+      codec.sequence(
+        codec.choice(ALPHA, DIGIT, codec.literal(':')).oneOrMore(),
+        codec.sequence(codec.literal('/'), SEGMENT).many()
+      )
+    );
+
+    const EMPTY = new Rule('path-empty', codec => codec.literal(''));
+
+    const PORT_NUMBER = new Rule('port', () => DIGIT.many());
+
+    const AUTHORITY = new Rule('authority', codec =>
+      codec.sequence(
+        ALPHA.many(),
+        codec.sequence(codec.literal(':'), PORT_NUMBER).optional()
+      )
+    );
+
+    const HIER = new Rule('hier-part', codec =>
+      codec.choice(
+        codec.sequence(codec.literal('//'), AUTHORITY, ABEMPTY),
+        ABSOLUTE,
+        ROOTLESS,
+        EMPTY
+      )
+    );
+
+    const QUERY = new Rule('query', () => ALPHA.many());
+
+    const URI = new Rule('URI', codec =>
+      codec.sequence(
+        ALPHA,
+        codec.literal(':'),
+        HIER,
+        codec.sequence(codec.literal('?'), QUERY).optional()
+      )
+    );
+
+    const PATH = Rule.any(ABEMPTY, ABSOLUTE, ROOTLESS, EMPTY).as('path');
+
+    const authority = (input: string, text: string) => {
+      const result = URI.in(parsed(URI, input))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .set(text);
+
+      assert(result.ok());
+
+      return String(result.value());
+    };
+
+    it('must switch to the alternative that holds the place, keeping the parts', () => {
+      expect(authority('a:/p', 'h')).toBe('a://h/p');
+      expect(authority('a:/', 'h')).toBe('a://h/');
+      expect(authority('a:', 'h')).toBe('a://h');
+      expect(authority('a:/p?q', 'h')).toBe('a://h/p?q');
+    });
+
+    it('must set a place that is there without switching', () => {
+      expect(authority('a://g/p', 'h')).toBe('a://h/p');
+    });
+
+    it('must switch around all of the text set', () => {
+      expect(authority('a:/p', 'h:80')).toBe('a://h:80/p');
+    });
+
+    it('must switch to reach a place within the alternative', () => {
+      const result = URI.in(parsed(URI, 'a:/p'))
+        .to(PORT_NUMBER)
+        .keeping(PATH)
+        .set('80');
+
+      assert(result.ok());
+      expect(String(result.value())).toBe('a://:80/p');
+    });
+
+    it('must refuse to switch when a kept part cannot follow', () => {
+      const result = URI.in(parsed(URI, 'a:b'))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .set('h');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe("Expected path, got 'b'");
+    });
+
+    it('must drop the parts it does not keep', () => {
+      const result = URI.in(parsed(URI, 'a:/p'))
+        .to(AUTHORITY)
+        .keeping()
+        .set('h');
+
+      assert(result.ok());
+      expect(String(result.value())).toBe('a://h');
+    });
+
+    it('must not switch without keeping', () => {
+      const tree = parsed(URI, 'a:/p');
+      const result = URI.in(tree).to(AUTHORITY).set('h');
+
+      assert(result.ok());
+      expect(result.value()).toBe(tree);
+    });
+
+    it('must take the first alternative that can be built', () => {
+      const AMOUNT = new Rule('amount', () => DIGIT.oneOrMore());
+
+      const MINUTES = new Rule('minutes', codec =>
+        codec.sequence(AMOUNT, codec.literal('M'))
+      );
+
+      const DAYS = new Rule('days', codec =>
+        codec.sequence(AMOUNT, codec.literal('D'))
+      );
+
+      const WEEKS = new Rule('weeks', codec =>
+        codec.sequence(AMOUNT, codec.literal('W'))
+      );
+
+      const TIME = new Rule('time', codec =>
+        codec.sequence(codec.literal('T'), MINUTES)
+      );
+
+      const DURATION = new Rule('duration', codec =>
+        codec.sequence(
+          codec.literal('P'),
+          codec.choice(codec.sequence(DAYS, TIME.optional()), TIME, WEEKS)
+        )
+      );
+
+      const result = DURATION.in(parsed(DURATION, 'P1W'))
+        .to(MINUTES)
+        .keeping()
+        .set('5M');
+
+      assert(result.ok());
+      expect(String(result.value())).toBe('PT5M');
+    });
+
+    it('must keep several parts, each by its own rules', () => {
+      const ABSOLUTE_PATH = new Rule('absolute-path', codec =>
+        codec.sequence(codec.literal('/'), SEGMENT).oneOrMore()
+      );
+
+      const ORIGIN = new Rule('origin-form', codec =>
+        codec.sequence(
+          ABSOLUTE_PATH,
+          codec.sequence(codec.literal('?'), QUERY).optional()
+        )
+      );
+
+      const SCHEME = new Rule('scheme', () => ALPHA);
+
+      const ABSOLUTE_URI = new Rule('absolute-URI', codec =>
+        codec.sequence(
+          SCHEME,
+          codec.literal(':'),
+          HIER,
+          codec.sequence(codec.literal('?'), QUERY).optional()
+        )
+      );
+
+      const TARGET = new Rule('request-target', codec =>
+        codec.choice(ORIGIN, ABSOLUTE_URI)
+      );
+
+      const result = TARGET.in(parsed(TARGET, '/p?q'))
+        .to(SCHEME)
+        .keeping(
+          Rule.any(ABSOLUTE_PATH, ABEMPTY, ABSOLUTE, EMPTY).as('path'),
+          QUERY
+        )
+        .set('h');
+
+      assert(result.ok());
+      expect(String(result.value())).toBe('h:/p?q');
+    });
+
+    it('must refuse to switch when the kept text would read as another part', () => {
+      const HOST = new Rule('host', () => ALPHA.oneOrMore());
+
+      const NUMBER = new Rule('number', () => DIGIT.oneOrMore());
+
+      const TAIL = new Rule('tail', codec =>
+        codec.choice(ALPHA, DIGIT, codec.literal(':')).many()
+      );
+
+      const THING = new Rule('thing', codec =>
+        codec.choice(
+          codec.sequence(
+            codec.literal('//'),
+            HOST,
+            codec.sequence(codec.literal(':'), NUMBER).optional(),
+            TAIL
+          ),
+          TAIL
+        )
+      );
+
+      const result = THING.in(parsed(THING, ':80'))
+        .to(HOST)
+        .keeping(TAIL)
+        .set('h');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe("Expected tail, got ':80'");
+    });
+  });
+
   describe('within', () => {
     const PAIR = new Rule('pair', codec =>
       codec.sequence(PORT, codec.literal(','), PORT)
