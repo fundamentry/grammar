@@ -45,6 +45,8 @@ export namespace Selection {
     remove(): Result<T, Omission | readonly Node[]>;
 
     to(rule: Rule.Any): Selection.Any<T>;
+
+    keeping(...parts: readonly Rule.Any[]): Selection.Any<T>;
   }
 
   export interface Grammar<A> extends Routing {

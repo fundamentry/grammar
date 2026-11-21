@@ -983,6 +983,25 @@ describe('Selection', () => {
       expect(authority('a:/p?q', 'h')).toBe('a://h/p?q');
     });
 
+    it('must switch from a selection made from any rule', () => {
+      const root: Rule.Any = URI;
+      const set = root
+        .in(parsed(URI, 'a:/p'))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .set('h');
+      const origin = root
+        .in(parsed(URI, 'a://h/p'))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .remove();
+
+      assert(set.ok());
+      assert(origin.ok());
+      expect(String(set.value())).toBe('a://h/p');
+      expect(String(origin.value())).toBe('a:/p');
+    });
+
     it('must set a place that is there without switching', () => {
       expect(authority('a://g/p', 'h')).toBe('a://h/p');
     });
