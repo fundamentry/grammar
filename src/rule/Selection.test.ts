@@ -301,6 +301,55 @@ describe('Selection', () => {
         assert(set.ok());
         expect(String(set.value())).toBe('1-23');
       });
+
+      it('must report text the place does not accept', () => {
+        const set = VERSION.in(parsed(VERSION, '1')).to(RELEASE).set('x');
+
+        assert(!set.ok());
+        expect(String(set.error())).toBe("Expected release, got 'x'");
+      });
+    });
+
+    describe('in a missing place that cannot be built', () => {
+      const RELEASE = new Rule('release', () => DIGIT.oneOrMore());
+
+      const BUILD = new Rule('build', () => DIGIT.oneOrMore());
+
+      const VERSION = new Rule('version', codec =>
+        codec.sequence(
+          DIGIT,
+          codec
+            .sequence(codec.literal('-'), RELEASE, codec.literal('+'), BUILD)
+            .optional()
+        )
+      );
+
+      it('must refuse to set text', () => {
+        const set = VERSION.in(parsed(VERSION, '1')).to(RELEASE).set('2');
+
+        assert(!set.ok());
+        expect(String(set.error())).toBe('Expected build, got nothing');
+      });
+
+      it('must refuse to set a value', () => {
+        expect(() =>
+          VERSION.in(parsed(VERSION, '1')).to(RELEASE).set(parsed(RELEASE, '2'))
+        ).toThrow(
+          new RangeError(
+            'Cannot build a missing place: Expected build, got nothing'
+          )
+        );
+      });
+
+      it('must leave the place missing when edited', () => {
+        const tree = parsed(VERSION, '1');
+        const edited = VERSION.in(tree)
+          .to(RELEASE)
+          .edit(text => `${text}2`);
+
+        assert(edited.ok());
+        expect(edited.value()).toEqual(tree);
+      });
     });
   });
 

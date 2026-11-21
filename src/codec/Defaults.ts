@@ -148,7 +148,9 @@ export class Defaults implements Expression.Visitor<
   ): Defaults.Drafted {
     return rules.has(rule)
       ? new Failure(new Named(rule.name()))
-      : this.#visit(element, new Set(rules).add(rule));
+      : this.#visit(element, new Set(rules).add(rule)).mapError(
+          () => new Named(rule.name())
+        );
   }
 
   reference(

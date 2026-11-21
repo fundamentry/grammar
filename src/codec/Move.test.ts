@@ -3,6 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
+import { Named } from '#project/expectation';
 import {
   Character,
   Choice,
@@ -47,7 +48,7 @@ describe('Move', () => {
 
   describe('choice', () => {
     it('must move to the alternative of a choice at the index', () => {
-      const move = Move.choice(1, fallback(new Failure(undefined)));
+      const move = Move.choice(1, fallback(new Failure(new Named('default'))));
 
       expect(move.step(Slots.edit).preview(new Choice(1, A)).ok()).toBe(true);
       expect(move.step(Slots.edit).preview(new Choice(0, A)).ok()).toBe(false);
@@ -58,7 +59,7 @@ describe('Move', () => {
   describe('choose', () => {
     it('must take the alternative of a move to an alternative', () => {
       expect(
-        Move.choice(1, fallback(new Failure(undefined)))
+        Move.choice(1, fallback(new Failure(new Named('default'))))
           .choose(Slots.edit)
           .set(new Choice(0, A), A)
       ).toEqual(new Choice(1, A));
@@ -135,7 +136,7 @@ describe('Move', () => {
   describe('blocks', () => {
     it('must be blocked by a choice taken another way', () => {
       expect(
-        Move.choice(1, fallback(new Failure(undefined))).blocks(
+        Move.choice(1, fallback(new Failure(new Named('default')))).blocks(
           new Choice(0, A)
         )
       ).toBe(true);
@@ -143,7 +144,7 @@ describe('Move', () => {
 
     it('must not be blocked by a choice taken its way', () => {
       expect(
-        Move.choice(0, fallback(new Failure(undefined))).blocks(
+        Move.choice(0, fallback(new Failure(new Named('default')))).blocks(
           new Choice(0, A)
         )
       ).toBe(false);
@@ -151,7 +152,9 @@ describe('Move', () => {
 
     it('must not be blocked by an absent option', () => {
       expect(
-        Move.option(fallback(new Failure(undefined))).blocks(new Option())
+        Move.option(fallback(new Failure(new Named('default')))).blocks(
+          new Option()
+        )
       ).toBe(false);
     });
 
@@ -166,24 +169,34 @@ describe('Move', () => {
 
   describe('excludes', () => {
     it('must hold for moves to different alternatives', () => {
-      const first = Move.choice(0, fallback(new Failure(undefined)));
-      const second = Move.choice(1, fallback(new Failure(undefined)));
+      const first = Move.choice(0, fallback(new Failure(new Named('default'))));
+      const second = Move.choice(
+        1,
+        fallback(new Failure(new Named('default')))
+      );
 
       expect(first.excludes(second)).toBe(true);
       expect(second.excludes(first)).toBe(true);
       expect(
-        first.excludes(Move.choice(0, fallback(new Failure(undefined))))
+        first.excludes(
+          Move.choice(0, fallback(new Failure(new Named('default'))))
+        )
       ).toBe(false);
     });
 
     it('must not hold for moves that are not both to alternatives', () => {
-      const choice = Move.choice(0, fallback(new Failure(undefined)));
+      const choice = Move.choice(
+        0,
+        fallback(new Failure(new Named('default')))
+      );
 
       expect(choice.excludes(Move.sequence(0))).toBe(false);
       expect(Move.sequence(0).excludes(choice)).toBe(false);
       expect(Move.sequence(0).excludes(Move.sequence(1))).toBe(false);
       expect(
-        Move.option(fallback(new Failure(undefined))).excludes(choice)
+        Move.option(fallback(new Failure(new Named('default')))).excludes(
+          choice
+        )
       ).toBe(false);
       expect(Move.rule(RULE).excludes(choice)).toBe(false);
       expect(Move.rule(RULE).excludes(Move.rule(OTHER))).toBe(false);
@@ -197,7 +210,7 @@ describe('Move', () => {
       expect(Move.sequence(1).equals(Move.sequence(0))).toBe(false);
       expect(
         Move.sequence(0).equals(
-          Move.choice(0, fallback(new Failure(undefined)))
+          Move.choice(0, fallback(new Failure(new Named('default'))))
         )
       ).toBe(false);
       expect(Move.sequence(0).equals('sequence[0]')).toBe(false);

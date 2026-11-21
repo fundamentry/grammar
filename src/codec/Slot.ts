@@ -76,7 +76,7 @@ export class Slot<S extends Node> {
         onAbsent: () =>
           slots.default(this.#fallback).match({
             onSuccess: created(slot, update),
-            onFailure: () => slot,
+            onFailure: reason => slots.unbuilt(slot, reason),
           }),
       });
 

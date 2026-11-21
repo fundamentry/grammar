@@ -160,6 +160,19 @@ describe('Defaults', () => {
       );
     });
 
+    it('must name the rule that has no default', () => {
+      expect(
+        missing(
+          new Defaults().text(
+            new Concatenation([
+              letter('a'),
+              new Rule(digit, () => ({ name: () => 'number' })),
+            ])
+          )
+        )
+      ).toBe('number');
+    });
+
     it('must not default a rule by way of itself', () => {
       const identity = { name: () => 'loop' };
       const loop: Expression<CodePoint> = new Rule(

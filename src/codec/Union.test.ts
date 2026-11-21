@@ -64,7 +64,7 @@ const among = (routes: readonly Route<Union.Member>[]) =>
   );
 
 const choice = (index: number) =>
-  Move.choice(index, fallback(new Failure(undefined)));
+  Move.choice(index, fallback(new Failure(new Named('default'))));
 
 const optional = (target: Union.Member) =>
   Route.to(target).after(

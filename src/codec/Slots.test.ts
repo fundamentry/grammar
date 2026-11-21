@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
+import { Named } from '#project/expectation';
 import { type Expression, Reference } from '#project/expression';
 import { Character } from '#project/tree';
 
 import { type Defaults } from './Defaults.js';
 import { Slots } from './Slots.js';
+import { Unbuilt } from './Unbuilt.js';
 
 describe('Slots', () => {
   describe('edit', () => {
@@ -40,10 +42,34 @@ describe('Slots', () => {
       const a = new Character(CodePoint.of('a'));
       const fallback = {
         default: (presets: Defaults.Presets) =>
-          presets.size === 0 ? new Success(a) : new Failure(undefined),
+          presets.size === 0
+            ? new Success(a)
+            : new Failure(new Named('default')),
       };
 
       expect(Slots.fill.default(fallback)).toEqual(new Success(a));
+    });
+  });
+
+  describe('unbuilt', () => {
+    it('must keep a slot that cannot be built when editing', () => {
+      const a = new Character(CodePoint.of('a'));
+
+      expect(Slots.edit.unbuilt(a, new Named('digit'))).toBe(a);
+    });
+
+    it('must refuse a slot that cannot be built when filling', () => {
+      expect(() =>
+        Slots.fill.unbuilt(new Character(CodePoint.of('a')), new Named('digit'))
+      ).toThrow(new Unbuilt(new Named('digit')));
+    });
+
+    it('must refuse a slot that cannot be built when filling around presets', () => {
+      expect(() =>
+        Slots.fill
+          .presetting(new Map())
+          .unbuilt(new Character(CodePoint.of('a')), new Named('digit'))
+      ).toThrow(new Unbuilt(new Named('digit')));
     });
   });
 
@@ -55,7 +81,7 @@ describe('Slots', () => {
         default: (presets: Defaults.Presets) =>
           presets.get(expression) === 'a'
             ? new Success(a)
-            : new Failure(undefined),
+            : new Failure(new Named('default')),
       };
 
       expect(
@@ -68,12 +94,26 @@ describe('Slots', () => {
       const expression: Expression<CodePoint> = new Reference(() => expression);
       const fallback = {
         default: (presets: Defaults.Presets) =>
-          presets.size === 0 ? new Success(a) : new Failure(undefined),
+          presets.size === 0
+            ? new Success(a)
+            : new Failure(new Named('default')),
       };
 
       expect(
         Slots.fill.presetting(new Map([[expression, 'b']])).default(fallback)
       ).toEqual(new Success(a));
+    });
+
+    it('must report why the presets do not fit when nothing else does', () => {
+      const expression: Expression<CodePoint> = new Reference(() => expression);
+      const fallback = {
+        default: (presets: Defaults.Presets) =>
+          new Failure(new Named(presets.size === 0 ? 'plain' : 'preset')),
+      };
+
+      expect(
+        Slots.fill.presetting(new Map([[expression, 'b']])).default(fallback)
+      ).toEqual(new Failure(new Named('preset')));
     });
 
     it('must keep what the slots keep', () => {

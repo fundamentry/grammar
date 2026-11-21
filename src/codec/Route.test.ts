@@ -3,6 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { Failure } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
+import { Named } from '#project/expectation';
 import {
   Character,
   Choice,
@@ -25,7 +26,7 @@ const through = (...moves: readonly Move[]) =>
   moves.reduceRight((route, move) => route.after(move), Route.to(TARGET));
 
 const choice = (index: number) =>
-  Move.choice(index, fallback(new Failure(undefined)));
+  Move.choice(index, fallback(new Failure(new Named('default'))));
 
 describe('Route', () => {
   describe('to', () => {
@@ -43,7 +44,7 @@ describe('Route', () => {
     it('must take the move first, then the route', () => {
       const route = Route.to(TARGET)
         .after(Move.sequence(1))
-        .after(Move.choice(0, fallback(new Failure(undefined))));
+        .after(Move.choice(0, fallback(new Failure(new Named('default')))));
       const found = new Nonterminal(TARGET, A);
       const previewed = route.preview(new Choice(0, new Sequence([A, found])));
 
@@ -74,7 +75,7 @@ describe('Route', () => {
   describe('preview', () => {
     it('must find nothing where a move finds nothing', () => {
       expect(
-        through(Move.option(fallback(new Failure(undefined))))
+        through(Move.option(fallback(new Failure(new Named('default')))))
           .preview(new Option())
           .ok()
       ).toBe(false);
@@ -115,7 +116,7 @@ describe('Route', () => {
 
     it('must fit a tree that lacks an option on the way', () => {
       expect(
-        through(Move.option(fallback(new Failure(undefined)))).fits(
+        through(Move.option(fallback(new Failure(new Named('default'))))).fits(
           new Option()
         )
       ).toBe(true);
@@ -127,9 +128,10 @@ describe('Route', () => {
 
     it('must not fit a tree that takes another alternative past an option', () => {
       expect(
-        through(Move.option(fallback(new Failure(undefined))), choice(1)).fits(
-          new Option(new Choice(0, A))
-        )
+        through(
+          Move.option(fallback(new Failure(new Named('default')))),
+          choice(1)
+        ).fits(new Option(new Choice(0, A)))
       ).toBe(false);
     });
   });

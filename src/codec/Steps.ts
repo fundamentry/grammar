@@ -12,6 +12,8 @@ import {
   Success,
 } from '@fundamentry/coproduct';
 
+import { type Expectation } from '#project/expectation';
+import { type Mismatch } from '#project/mismatch';
 import {
   Choice,
   type Node,
@@ -26,7 +28,7 @@ export namespace Steps {
   export type Step = Optional<Node, Node, unknown>;
 
   export interface Fallback {
-    default(presets: Defaults.Presets): Result<Node, unknown>;
+    default(presets: Defaults.Presets): Result<Node, Expectation | Mismatch>;
   }
 }
 

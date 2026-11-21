@@ -4,10 +4,12 @@ import { Morphism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
+import { Named } from '#project/expectation';
 import { Character, Choice, type Node, Option } from '#project/tree';
 
 import { Slot } from './Slot.js';
 import { Slots } from './Slots.js';
+import { Unbuilt } from './Unbuilt.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
@@ -71,7 +73,7 @@ describe('Slot', () => {
 
   describe('step', () => {
     it('must preview what the slot previews', () => {
-      const found = Slot.value(fallback(new Failure(undefined)))
+      const found = Slot.value(fallback(new Failure(new Named('default'))))
         .step(Slots.edit)
         .preview(new Option(A));
 
@@ -81,7 +83,7 @@ describe('Slot', () => {
 
     it('must update the value of a present option', () => {
       expect(
-        Slot.value(fallback(new Failure(undefined)))
+        Slot.value(fallback(new Failure(new Named('default'))))
           .step(Slots.edit)
           .modify(toB)
           .apply(new Option(A))
@@ -90,7 +92,7 @@ describe('Slot', () => {
 
     it('must update the alternative taken', () => {
       expect(
-        Slot.alternative(1, fallback(new Failure(undefined)))
+        Slot.alternative(1, fallback(new Failure(new Named('default'))))
           .step(Slots.edit)
           .modify(toB)
           .apply(new Choice(1, A))
@@ -146,15 +148,24 @@ describe('Slot', () => {
       ).toEqual(new Option(B));
     });
 
-    it('must pass over an absent option without a fallback', () => {
+    it('must pass over an absent option without a fallback when editing', () => {
       const absent = new Option();
 
       expect(
-        Slot.value(fallback(new Failure(undefined)))
-          .step(Slots.fill)
+        Slot.value(fallback(new Failure(new Named('default'))))
+          .step(Slots.edit)
           .modify(toB)
           .apply(absent)
       ).toBe(absent);
+    });
+
+    it('must refuse to fill an absent option without a fallback', () => {
+      expect(() =>
+        Slot.value(fallback(new Failure(new Named('default'))))
+          .step(Slots.fill)
+          .modify(toB)
+          .apply(new Option())
+      ).toThrow(new Unbuilt(new Named('default')));
     });
 
     it('must ask for its fallback only to create an absent option', () => {

@@ -4,6 +4,7 @@ import { Morphism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
+import { Named } from '#project/expectation';
 import {
   Character,
   Choice,
@@ -27,7 +28,7 @@ const SECOND = { name: () => 'second' };
 const among = (routes: readonly Route[]) => new Junction(routes);
 
 const choice = (index: number) =>
-  Move.choice(index, fallback(new Failure(undefined)));
+  Move.choice(index, fallback(new Failure(new Named('default'))));
 
 const optional = (target: Nonterminal.Rule<string>) =>
   Route.to(target).after(
@@ -154,7 +155,7 @@ describe('Junction', () => {
     const within = (target: Nonterminal.Rule<string>) =>
       among([
         Route.to(NEXT)
-          .after(Move.option(fallback(new Failure(undefined))))
+          .after(Move.option(fallback(new Failure(new Named('default')))))
           .after(Move.rule(target)),
       ]);
 

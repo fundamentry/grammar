@@ -50,7 +50,9 @@ const target = new Rule(letter, () => TARGET);
 const found = new Nonterminal(TARGET, A);
 
 const routes = (expression: Expression<CodePoint>) =>
-  new Routes([TARGET], () => fallback(new Failure(undefined))).from(expression);
+  new Routes([TARGET], () => fallback(new Failure(new Named('default')))).from(
+    expression
+  );
 
 describe('Routes', () => {
   describe('from', () => {
@@ -126,7 +128,9 @@ describe('Routes', () => {
       const second = new Rule(letter, () => SECOND);
 
       expect(
-        new Routes([TARGET, SECOND], () => fallback(new Failure(undefined)))
+        new Routes([TARGET, SECOND], () =>
+          fallback(new Failure(new Named('default')))
+        )
           .from(new Concatenation([target, second]))
           .map(String)
       ).toEqual(['/sequence[0]/target', '/sequence[1]/second']);
@@ -136,7 +140,9 @@ describe('Routes', () => {
       const outer = new Rule(target, () => OTHER);
 
       expect(
-        new Routes([TARGET, OTHER], () => fallback(new Failure(undefined)))
+        new Routes([TARGET, OTHER], () =>
+          fallback(new Failure(new Named('default')))
+        )
           .from(outer)
           .map(String)
       ).toEqual(['/other']);
@@ -197,7 +203,7 @@ describe('Routes', () => {
 
     const exclusive = (expression: Expression<CodePoint>) =>
       new Routes([TARGET, SECOND], () =>
-        fallback(new Failure(undefined))
+        fallback(new Failure(new Named('default')))
       ).exclusive(expression);
 
     it('must return routes that branch only where an alternative is chosen', () => {

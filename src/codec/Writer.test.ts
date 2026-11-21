@@ -7,6 +7,7 @@ import { Named } from '#project/expectation';
 import { Mismatch } from '#project/mismatch';
 import { Character, Focus, type Node, Sequence } from '#project/tree';
 
+import { Unbuilt } from './Unbuilt.js';
 import { Writer } from './Writer.js';
 
 const character = (text: string) => new Character(CodePoint.of(text));
@@ -56,6 +57,30 @@ describe('Writer', () => {
       }).write(places('12'));
 
       expect(seen).toEqual(['1', '2']);
+    });
+
+    it('must report a place that cannot be built', () => {
+      const mismatch = new Mismatch(0, [new Named('a digit')], 'nothing');
+
+      expect(
+        digits(text => text).write({
+          modify: () => {
+            throw new Unbuilt(mismatch);
+          },
+        })
+      ).toEqual(new Failure(mismatch));
+    });
+
+    it('must let any other error through', () => {
+      const error = new Error('Oops!');
+
+      expect(() =>
+        digits(text => text).write({
+          modify: () => {
+            throw error;
+          },
+        })
+      ).toThrow(error);
     });
   });
 });
