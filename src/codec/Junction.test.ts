@@ -14,6 +14,7 @@ import {
 } from '#project/tree';
 
 import { preset } from './Defaults.js';
+import { Displacement } from './Displacement.js';
 import { Junction } from './Junction.js';
 import { type Kept } from './Kept.js';
 import { Move } from './Move.js';
@@ -251,7 +252,7 @@ describe('Junction', () => {
       );
 
       expect(among([reaching(0, FIRST)]).removing(tree, Slots.fill)).toEqual(
-        new Absent()
+        new Failure(new Absent())
       );
     });
 
@@ -266,7 +267,7 @@ describe('Junction', () => {
           new Choice(1, node(SECOND, 'b')),
           Slots.fill.keeping([])
         )
-      ).toEqual(new Absent());
+      ).toEqual(new Failure(new Absent()));
     });
 
     it('must switch to the first other alternative without the place', () => {
@@ -282,10 +283,10 @@ describe('Junction', () => {
           tree,
           Slots.fill.keeping([])
         )
-      ).toEqual(new Present(new Choice(3, node(THIRD, 'd'))));
+      ).toEqual(new Success(new Choice(3, node(THIRD, 'd'))));
     });
 
-    it('must not switch to an alternative that loses a kept part', () => {
+    it('must blame the kept part that another alternative would lose', () => {
       const reaching = choosing(
         fallback(new Success(node(FIRST, 'a'))),
         fallback(new Success(node(SECOND, 'b')))
@@ -296,7 +297,21 @@ describe('Junction', () => {
           tree,
           Slots.fill.keeping([keeping('a')])
         )
-      ).toEqual(new Absent());
+      ).toEqual(new Failure(new Present(new Displacement('first', 'a'))));
+    });
+
+    it('must blame nothing when no other alternative can be built', () => {
+      const reaching = choosing(
+        fallback(new Success(node(FIRST, 'a'))),
+        fallback(new Failure(new Named('default')))
+      );
+
+      expect(
+        among([reaching(0, FIRST)]).removing(
+          tree,
+          Slots.fill.keeping([keeping('a')])
+        )
+      ).toEqual(new Failure(new Absent()));
     });
 
     it('must let any other error through', () => {

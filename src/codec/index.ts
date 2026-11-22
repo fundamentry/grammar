@@ -1,5 +1,7 @@
 export { Codec } from './Codec.js';
 export { type Defaults, preset } from './Defaults.js';
+export { Displaced } from './Displaced.js';
+export { Displacement } from './Displacement.js';
 export { Junction } from './Junction.js';
 export { Slot } from './Slot.js';
 export { Slots } from './Slots.js';

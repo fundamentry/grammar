@@ -1,10 +1,9 @@
 import { Option } from '@fundamentry/coproduct';
 
-import { Named } from '#project/expectation';
-import { Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
 import { type Defaults, preset } from './Defaults.js';
+import { Displacement } from './Displacement.js';
 
 export namespace Kept {
   export interface Part {
@@ -33,7 +32,7 @@ export class Kept {
     );
   }
 
-  lost(holder: Node): Option<Mismatch> {
+  lost(holder: Node): Option<Displacement> {
     const nodes = holder.nodes().toArray();
 
     return Option.from(
@@ -41,8 +40,6 @@ export class Kept {
         ([part, text]) =>
           !nodes.some(node => part.is(node) && String(node) === text)
       )
-    ).map(
-      ([part, text]) => new Mismatch(0, [new Named(part.name())], `'${text}'`)
-    );
+    ).map(([part, text]) => new Displacement(part.name(), text));
   }
 }

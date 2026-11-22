@@ -5,12 +5,14 @@ import { type Mismatch } from '#project/mismatch';
 import { type Node } from '#project/tree';
 
 import { type Defaults } from './Defaults.js';
+import { Displaced } from './Displaced.js';
+import { Displacement } from './Displacement.js';
 import { type Kept } from './Kept.js';
 import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
 
 export namespace Slots {
-  export type Reason = Expectation | Mismatch;
+  export type Reason = Expectation | Mismatch | Displacement;
 }
 
 export class Slots {
@@ -23,7 +25,9 @@ export class Slots {
   static readonly fill = new Slots(
     () => false,
     (_, reason) => {
-      throw new Unbuilt(reason);
+      throw reason instanceof Displacement
+        ? new Displaced(reason)
+        : new Unbuilt(reason);
     },
     new Map()
   );

@@ -10,6 +10,7 @@ import { type Mismatch } from '#project/mismatch';
 import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { type Defaults, preset } from './Defaults.js';
+import { type Displacement } from './Displacement.js';
 import { Junction } from './Junction.js';
 import { Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
@@ -63,7 +64,7 @@ export class Union<A extends Node> {
     return new Union(this.#junction.required(targets), this.#witness);
   }
 
-  removing(node: Node, slots: Slots): Option<Node> {
+  removing(node: Node, slots: Slots): Result<Node, Option<Displacement>> {
     return this.#junction.removing(node, slots);
   }
 

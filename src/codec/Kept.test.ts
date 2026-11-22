@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { Absent, Present } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { Named } from '#project/expectation';
 import { type Expression, Reference } from '#project/expression';
-import { Mismatch } from '#project/mismatch';
 import { Character, type Node, Nonterminal, Sequence } from '#project/tree';
 
 import { preset } from './Defaults.js';
+import { Displacement } from './Displacement.js';
 import { Kept } from './Kept.js';
 
 const character = (text: string) => new Character(CodePoint.of(text));
@@ -58,13 +57,13 @@ describe('Kept', () => {
 
     it('must name a part that reads back with other text', () => {
       expect(new Kept([path], holding('/p')).lost(holding('/q'))).toEqual(
-        new Present(new Mismatch(0, [new Named('path')], "'/p'"))
+        new Present(new Displacement('path', '/p'))
       );
     });
 
     it('must name a part that no longer reads back', () => {
       expect(new Kept([path], holding('/p')).lost(holding())).toEqual(
-        new Present(new Mismatch(0, [new Named('path')], "'/p'"))
+        new Present(new Displacement('path', '/p'))
       );
     });
 

@@ -11,6 +11,7 @@ import {
 import { type Mismatch } from '#project/mismatch';
 import { type Node, type Nonterminal } from '#project/tree';
 
+import { type Displacement } from './Displacement.js';
 import { Kept } from './Kept.js';
 import { type Route } from './Route.js';
 import { type Slots } from './Slots.js';
@@ -110,12 +111,15 @@ export class Junction<R extends Nonterminal.Rule<string>> {
     slots: Slots,
     create: (route: Route<R>, switched: Slots) => Node
   ): Option<Node> {
-    const attempt = (route: Route<R>, kept: Kept): Result<Node, Mismatch> => {
+    const attempt = (
+      route: Route<R>,
+      kept: Kept
+    ): Result<Node, Mismatch | Displacement> => {
       try {
         const created = create(route, slots.presetting(kept.presets()));
 
-        return kept.lost(created).match<Result<Node, Mismatch>>({
-          onPresent: mismatch => new Failure(mismatch),
+        return kept.lost(created).match<Result<Node, Mismatch | Displacement>>({
+          onPresent: displacement => new Failure(displacement),
           onAbsent: () => new Success(created),
         });
       } catch (error) {
@@ -137,47 +141,67 @@ export class Junction<R extends Nonterminal.Rule<string>> {
         others
           .reduce(
             (result, next) =>
-              result.orElse(mismatch => next().mapError(() => mismatch)),
+              result.orElse(reason => next().mapError(() => reason)),
             firstAttempt()
           )
           .match({
             onSuccess: created => created,
-            onFailure: mismatch => slots.unbuilt(node, mismatch),
+            onFailure: reason => slots.unbuilt(node, reason),
           })
       );
     });
   }
 
-  removing(node: Node, slots: Slots): Option<Node> {
-    return slots.kept().flatMap(parts => {
-      const kept = new Kept(parts, node);
-      const switched = slots.presetting(kept.presets());
+  removing(node: Node, slots: Slots): Result<Node, Option<Displacement>> {
+    const nothing = new Failure<Option<Displacement>>(new Absent());
 
-      const built = (bypass: Steps.Step): Option<Node> => {
-        try {
-          return new Present(
-            bypass.modify(Morphism.of(value => value)).apply(node)
-          );
-        } catch (error) {
-          if (error instanceof Unbuilt) return new Absent();
+    return slots.kept().match<Result<Node, Option<Displacement>>>({
+      onAbsent: () => nothing,
+      onPresent: parts => {
+        const kept = new Kept(parts, node);
+        const switched = slots.presetting(kept.presets());
 
-          throw error;
-        }
-      };
+        const built = (bypass: Steps.Step): Option<Node> => {
+          try {
+            return new Present(
+              bypass.modify(Morphism.of(value => value)).apply(node)
+            );
+          } catch (error) {
+            if (error instanceof Unbuilt) return new Absent();
 
-      const removed = (created: Node) =>
-        !kept.lost(created).present() &&
-        !this.along(created, () => created).present();
+            throw error;
+          }
+        };
 
-      return this.along(node, taken => taken).flatMap((taken: Route<R>) =>
-        taken
-          .bypasses(switched)
-          .reduce<Option<Node>>(
-            (found, bypass) =>
-              found.orElse(() => built(bypass).filter(removed)),
-            new Absent()
+        const removed = (created: Node): Result<Node, Option<Displacement>> =>
+          kept.lost(created).match<Result<Node, Option<Displacement>>>({
+            onPresent: displacement => new Failure(new Present(displacement)),
+            onAbsent: () =>
+              this.along(created, () => created).present()
+                ? nothing
+                : new Success(created),
+          });
+
+        const attempt = (bypass: Steps.Step) =>
+          built(bypass).match({
+            onPresent: removed,
+            onAbsent: () => nothing,
+          });
+
+        return this.along(node, taken => taken)
+          .map((taken: Route<R>) =>
+            taken
+              .bypasses(switched)
+              .reduce<Result<Node, Option<Displacement>>>(
+                (result, bypass) =>
+                  result.orElse(blame =>
+                    attempt(bypass).mapError(next => blame.orElse(() => next))
+                  ),
+                nothing
+              )
           )
-      );
+          .getOr(nothing);
+      },
     });
   }
 

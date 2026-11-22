@@ -1,4 +1,4 @@
-export { Codec } from '#project/codec';
+export { Codec, Displacement } from '#project/codec';
 export { Definition } from '#project/definition';
 export {
   Divergence,

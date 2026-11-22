@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
-import { Failure, Present, Success } from '@fundamentry/coproduct';
+import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
@@ -318,7 +318,7 @@ describe('Union', () => {
           )
         ).removing(taken('a'), Slots.fill.keeping([]))
       ).toEqual(
-        new Present(new Choice(1, new Nonterminal(NEXT, character('n'))))
+        new Success(new Choice(1, new Nonterminal(NEXT, character('n'))))
       );
     });
   });

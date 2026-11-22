@@ -9,6 +9,8 @@ import {
 import {
   type Codec,
   type Defaults,
+  Displaced,
+  type Displacement,
   preset,
   type Routing,
   Slot,
@@ -46,7 +48,15 @@ export namespace Selection {
 
     to(rule: Rule.Any): Selection.Any<T>;
 
-    keeping(...parts: readonly Rule.Any[]): Selection.Any<T>;
+    keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, Node>;
+  }
+
+  export interface Keeping<T extends Node, A> {
+    set(value: A): T;
+
+    set(text: string): Displacement.Parsed<T>;
+
+    remove(): Result<T, Omission | Displacement | readonly Node[]>;
   }
 
   export interface Grammar<A> extends Routing {
@@ -72,13 +82,18 @@ export namespace Selection {
 
     readonly gaps: readonly string[];
 
-    readonly removing: (node: Node, slots: Slots) => Maybe<Node>;
+    readonly removing: Removing;
   }
+
+  export type Removing = (
+    node: Node,
+    slots: Slots
+  ) => Result<Node, Maybe<Displacement>>;
 
   export interface Source<T extends Node> {
     readonly path: (slots: Slots) => Focus<T, Node>;
 
-    readonly removing: (node: Node, slots: Slots) => Maybe<Node>;
+    readonly removing: Removing;
   }
 
   export interface Destination<H> {
@@ -158,17 +173,17 @@ export class Selection<
 
   set(text: string): Codec.Parsed<T>;
 
-  set(value: A | string): T | Codec.Parsed<T> {
+  set(value: A | string): T | Displacement.Parsed<T> {
     const presets = Slots.fill.presetting(this.#grammar[preset](String(value)));
     const slots = this.#kept ? presets.keeping(this.#kept) : presets;
     const place = this.#path(slots);
 
     return typeof value === 'string'
-      ? this.#grammar[write](place, () => value, slots)
+      ? Displaced.caught(() => this.#grammar[write](place, () => value, slots))
       : place.focus(this.#grammar.optic(slots)).set(value);
   }
 
-  keeping(...parts: readonly Rule.Any[]): Selection<T, A, G> {
+  keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A> {
     return new Selection(
       this.#path,
       this.#grammar,
@@ -186,36 +201,46 @@ export class Selection<
     return this.#grammar[write](this.#place, update, Slots.edit);
   }
 
-  remove(): Result<T, Omission | readonly Node[]> {
+  remove(): Result<T, Omission | readonly Node[]>;
+
+  remove(): Result<T, Omission | Displacement | readonly Node[]> {
     const switched = (
       omission: Omission,
       parts: readonly Rule.Any[],
       { path, removing }: Selection.Source<T>
-    ): Result<T, Omission> => {
+    ): Result<T, Omission | Displacement> => {
       const slots = Slots.fill.keeping(parts);
-      const refused: Node[] = [];
+      const blamed: Maybe<Displacement>[] = [];
 
       const written = path(Slots.edit).modify(node =>
         removing(node, slots).match({
-          onPresent: removed => removed,
-          onAbsent: () => {
-            refused.push(node);
+          onSuccess: removed => removed,
+          onFailure: blame => {
+            blamed.push(blame);
 
             return node;
           },
         })
       );
 
-      return refused.length > 0 ? new Failure(omission) : new Success(written);
+      const [displacement] = blamed.flatMap(blame =>
+        blame.map(found => [found]).getOr([])
+      );
+
+      return blamed.length > 0
+        ? new Failure(displacement ?? omission)
+        : new Success(written);
     };
 
     return this.#focus
       .remove()
-      .orElse(reason =>
-        reason instanceof Omission && this.#kept && this.#source
-          ? switched(reason, this.#kept, this.#source)
-          : new Failure(reason)
-      );
+      .match<Result<T, Omission | Displacement | readonly Node[]>>({
+        onSuccess: removed => new Success(removed),
+        onFailure: reason =>
+          reason instanceof Omission && this.#kept && this.#source
+            ? switched(reason, this.#kept, this.#source)
+            : new Failure(reason),
+      });
   }
 
   insert<E extends Node, S extends Node = never>(

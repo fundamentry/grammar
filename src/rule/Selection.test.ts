@@ -7,7 +7,7 @@ import {
   type Result,
 } from '@fundamentry/coproduct';
 
-import { type Codec } from '#project/codec';
+import { type Codec, Displacement } from '#project/codec';
 import {
   Focus,
   type Node,
@@ -1049,7 +1049,7 @@ describe('Selection', () => {
         .set('h');
 
       assert(!result.ok());
-      expect(String(result.error())).toBe("Expected path, got 'b'");
+      expect(result.error()).toEqual(new Displacement('path', 'b'));
     });
 
     it('must set a place that is there without switching', () => {
@@ -1077,7 +1077,7 @@ describe('Selection', () => {
         .set('h');
 
       assert(!result.ok());
-      expect(String(result.error())).toBe("Expected path, got 'b'");
+      expect(result.error()).toEqual(new Displacement('path', 'b'));
     });
 
     it('must drop the parts it does not keep', () => {
@@ -1214,6 +1214,27 @@ describe('Selection', () => {
           .remove();
 
         assert(!result.ok());
+        expect(result.error()).toEqual(new Displacement('path', '//x'));
+      });
+
+      it('must refuse to remove a place no other alternative can do without', () => {
+        const FIRST = new Rule('first', () => DIGIT.oneOrMore());
+
+        const SECOND = new Rule('second', () => DIGIT.oneOrMore());
+
+        const MARKED = new Rule('marked', codec =>
+          codec.choice(
+            codec.sequence(codec.literal('#'), FIRST),
+            codec.sequence(codec.literal('!'), SECOND)
+          )
+        );
+
+        const result = MARKED.in(parsed(MARKED, '#1'))
+          .to(FIRST)
+          .keeping()
+          .remove();
+
+        assert(!result.ok());
         expect(result.error()).toBeInstanceOf(Omission);
       });
 
@@ -1262,7 +1283,7 @@ describe('Selection', () => {
         .set('h');
 
       assert(!result.ok());
-      expect(String(result.error())).toBe("Expected tail, got ':80'");
+      expect(result.error()).toEqual(new Displacement('tail', ':80'));
     });
   });
 
