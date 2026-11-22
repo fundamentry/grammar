@@ -1,11 +1,11 @@
 import { Option } from '@fundamentry/coproduct';
 
 import { Data } from '#project/data';
-import { Mismatch } from '#project/mismatch';
-import { type Node, Omission } from '#project/tree';
+import { type Mismatch } from '#project/mismatch';
+import { type Loss, type Omission } from '#project/tree';
 
 export namespace Refusal {
-  export type Reason = Mismatch | Omission | readonly Node[];
+  export type Reason = Mismatch | Omission | Loss;
 }
 
 export class Refusal extends Data {
@@ -38,15 +38,10 @@ export class Refusal extends Data {
   }
 
   override toString(): string {
-    const explanation = (reason: Refusal.Reason) =>
-      reason instanceof Mismatch || reason instanceof Omission
-        ? String(reason)
-        : `it would lose ${reason.map(node => `'${String(node)}'`).join(', ')}`;
-
     return Option.from(this.#failure)
       .map(
         ([index, reason]) =>
-          `Refused the update at index ${String(index)}: ${explanation(reason)}`
+          `Refused the update at index ${String(index)}: ${String(reason)}`
       )
       .getOr('Refused: the tree does not read the current text');
   }

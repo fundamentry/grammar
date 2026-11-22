@@ -4,7 +4,7 @@ import { Absent, Present } from '@fundamentry/coproduct';
 
 import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
-import { Omission } from '#project/tree';
+import { Loss, Omission } from '#project/tree';
 
 import { Refusal } from './Refusal.js';
 
@@ -49,9 +49,9 @@ describe('Refusal', () => {
     });
 
     it('must refuse an update that would lose other parts', () => {
-      expect(String(Refusal.failed(0, [digit('1'), digit('2')]))).toBe(
-        "Refused the update at index 0: it would lose '1', '2'"
-      );
+      expect(
+        String(Refusal.failed(0, new Loss([digit('1'), digit('2')])))
+      ).toBe("Refused the update at index 0: Would also remove '1' and '2'");
     });
   });
 
@@ -77,9 +77,9 @@ describe('Refusal', () => {
     });
 
     it('must give the parts an update would lose', () => {
-      expect(Refusal.failed(0, [digit('1'), digit('2')]).reason()).toEqual(
-        new Present([digit('1'), digit('2')])
-      );
+      expect(
+        Refusal.failed(0, new Loss([digit('1'), digit('2')])).reason()
+      ).toEqual(new Present(new Loss([digit('1'), digit('2')])));
     });
   });
 

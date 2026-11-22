@@ -5,6 +5,7 @@ import { CodePoint } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Focus } from './Focus.js';
+import { Loss } from './Loss.js';
 import { Node } from './Node.js';
 import { Nonterminal } from './Nonterminal.js';
 import { Omission } from './Omission.js';
@@ -289,7 +290,7 @@ describe('Focus', () => {
       ).remove();
 
       assert(!result.ok());
-      expect(result.error()).toEqual([rest]);
+      expect(result.error()).toEqual(new Loss([rest]));
     });
 
     it('must make absent an option whose other parts are empty', () => {
@@ -313,7 +314,7 @@ describe('Focus', () => {
       ).remove();
 
       assert(!result.ok());
-      expect(result.error()).toEqual([rest]);
+      expect(result.error()).toEqual(new Loss([rest]));
     });
 
     it('must not count the parts of a focused node as lost', () => {

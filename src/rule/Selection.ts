@@ -26,6 +26,7 @@ import {
   type Nonterminal,
   type Option,
   type Repetition,
+  type Loss,
   Omission,
   type Sequence,
   View,
@@ -44,7 +45,7 @@ export namespace Selection {
 
     set(text: string): Codec.Parsed<T>;
 
-    remove(): Result<T, Omission | readonly Node[]>;
+    remove(): Result<T, Omission | Loss>;
 
     to(rule: Rule.Any): Selection.Any<T>;
 
@@ -56,7 +57,7 @@ export namespace Selection {
 
     set(text: string): Displacement.Parsed<T>;
 
-    remove(): Result<T, Omission | Displacement | readonly Node[]>;
+    remove(): Result<T, Omission | Displacement | Loss>;
   }
 
   export interface Grammar<A> extends Routing {
@@ -201,9 +202,9 @@ export class Selection<
     return this.#grammar[write](this.#place, update, Slots.edit);
   }
 
-  remove(): Result<T, Omission | readonly Node[]>;
+  remove(): Result<T, Omission | Loss>;
 
-  remove(): Result<T, Omission | Displacement | readonly Node[]> {
+  remove(): Result<T, Omission | Displacement | Loss> {
     const switched = (
       omission: Omission,
       parts: readonly Rule.Any[],
@@ -234,7 +235,7 @@ export class Selection<
 
     return this.#focus
       .remove()
-      .match<Result<T, Omission | Displacement | readonly Node[]>>({
+      .match<Result<T, Omission | Displacement | Loss>>({
         onSuccess: removed => new Success(removed),
         onFailure: reason =>
           reason instanceof Omission && this.#kept && this.#source

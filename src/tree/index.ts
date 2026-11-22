@@ -4,6 +4,8 @@ export { Nonterminal } from './Nonterminal.js';
 export { Node } from './Node.js';
 export { Option } from './Option.js';
 export { Repetition } from './Repetition.js';
+export { Loss } from './Loss.js';
+export { Objection } from './Objection.js';
 export { Omission } from './Omission.js';
 export { Focus } from './Focus.js';
 export { View } from './View.js';

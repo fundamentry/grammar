@@ -1,6 +1,7 @@
 import { Morphism, type Optic, Optional } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
 
+import { Loss } from './Loss.js';
 import { type Node } from './Node.js';
 import { Omission } from './Omission.js';
 import { Option } from './Option.js';
@@ -72,7 +73,7 @@ export class Focus<T extends Node, A> extends View<A> {
     return this.#modify(Morphism.of(update));
   }
 
-  remove(): Result<T, Omission | readonly Node[]> {
+  remove(): Result<T, Omission | Loss> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
 
@@ -131,7 +132,7 @@ export class Focus<T extends Node, A> extends View<A> {
         : node.map(rewrite);
     });
 
-    return lost.length > 0 ? new Failure(lost) : new Success(tree);
+    return lost.length > 0 ? new Failure(new Loss(lost)) : new Success(tree);
   }
 
   static #root<T extends Node>(tree: T): Focus<T, Node> {

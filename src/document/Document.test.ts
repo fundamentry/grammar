@@ -189,7 +189,7 @@ describe('Document', () => {
 
       expect(updated.print()).toBe('a&b&c');
       expect(updated.diagnostics().map(String)).toEqual([
-        "Refused the update at index 0: it would lose '&b&c'",
+        "Refused the update at index 0: Would also remove '&b&c'",
       ]);
     });
 

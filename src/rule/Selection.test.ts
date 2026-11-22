@@ -10,6 +10,7 @@ import {
 import { type Codec, Displacement } from '#project/codec';
 import {
   Focus,
+  Loss,
   type Node,
   Omission,
   Repetition,
@@ -1506,7 +1507,7 @@ describe('Selection', () => {
 
         assert(!result.ok());
         expect(result.error()).toEqual(
-          params('a&b&c').at(1).values().toArray()
+          new Loss(params('a&b&c').at(1).values().toArray())
         );
       });
 
