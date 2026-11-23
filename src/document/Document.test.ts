@@ -1,5 +1,6 @@
 import { assert, describe, expect, it, vi } from 'vitest';
 
+import { Failure } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
@@ -8,6 +9,7 @@ import { Choice } from '#project/tree';
 
 import { Document } from './Document.js';
 import { Edit } from './Edit.js';
+import { Refusal } from './Refusal.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
@@ -121,6 +123,20 @@ describe('Document', () => {
   });
 
   describe('update', () => {
+    it('must report the error of an update of its own, with its index', () => {
+      const document = Document.read<Number, string>(NUMBER, '42');
+
+      assert(document.ok());
+
+      const updated = document.value().update(
+        current => current,
+        () => new Failure('missing')
+      );
+
+      expect(updated.print()).toBe('42');
+      expect(updated.diagnostics()).toEqual([Refusal.failed(1, 'missing')]);
+    });
+
     const digit = (text: string) => {
       const parsed = DIGIT.parse(text);
 

@@ -15,21 +15,22 @@ import { Refusal } from './Refusal.js';
 import { Replacement } from './Replacement.js';
 
 export namespace Document {
-  export type Diagnostic = Divergence | Mismatch | Refusal;
+  export type Diagnostic<E = Refusal.Reason> =
+    Divergence | Mismatch | Refusal<E>;
 
-  export type Update<T extends Node> = (
+  export type Update<T extends Node, E = Refusal.Reason> = (
     tree: T
-  ) => T | Result<T, Refusal.Reason>;
+  ) => T | Result<T, E>;
 }
 
-export class Document<T extends Node> extends Data {
+export class Document<T extends Node, E = Refusal.Reason> extends Data {
   readonly #grammar: Codec<T>;
 
   readonly #text: string;
 
-  readonly #reading: Reading<T>;
+  readonly #reading: Reading<T, E>;
 
-  private constructor(grammar: Codec<T>, text: string, reading: Reading<T>) {
+  private constructor(grammar: Codec<T>, text: string, reading: Reading<T, E>) {
     super();
 
     this.#grammar = grammar;
@@ -37,13 +38,13 @@ export class Document<T extends Node> extends Data {
     this.#reading = reading;
   }
 
-  static read<T extends Node>(
+  static read<T extends Node, E = Refusal.Reason>(
     grammar: Codec<T>,
     text: string
-  ): Codec.Parsed<Document<T>> {
+  ): Codec.Parsed<Document<T, E>> {
     return grammar
       .parse(text)
-      .map(tree => new Document(grammar, text, Reading.current(tree)));
+      .map(tree => new Document(grammar, text, Reading.current<T, E>(tree)));
   }
 
   tree(): T {
@@ -54,11 +55,11 @@ export class Document<T extends Node> extends Data {
     return this.#reading.isCurrent();
   }
 
-  diagnostics(): readonly Document.Diagnostic[] {
+  diagnostics(): readonly Document.Diagnostic<E>[] {
     return this.#reading.diagnostics();
   }
 
-  apply(...edits: readonly Edit[]): Document<T> {
+  apply(...edits: readonly Edit[]): Document<T, E> {
     const text = new Patch(edits).apply(this.#text);
 
     return new Document(
@@ -68,12 +69,12 @@ export class Document<T extends Node> extends Data {
     );
   }
 
-  update(...updates: readonly Document.Update<T>[]): Document<T> {
-    const result = (returned: T | Result<T, Refusal.Reason>) =>
+  update(...updates: readonly Document.Update<T, E>[]): Document<T, E> {
+    const result = (returned: T | Result<T, E>) =>
       returned instanceof Node ? new Success(returned) : returned;
 
     return updates
-      .reduce<Result<T, Refusal>>(
+      .reduce<Result<T, Refusal<E>>>(
         (written, update, index) =>
           written.flatMap(tree =>
             result(update(tree)).mapError(reason =>
@@ -96,7 +97,7 @@ export class Document<T extends Node> extends Data {
       });
   }
 
-  replace(rules: Rule.Any, update: (text: string) => string): Document<T> {
+  replace(rules: Rule.Any, update: (text: string) => string): Document<T, E> {
     return this.#reading.writable().match({
       onSuccess: tree => {
         const replacement = new Replacement(tree, rules, update);
@@ -129,7 +130,7 @@ export class Document<T extends Node> extends Data {
     return this.#text;
   }
 
-  #refused(refusal: Refusal): Document<T> {
+  #refused(refusal: Refusal<E>): Document<T, E> {
     return new Document(
       this.#grammar,
       this.#text,

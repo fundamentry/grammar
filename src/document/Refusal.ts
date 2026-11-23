@@ -8,20 +8,20 @@ export namespace Refusal {
   export type Reason = Mismatch | Omission | Loss;
 }
 
-export class Refusal extends Data {
-  readonly #failure?: readonly [index: number, reason: Refusal.Reason];
+export class Refusal<E = Refusal.Reason> extends Data {
+  readonly #failure?: readonly [index: number, reason: E];
 
-  private constructor(failure?: readonly [number, Refusal.Reason]) {
+  private constructor(failure?: readonly [number, E]) {
     super();
 
     this.#failure = failure;
   }
 
-  static stale(): Refusal {
-    return new Refusal();
+  static stale(): Refusal<never> {
+    return new Refusal<never>();
   }
 
-  static failed(index: number, reason: Refusal.Reason): Refusal {
+  static failed<E>(index: number, reason: E): Refusal<E> {
     return new Refusal([index, reason]);
   }
 
@@ -29,7 +29,7 @@ export class Refusal extends Data {
     return Option.from(this.#failure).map(([index]) => index);
   }
 
-  reason(): Option<Refusal.Reason> {
+  reason(): Option<E> {
     return Option.from(this.#failure).map(([, reason]) => reason);
   }
 

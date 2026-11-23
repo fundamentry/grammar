@@ -14,17 +14,17 @@ import { type Node } from '#project/tree';
 import { type Divergence } from './Divergence.js';
 import { Refusal } from './Refusal.js';
 
-export class Reading<T extends Node> extends Data {
+export class Reading<T extends Node, E = Refusal.Reason> extends Data {
   readonly #tree: T;
 
   readonly #mismatch?: Mismatch;
 
-  readonly #report?: Divergence | Refusal;
+  readonly #report?: Divergence | Refusal<E>;
 
   private constructor(
     tree: T,
     mismatch?: Mismatch,
-    report?: Divergence | Refusal
+    report?: Divergence | Refusal<E>
   ) {
     super();
 
@@ -33,12 +33,15 @@ export class Reading<T extends Node> extends Data {
     this.#report = report;
   }
 
-  static current<T extends Node>(tree: T): Reading<T> {
-    return new Reading(tree);
+  static current<T extends Node, E = Refusal.Reason>(tree: T): Reading<T, E> {
+    return new Reading<T, E>(tree);
   }
 
-  static stale<T extends Node>(tree: T, mismatch: Mismatch): Reading<T> {
-    return new Reading(tree, mismatch);
+  static stale<T extends Node, E = Refusal.Reason>(
+    tree: T,
+    mismatch: Mismatch
+  ): Reading<T, E> {
+    return new Reading<T, E>(tree, mismatch);
   }
 
   tree(): T {
@@ -49,26 +52,26 @@ export class Reading<T extends Node> extends Data {
     return !this.#mismatch;
   }
 
-  writable(): Result<T, Refusal> {
+  writable(): Result<T, Refusal<never>> {
     return this.isCurrent()
       ? new Success(this.#tree)
       : new Failure(Refusal.stale());
   }
 
-  diagnostics(): readonly (Divergence | Mismatch | Refusal)[] {
+  diagnostics(): readonly (Divergence | Mismatch | Refusal<E>)[] {
     return [this.#mismatch, this.#report].filter(
       diagnostic => diagnostic !== undefined
     );
   }
 
-  next(parsed: Codec.Parsed<T>): Reading<T> {
+  next(parsed: Codec.Parsed<T>): Reading<T, E> {
     return parsed.match({
-      onSuccess: tree => Reading.current(tree),
-      onFailure: mismatch => Reading.stale(this.#tree, mismatch),
+      onSuccess: tree => Reading.current<T, E>(tree),
+      onFailure: mismatch => Reading.stale<T, E>(this.#tree, mismatch),
     });
   }
 
-  checked(check: (read: T) => Option<Divergence>): Reading<T> {
+  checked(check: (read: T) => Option<Divergence>): Reading<T, E> {
     return this.isCurrent()
       ? check(this.#tree)
           .map(divergence => this.reported(divergence))
@@ -76,7 +79,7 @@ export class Reading<T extends Node> extends Data {
       : this;
   }
 
-  reported(report: Divergence | Refusal): Reading<T> {
+  reported(report: Divergence | Refusal<E>): Reading<T, E> {
     return new Reading(this.#tree, this.#mismatch, report);
   }
 

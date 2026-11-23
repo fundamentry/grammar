@@ -55,6 +55,20 @@ describe('Refusal', () => {
     });
   });
 
+  describe('of a reason of the caller', () => {
+    it('must keep the reason as it is', () => {
+      const reason = { toString: () => 'Missing part' };
+
+      expect(Refusal.failed(3, reason).reason()).toEqual(new Present(reason));
+    });
+
+    it('must refuse the update for that reason', () => {
+      expect(
+        String(Refusal.failed(3, { toString: () => 'Missing part' }))
+      ).toBe('Refused the update at index 3: Missing part');
+    });
+  });
+
   describe('index', () => {
     it('must have no index when it refuses a stale tree', () => {
       expect(Refusal.stale().index()).toEqual(new Absent());

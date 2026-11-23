@@ -7,26 +7,29 @@ import { type Node } from '#project/tree';
 
 import { Document } from './Document.js';
 import { type Edit } from './Edit.js';
+import { type Refusal } from './Refusal.js';
 
-export class Sentence<T extends Node> extends Data {
-  readonly #document: Document<T>;
+export class Sentence<T extends Node, E = Refusal.Reason> extends Data {
+  readonly #document: Document<T, E>;
 
-  private constructor(document: Document<T>) {
+  private constructor(document: Document<T, E>) {
     super();
 
     this.#document = document;
   }
 
-  static read<T extends Node>(
+  static read<T extends Node, E = Refusal.Reason>(
     grammar: Codec<T>,
     text: string
-  ): Codec.Parsed<Sentence<T>> {
-    return Document.read(grammar, text).map(document => new Sentence(document));
+  ): Codec.Parsed<Sentence<T, E>> {
+    return Document.read<T, E>(grammar, text).map(
+      document => new Sentence(document)
+    );
   }
 
-  static of<T extends Node>(
-    document: Document<T>
-  ): Result<Sentence<T>, Document.Diagnostic> {
+  static of<T extends Node, E = Refusal.Reason>(
+    document: Document<T, E>
+  ): Result<Sentence<T, E>, Document.Diagnostic<E>> {
     const [diagnostic] = document.diagnostics();
 
     return diagnostic
@@ -38,20 +41,22 @@ export class Sentence<T extends Node> extends Data {
     return this.#document.tree();
   }
 
-  apply(...edits: readonly Edit[]): Result<Sentence<T>, Document.Diagnostic> {
+  apply(
+    ...edits: readonly Edit[]
+  ): Result<Sentence<T, E>, Document.Diagnostic<E>> {
     return Sentence.of(this.#document.apply(...edits));
   }
 
   update(
-    ...updates: readonly Document.Update<T>[]
-  ): Result<Sentence<T>, Document.Diagnostic> {
+    ...updates: readonly Document.Update<T, E>[]
+  ): Result<Sentence<T, E>, Document.Diagnostic<E>> {
     return Sentence.of(this.#document.update(...updates));
   }
 
   replace(
     rules: Rule.Any,
     update: (text: string) => string
-  ): Result<Sentence<T>, Document.Diagnostic> {
+  ): Result<Sentence<T, E>, Document.Diagnostic<E>> {
     return Sentence.of(this.#document.replace(rules, update));
   }
 

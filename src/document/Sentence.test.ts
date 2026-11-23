@@ -1,14 +1,17 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Failure, Present, type Result, Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
+import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
 import { Choice } from '#project/tree';
 
+import { type Divergence } from './Divergence.js';
 import { Document } from './Document.js';
 import { Edit } from './Edit.js';
+import { Refusal } from './Refusal.js';
 import { Sentence } from './Sentence.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
@@ -105,6 +108,71 @@ describe('Sentence', () => {
       ).toEqual(
         new Failure("Refused the update at index 0: Expected DIGIT, got 'x'")
       );
+    });
+
+    describe('with errors of its own', () => {
+      class Missing {
+        readonly #part = 'port';
+
+        toString(): string {
+          return `Missing ${this.#part}`;
+        }
+      }
+
+      const own = (text: string) => {
+        const sentence = Sentence.read<Number, Missing>(NUMBER, text);
+
+        assert(sentence.ok());
+
+        return sentence.value();
+      };
+
+      it('must fail with the error of an update and its index', () => {
+        const missing = new Missing();
+        const updated = own('42').update(
+          current => current,
+          () => new Failure(missing)
+        );
+
+        assert(!updated.ok());
+
+        const refusal = updated.error();
+
+        assert(refusal instanceof Refusal);
+        expect(refusal.index()).toEqual(new Present(1));
+        expect(refusal.reason()).toEqual(new Present(missing));
+        expect(String(refusal)).toBe(
+          'Refused the update at index 1: Missing port'
+        );
+      });
+
+      it('must not run the updates after one that fails', () => {
+        const later = vi.fn((current: Number) => current);
+
+        own('42').update(() => new Failure(new Missing()), later);
+
+        expect(later).not.toHaveBeenCalled();
+      });
+
+      it('must write the updates that all succeed', () => {
+        const seven = DIGIT.parse('7');
+
+        assert(seven.ok());
+        expect(
+          own('42').update(current =>
+            DIGIT.in(current).modify(() => seven.value())
+          )
+        ).toEqual(new Success(own('77')));
+      });
+
+      it('must type its failures by the error of its updates', () => {
+        expectTypeOf(own('42').update(current => current)).toEqualTypeOf<
+          Result<
+            Sentence<Number, Missing>,
+            Divergence | Mismatch | Refusal<Missing>
+          >
+        >();
+      });
     });
 
     it('must fail when its updates read back differently', () => {
