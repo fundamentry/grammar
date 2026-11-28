@@ -1,5 +1,6 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
+import { type Option as Maybe } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { type Codec, members } from '#project/codec';
@@ -11,6 +12,7 @@ import {
   Repetition,
   Sequence,
   type Literal,
+  type Node,
 } from '#project/tree';
 
 import { Rule } from './Rule.js';
@@ -273,6 +275,46 @@ describe('Rule', () => {
       const root: Rule.Any = LIST;
 
       expect(String(root.in(parsed.value()).to(DIGIT).only())).toBe('1');
+    });
+
+    it('must type a narrowed selection by the rule it narrows to', () => {
+      const parsed = LIST.parse('1');
+
+      assert(parsed.ok());
+
+      const root: Rule.Any = LIST;
+      const digits = root.in(parsed.value()).to(DIGIT);
+
+      expectTypeOf(digits.find()).toEqualTypeOf<
+        Maybe<Rule.Selected<typeof DIGIT>>
+      >();
+      expectTypeOf(digits.only()).toEqualTypeOf<Rule.Selected<typeof DIGIT>>();
+      expect(digits.only()).toEqual(DIGIT.in(parsed.value()).only());
+    });
+
+    it('must type a narrowed selection by the rules a named union selects', () => {
+      const parsed = LIST.parse('1');
+
+      assert(parsed.ok());
+
+      const root: Rule.Any = LIST;
+
+      expectTypeOf(
+        root.in(parsed.value()).to(DIGIT.as('digit')).find()
+      ).toEqualTypeOf<Maybe<Rule.Selected<typeof DIGIT>>>();
+    });
+
+    it('must type a narrowed selection as nodes when its rule is any rule', () => {
+      const parsed = LIST.parse('1');
+
+      assert(parsed.ok());
+
+      const root: Rule.Any = LIST;
+      const digit: Rule.Any = DIGIT;
+
+      expectTypeOf(root.in(parsed.value()).to(digit).find()).toEqualTypeOf<
+        Maybe<Node>
+      >();
     });
 
     it('must type the selection by the tree', () => {

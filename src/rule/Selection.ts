@@ -40,16 +40,20 @@ export const select: unique symbol = Symbol('select');
 export const reach: unique symbol = Symbol('reach');
 
 export namespace Selection {
-  export interface Any<T extends Node> extends View<Node> {
-    only(): Node;
+  export type Of<S> = [Rule.Selected<S>] extends [never]
+    ? Node
+    : Rule.Selected<S>;
+
+  export interface Any<T extends Node, A extends Node = Node> extends View<A> {
+    only(): A;
 
     set(text: string): Codec.Parsed<T>;
 
     remove(): Result<T, Omission | Loss>;
 
-    to(rule: Rule.Any): Selection.Any<T>;
+    to<S extends Rule.Any>(rule: S): Selection.Any<T, Selection.Of<S>>;
 
-    keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, Node>;
+    keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A>;
   }
 
   export interface Keeping<T extends Node, A> {
@@ -355,7 +359,9 @@ export class Selection<
     rules: Rules<R>
   ): Selection<T, Rule.Selected<R[number]>, Union<Rule.Selected<R[number]>>>;
 
-  to(rule: Rule.Any): Selection<T, Node, Selection.Grammar<Node>>;
+  to<S extends Rule.Any>(
+    rule: S
+  ): Selection<T, Selection.Of<S>, Selection.Grammar<Selection.Of<S>>>;
 
   to<B extends Node, H extends Selection.Grammar<B>>(
     target: Selection.Destination<H>
