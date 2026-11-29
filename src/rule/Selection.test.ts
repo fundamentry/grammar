@@ -1053,6 +1053,45 @@ describe('Selection', () => {
       expect(result.error()).toEqual(new Displacement('path', 'b'));
     });
 
+    it('must read like any selection while keeping parts', () => {
+      const keeping = URI.in(parsed(URI, 'a://h/p'))
+        .to(AUTHORITY)
+        .keeping(PATH);
+
+      expect(keeping.find().map(String)).toEqual(new Present('h'));
+      expect(keeping.values().map(String).toArray()).toEqual(['h']);
+    });
+
+    it('must keep no parts in the selections it narrows to', () => {
+      const port = URI.in(parsed(URI, 'a://h/p'))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .to(PORT_NUMBER);
+
+      expectTypeOf(port.set('80')).toEqualTypeOf<
+        Codec.Parsed<Rule.Selected<typeof URI>>
+      >();
+
+      const set = port.set('80');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('a://h:80/p');
+    });
+
+    it('must let a plain selection stand for one that keeps parts', () => {
+      expectTypeOf<
+        Selection.Any<
+          Rule.Selected<typeof URI>,
+          Rule.Selected<typeof AUTHORITY>
+        >
+      >().toExtend<
+        Selection.Keeping<
+          Rule.Selected<typeof URI>,
+          Rule.Selected<typeof AUTHORITY>
+        >
+      >();
+    });
+
     it('must set a place that is there without switching', () => {
       expect(authority('a://g/p', 'h')).toBe('a://h/p');
     });

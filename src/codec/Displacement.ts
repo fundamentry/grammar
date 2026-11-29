@@ -4,7 +4,10 @@ import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
 
 export namespace Displacement {
-  export type Parsed<T> = Result<T, Mismatch | Displacement>;
+  export type Parsed<T, D extends Displacement = Displacement> = Result<
+    T,
+    Mismatch | D
+  >;
 }
 
 export class Displacement extends Data {

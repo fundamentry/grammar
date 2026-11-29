@@ -44,25 +44,27 @@ export namespace Selection {
     ? Node
     : Rule.Selected<S>;
 
-  export interface Any<T extends Node, A extends Node = Node> extends View<A> {
+  export interface Any<
+    T extends Node,
+    A extends Node = Node,
+    D extends Displacement = never,
+  > extends View<A> {
     only(): A;
 
-    set(text: string): Codec.Parsed<T>;
+    set(text: string): Displacement.Parsed<T, D>;
 
-    remove(): Result<T, Omission | Loss>;
+    remove(): Result<T, Omission | Loss | D>;
 
     to<S extends Rule.Any>(rule: S): Selection.Any<T, Selection.Of<S>>;
 
     keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A>;
   }
 
-  export interface Keeping<T extends Node, A> {
-    set(value: A): T;
-
-    set(text: string): Displacement.Parsed<T>;
-
-    remove(): Result<T, Omission | Displacement | Loss>;
-  }
+  export type Keeping<T extends Node, A extends Node = Node> = Selection.Any<
+    T,
+    A,
+    Displacement
+  >;
 
   export interface Grammar<A> extends Routing {
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
