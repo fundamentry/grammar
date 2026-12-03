@@ -1,3 +1,49 @@
+# 9.0.0
+
+### 🚀 Features
+
+- ⚠️  find values as options ([d4021c9](https://github.com/fundamentry/grammar/commit/d4021c9))
+- ⚠️  migrate to '@fundamentry/range' 3.3.0 ([c41bb5c](https://github.com/fundamentry/grammar/commit/c41bb5c))
+- keep the text of a document beside its latest reading ([be3a2ac](https://github.com/fundamentry/grammar/commit/be3a2ac))
+- describe a text edit by the code points it replaces ([f047b62](https://github.com/fundamentry/grammar/commit/f047b62))
+- apply text edits to a document and read it again ([56d8e12](https://github.com/fundamentry/grammar/commit/56d8e12))
+- apply several text edits to a document at once ([e9c20bf](https://github.com/fundamentry/grammar/commit/e9c20bf))
+- tell whether a document has read its current text ([7597c74](https://github.com/fundamentry/grammar/commit/7597c74))
+- find where each node of a tree lies in its text ([0088f18](https://github.com/fundamentry/grammar/commit/0088f18))
+- update a document through batches of updates to its tree ([9a83249](https://github.com/fundamentry/grammar/commit/9a83249))
+- report an update that reads back differently ([83377c9](https://github.com/fundamentry/grammar/commit/83377c9))
+- replace the text of nodes a document's tree picks ([c1ec04a](https://github.com/fundamentry/grammar/commit/c1ec04a))
+- report replaced text that reads back as another rule ([ac874f4](https://github.com/fundamentry/grammar/commit/ac874f4))
+- expose why a write was refused or read back differently ([f90e74c](https://github.com/fundamentry/grammar/commit/f90e74c))
+- read text into a sentence that only ever holds valid text ([7cfa6a9](https://github.com/fundamentry/grammar/commit/7cfa6a9))
+- write to a sentence and fail instead of keeping invalid text ([20ffb62](https://github.com/fundamentry/grammar/commit/20ffb62))
+- name a union of rules and select it like a single rule ([4965991](https://github.com/fundamentry/grammar/commit/4965991))
+- navigate and write a selection made from any rule ([7eaa47d](https://github.com/fundamentry/grammar/commit/7eaa47d))
+- switch an alternative to set a place, keeping named parts ([d7001a6](https://github.com/fundamentry/grammar/commit/d7001a6))
+- switch an alternative to remove a place, keeping named parts ([c801574](https://github.com/fundamentry/grammar/commit/c801574))
+- report a kept part that cannot survive as a displacement ([6e65e7e](https://github.com/fundamentry/grammar/commit/6e65e7e))
+- let a document's updates fail with errors of the caller's choosing ([8b879a4](https://github.com/fundamentry/grammar/commit/8b879a4))
+- type a selection narrowed through any rule by the rule it narrows to ([a2e26d2](https://github.com/fundamentry/grammar/commit/a2e26d2))
+- let a selection that keeps parts read and narrow like any selection ([4c4c264](https://github.com/fundamentry/grammar/commit/4c4c264))
+
+### 🩹 Fixes
+
+- report a lone surrogate instead of throwing ([7a6fe32](https://github.com/fundamentry/grammar/commit/7a6fe32))
+- stop placing a refused update's mismatch in the document's text ([1066242](https://github.com/fundamentry/grammar/commit/1066242))
+- refuse to remove a part its grammar requires ([e8b2283](https://github.com/fundamentry/grammar/commit/e8b2283))
+- step into a nonterminal only through its own rule ([56b6b20](https://github.com/fundamentry/grammar/commit/56b6b20))
+- narrow a selection further after several rules or a named rule ([912215b](https://github.com/fundamentry/grammar/commit/912215b))
+- create a missing place around the value set, even without defaults ([1f400c1](https://github.com/fundamentry/grammar/commit/1f400c1))
+- ⚠️  refuse to set a missing place that cannot be built ([c41a785](https://github.com/fundamentry/grammar/commit/c41a785))
+- let a selection made from any rule keep parts while switching ([b7ab48c](https://github.com/fundamentry/grammar/commit/b7ab48c))
+- switch an alternative to set any of several rules from text ([61852a0](https://github.com/fundamentry/grammar/commit/61852a0))
+
+### ⚠️  Breaking Changes
+
+- refuse to set a missing place that cannot be built  ([c41a785](https://github.com/fundamentry/grammar/commit/c41a785))
+- migrate to '@fundamentry/range' 3.3.0  ([c41bb5c](https://github.com/fundamentry/grammar/commit/c41bb5c))
+- find values as options  ([d4021c9](https://github.com/fundamentry/grammar/commit/d4021c9))
+
 # 8.0.0
 
 ### 🚀 Features
