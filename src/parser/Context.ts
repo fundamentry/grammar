@@ -57,7 +57,7 @@ export class Context<in out Token> {
 
   succeed<Value>(
     continuation: Continuation<Token, Value>,
-    steps: readonly Point.Step<Token, Value>[]
+    steps: readonly Point.Step<Token, NoInfer<Value>>[]
   ): void {
     this.#agenda.each(steps.values(), step => continuation.succeed(step));
   }
