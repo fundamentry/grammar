@@ -5,7 +5,7 @@ import { Integer } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
-import { type Expression, Separated } from '#project/expression';
+import { type Expression } from '#project/expression';
 import { Misprint } from '#project/misprint';
 import {
   Choice,
@@ -151,21 +151,16 @@ export class Printer<Token> implements Expression.Visitor<
     };
   }
 
-  separated(
-    _: unknown,
-    __: unknown,
-    bounds: Range<Integer>,
-    ___: unknown,
-    expansion: Expression<Token>
-  ): Printer.Print<Token> {
-    const print = this.#compile(expansion);
+  separated(list: Expression.List<Token>): Printer.Print<Token> {
+    const print = this.#compile(list.expansion());
+    const bounds = list.bounds();
 
     return value => {
       if (!(value instanceof Repetition))
         return Printer.#unexpected('a repetition', value);
 
       const count = Integer.of(value.elements().length);
-      const separators = Math.max(count.value() - 1, 0);
+      const separators = list.separators(count.value());
 
       if (!bounds.contains(count))
         return new Failure(
@@ -183,7 +178,7 @@ export class Printer<Token> implements Expression.Visitor<
           )
         );
 
-      return print(Separated.spread(value, bounds));
+      return print(list.spread(value));
     };
   }
 

@@ -49,11 +49,12 @@ const visit = (expression: Expression<CodePoint>): unknown =>
         String(bounds),
         visit(element),
       ],
-      separated: (element, separator, bounds) => [
+      separated: list => [
         'separated',
-        String(bounds),
-        visit(element),
-        visit(separator),
+        String(list.bounds()),
+        visit(list.element()),
+        visit(list.separator()),
+        visit(list.head()),
       ],
       label: (element, expectation) => [
         'label',

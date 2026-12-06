@@ -5,19 +5,12 @@ import { type Node, Option, Repetition, Sequence } from '#project/tree';
 
 import { Concatenation } from './Concatenation.js';
 import { type Expression } from './Expression.js';
+import { List } from './List.js';
 import { Optional } from './Optional.js';
 import { Repetition as Repeated } from './Repetition.js';
 
-export class Separated<Token> implements Expression<Token> {
-  readonly #element: Expression<Token>;
-
-  readonly #separator: Expression<Token>;
-
-  readonly #bounds: Range<Integer>;
-
+export class Separated<Token> extends List<Token> {
   readonly #head: Expression<Token>;
-
-  readonly #expansion: Expression<Token>;
 
   constructor(
     element: Expression<Token>,
@@ -25,11 +18,14 @@ export class Separated<Token> implements Expression<Token> {
     bounds: Range<Integer>,
     head: Expression<Token> = element
   ) {
-    this.#element = element;
-    this.#separator = separator;
-    this.#bounds = bounds;
+    super(
+      element,
+      separator,
+      bounds,
+      Separated.expand(element, separator, bounds, head)
+    );
+
     this.#head = head;
-    this.#expansion = Separated.expand(element, separator, bounds, head);
   }
 
   static expand<Token>(
@@ -62,7 +58,15 @@ export class Separated<Token> implements Expression<Token> {
       : Range.atLeast(lower.value().decrement());
   }
 
-  static collect(expanded: Node): Repetition<Node, Node> {
+  override head(): Expression<Token> {
+    return this.#head;
+  }
+
+  override separators(count: number): number {
+    return Math.max(count - 1, 0);
+  }
+
+  override collect(expanded: Node): Repetition<Node, Node> {
     const lists = expanded instanceof Option ? expanded.children() : [expanded];
     const parts = lists.flatMap(list => list.children());
     const pairs = parts.slice(1).flatMap(rest => rest.children());
@@ -76,7 +80,7 @@ export class Separated<Token> implements Expression<Token> {
     );
   }
 
-  static spread(list: Repetition<Node, Node>, bounds: Range<Integer>): Node {
+  override spread(list: Repetition<Node, Node>): Node {
     const [first, ...rest] = list.elements();
     const separators = list.separators();
     const pairs = rest.flatMap((item, index) =>
@@ -86,22 +90,19 @@ export class Separated<Token> implements Expression<Token> {
     );
     const spread = first && new Sequence([first, new Repetition(pairs)]);
 
-    return bounds.contains(Integer.of(0))
+    return this.bounds().contains(Integer.of(0))
       ? new Option(spread)
       : (spread ?? new Sequence([]));
   }
 
-  accept<Input, Output>(
-    visitor: Expression.Visitor<Token, Input, Output>,
-    input: Input
-  ): Output {
-    return visitor.separated(
-      this.#element,
-      this.#separator,
-      this.#bounds,
-      this.#head,
-      this.#expansion,
-      input
+  override rewrite(
+    rewrite: (expression: Expression<Token>) => Expression<Token>
+  ): Separated<Token> {
+    return new Separated(
+      rewrite(this.element()),
+      rewrite(this.separator()),
+      this.bounds(),
+      rewrite(this.#head)
     );
   }
 }

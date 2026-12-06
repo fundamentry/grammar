@@ -33,6 +33,43 @@ describe('Repetition', () => {
     });
   });
 
+  describe('with a separator before each element', () => {
+    const SLASH = new Character(CodePoint.of('/'));
+    const led = (elements: readonly Character[]) =>
+      new Repetition(
+        elements,
+        elements.map(() => SLASH)
+      );
+
+    it('must put each separator before its element', () => {
+      expect(led([A, B]).children()).toEqual([SLASH, A, SLASH, B]);
+      expect(String(led([A, B]))).toBe('/a/b');
+    });
+
+    it('must insert the separator before an element inserted anywhere', () => {
+      expect(led([A]).inserted(0, B, [SLASH])).toEqual(led([B, A]));
+      expect(led([A]).inserted(1, B, [SLASH])).toEqual(led([A, B]));
+    });
+
+    it('must drop the separator before each element it filters out', () => {
+      expect(led([A, B, A]).filter(element => element === B)).toEqual(led([B]));
+    });
+
+    it('must keep a separator before each element it sets', () => {
+      expect(
+        Repetition.elements<Character, Character>().set(led([B, A]), [A])
+      ).toEqual(led([A]));
+    });
+  });
+
+  describe('with', () => {
+    it('must replace the element at the index and keep the separators', () => {
+      expect(new Repetition([A, A], [COMMA]).with(0, B)).toEqual(
+        new Repetition([B, A], [COMMA])
+      );
+    });
+  });
+
   describe('inserted', () => {
     it('must insert an element into a plain repetition', () => {
       expect(new Repetition([A, A]).inserted(1, B, [])).toEqual(
@@ -52,10 +89,13 @@ describe('Repetition', () => {
       ).toEqual(new Repetition([B, A, A], [SEMICOLON, COMMA]));
     });
 
-    it('must insert no separator into an empty repetition', () => {
+    it('must insert into an empty repetition the separators it is given', () => {
+      expect(
+        new Repetition<Character, Character>([], []).inserted(0, B, [])
+      ).toEqual(new Repetition([B], []));
       expect(
         new Repetition<Character, Character>([], []).inserted(0, B, [COMMA])
-      ).toEqual(new Repetition([B], []));
+      ).toEqual(new Repetition([B], [COMMA]));
     });
 
     it('must count a negative index from the end and clamp the index', () => {

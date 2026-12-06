@@ -2,6 +2,8 @@ export { Alternation } from './Alternation.js';
 export { Concatenation } from './Concatenation.js';
 export { type Expression } from './Expression.js';
 export { Label } from './Label.js';
+export { Leading } from './Leading.js';
+export { List } from './List.js';
 export { Optional } from './Optional.js';
 export { Reference } from './Reference.js';
 export { Repetition } from './Repetition.js';

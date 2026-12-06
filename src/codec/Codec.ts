@@ -19,6 +19,7 @@ import {
   Label,
   Optional,
   Reference,
+  Leading,
   Repetition as Repeated,
   Rule as Naming,
   Separated,
@@ -49,6 +50,7 @@ import { Parts } from './Parts.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { gaps, route, union } from './Routing.js';
+import { Separating } from './Separating.js';
 import { members, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
 
@@ -62,6 +64,10 @@ export namespace Codec {
     | RangeSet<CodePoint>;
 
   export type Parsed<Value> = Result<Value, Mismatch>;
+
+  export interface Leading<Separator extends Node> {
+    readonly leading: Codec<Separator>;
+  }
 
   export type Printed = Result<string, Misprint>;
 
@@ -371,6 +377,13 @@ export class Codec<in out Value extends Node> {
     return head ? new Codec(head) : this.element();
   }
 
+  separating<A extends Node, S extends Node = never>(
+    this: Codec<Repetition<A, S>>,
+    count: number
+  ): number {
+    return this.#expression.accept(new Separating(), count);
+  }
+
   items<A extends Node, S extends Node = never>(
     this: Codec<Repetition<A, S>>
   ): Items<A> {
@@ -387,21 +400,27 @@ export class Codec<in out Value extends Node> {
     return new Codec(new Optional(this.#expression));
   }
 
+  leading(): Codec.Leading<Value> {
+    return { leading: this };
+  }
+
   repeat<S extends Node = never, H extends Node = never>(
     bounds: Range<Integer>,
     separator?: Codec<S>,
     head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>>;
+
+  repeat<S extends Node>(
+    bounds: Range<Integer>,
+    separator: Codec.Leading<S>
+  ): Codec<Repetition<Value, S>>;
+
+  repeat<S extends Node = never, H extends Node = never>(
+    bounds: Range<Integer>,
+    separator?: Codec<S> | Codec.Leading<S>,
+    head?: Codec<H>
   ): Codec<Repetition<Value | H, S>> {
-    return new Codec(
-      separator
-        ? new Separated(
-            this.#expression,
-            separator.#expression,
-            bounds,
-            (head ?? this).#expression
-          )
-        : new Repeated(this.#expression, bounds)
-    );
+    return this.#listed(bounds, separator, head);
   }
 
   times(count: number): Codec<Repetition<Value>> {
@@ -411,15 +430,33 @@ export class Codec<in out Value extends Node> {
   many<S extends Node = never, H extends Node = never>(
     separator?: Codec<S>,
     head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>>;
+
+  many<S extends Node>(
+    separator: Codec.Leading<S>
+  ): Codec<Repetition<Value, S>>;
+
+  many<S extends Node = never, H extends Node = never>(
+    separator?: Codec<S> | Codec.Leading<S>,
+    head?: Codec<H>
   ): Codec<Repetition<Value | H, S>> {
-    return this.repeat(Range.atLeast(Integer.of(0)), separator, head);
+    return this.#listed(Range.atLeast(Integer.of(0)), separator, head);
   }
 
   oneOrMore<S extends Node = never, H extends Node = never>(
     separator?: Codec<S>,
     head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>>;
+
+  oneOrMore<S extends Node>(
+    separator: Codec.Leading<S>
+  ): Codec<Repetition<Value, S>>;
+
+  oneOrMore<S extends Node = never, H extends Node = never>(
+    separator?: Codec<S> | Codec.Leading<S>,
+    head?: Codec<H>
   ): Codec<Repetition<Value | H, S>> {
-    return this.repeat(Range.atLeast(Integer.of(1)), separator, head);
+    return this.#listed(Range.atLeast(Integer.of(1)), separator, head);
   }
 
   caseless(): Codec<Value> {
@@ -452,6 +489,27 @@ export class Codec<in out Value extends Node> {
           ]
         : undefined
     );
+  }
+
+  #listed<S extends Node, H extends Node>(
+    bounds: Range<Integer>,
+    separator?: Codec<S> | Codec.Leading<S>,
+    head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>> {
+    const list = (between: Codec<S> | Codec.Leading<S>) =>
+      between instanceof Codec
+        ? new Separated(
+            this.#expression,
+            between.#expression,
+            bounds,
+            (head ?? this).#expression
+          )
+        : new Leading(this.#expression, between.leading.#expression, bounds);
+
+    const repeated = (between?: Codec<S> | Codec.Leading<S>) =>
+      between ? list(between) : new Repeated(this.#expression, bounds);
+
+    return new Codec(repeated(separator));
   }
 
   #part<Part extends Node>(index: number): Codec<Part> {

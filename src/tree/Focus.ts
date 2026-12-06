@@ -76,10 +76,13 @@ export class Focus<T extends Node, A> extends View<A> {
         this.#modify(
           Morphism.of(value =>
             value instanceof Repetition
-              ? new Repetition(
-                  value.elements().map(element => update.apply(element)),
-                  value.separators()
-                )
+              ? Repetition.elements<Node, Node>()
+                  .modify(
+                    Morphism.of(elements =>
+                      elements.map(element => update.apply(element))
+                    )
+                  )
+                  .apply(value)
               : value
           )
         )
@@ -158,7 +161,7 @@ export class Focus<T extends Node, A> extends View<A> {
       node: Repetition<Node, Node>,
       rewrite: Node.Transform
     ) => {
-      if (targets.has(node)) return new Repetition([]);
+      if (targets.has(node)) return node.filter(() => false);
 
       const filtered = node.filter(kept).map(rewrite);
 

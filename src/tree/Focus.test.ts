@@ -220,6 +220,16 @@ describe('Focus', () => {
       ).toEqual(new Repetition([digit(A), digit(A)], [A]));
     });
 
+    it('must keep the separators before each element', () => {
+      const tree = new Repetition([digit(A)], [B]);
+
+      expect(
+        Focus.of(tree, (node): node is Node => node instanceof Repetition)
+          .items()
+          .modify(() => digit(B))
+      ).toEqual(new Repetition([digit(B)], [B]));
+    });
+
     it('must leave a node that is no repetition as it is', () => {
       const tree = digit(A);
 

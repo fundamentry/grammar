@@ -10,6 +10,7 @@ import {
   Alternation,
   Concatenation,
   Label,
+  Leading,
   Optional,
   Reference,
   Repetition,
@@ -80,6 +81,16 @@ describe('Parts', () => {
 
       expect(parts.at(0)).toBe(a);
       expect(parts.at(1)).toBe(b);
+    });
+
+    it('must find the element as the head of a list led by its separator', () => {
+      const a = letter('a');
+
+      expect(
+        new Parts(new Leading(a, letter('b'), Range.atLeast(Integer.of(0)))).at(
+          2
+        )
+      ).toBe(a);
     });
 
     it('must find the head of a list', () => {

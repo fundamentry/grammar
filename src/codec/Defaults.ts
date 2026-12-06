@@ -162,14 +162,10 @@ export class Defaults implements Expression.Visitor<
   }
 
   separated(
-    _: unknown,
-    __: unknown,
-    ___: unknown,
-    ____: unknown,
-    expansion: Expression<CodePoint>,
+    list: Expression.List<CodePoint>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
-    return this.#visit(expansion, rules);
+    return this.#visit(list.expansion(), rules);
   }
 
   label(

@@ -47,7 +47,9 @@ export class Repetition<
         ([repetition, elements]: readonly [Repetition<A, S>, readonly A[]]) =>
           new Repetition(
             elements,
-            repetition.separators().slice(0, Math.max(elements.length - 1, 0))
+            repetition
+              .separators()
+              .slice(0, Math.max(elements.length - repetition.#bare(), 0))
           )
       )
     );
@@ -64,13 +66,7 @@ export class Repetition<
       Morphism.of(update =>
         Morphism.of(repetition =>
           element(repetition)
-            .map(
-              value =>
-                new Repetition(
-                  repetition.elements().with(index, update.apply(value)),
-                  repetition.separators()
-                )
-            )
+            .map(value => repetition.with(index, update.apply(value)))
             .getOr(repetition)
         )
       )
@@ -86,13 +82,18 @@ export class Repetition<
 
   filter(keep: (element: A) => boolean): Repetition<A, S> {
     const separators = this.separators();
+    const bare = this.#bare();
     const kept = this.elements().flatMap((element, index) =>
       keep(element) ? [{ element, index }] : []
     );
 
     return new Repetition(
       kept.map(({ element }) => element),
-      kept.slice(1).flatMap(({ index }) => separators.slice(index - 1, index))
+      kept
+        .slice(bare)
+        .flatMap(({ index }) =>
+          separators.slice(index - bare, index - bare + 1)
+        )
     );
   }
 
@@ -102,11 +103,20 @@ export class Repetition<
     separators: readonly S[]
   ): Repetition<A, S> {
     const at = this.position(index);
-    const gap = this.elements().length > 0 ? separators.slice(0, 1) : [];
-
     return new Repetition(
       this.elements().toSpliced(at, 0, element),
-      this.separators().toSpliced(Math.max(at - 1, 0), 0, ...gap)
+      this.separators().toSpliced(
+        Math.max(at - this.#bare(), 0),
+        0,
+        ...separators
+      )
+    );
+  }
+
+  with(index: number, element: A): Repetition<A, S> {
+    return new Repetition(
+      this.elements().with(index, element),
+      this.separators()
     );
   }
 
@@ -126,10 +136,11 @@ export class Repetition<
 
   override children(): readonly (A | S)[] {
     const separators = this.separators();
+    const bare = this.#bare();
 
     return this.elements().flatMap((element, index) => [
+      ...separators.slice(index - bare, index - bare + 1),
       element,
-      ...separators.slice(index, index + 1),
     ]);
   }
 
@@ -143,5 +154,9 @@ export class Repetition<
 
   override toString(): string {
     return this.children().join('');
+  }
+
+  #bare(): number {
+    return Math.max(this.elements().length - this.separators().length, 0);
   }
 }

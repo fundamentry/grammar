@@ -2218,6 +2218,58 @@ describe('Selection', () => {
       ]);
     });
 
+    describe('led by a separator', () => {
+      const ABEMPTY = new Rule('abempty', codec =>
+        SEGMENT.many(codec.literal('/').leading())
+      );
+
+      const segments = (input: string) =>
+        ABEMPTY.in(parsed(ABEMPTY, input)).elements();
+
+      it('must append, prepend and insert the text of an element', () => {
+        expect(written(segments('/a/b').append('x'))).toBe('/a/b/x');
+        expect(written(segments('/a/b').prepend('x'))).toBe('/x/a/b');
+        expect(written(segments('/a/b').insert(1, 'x'))).toBe('/a/x/b');
+      });
+
+      it('must lead the first element of an empty list with a separator', () => {
+        expect(written(segments('').append('x'))).toBe('/x');
+      });
+
+      it('must remove an item with the separator before it', () => {
+        expect(
+          written(
+            segments('/a/b')
+              .items()
+              .where(item => String(item) === 'a')
+              .remove()
+          )
+        ).toBe('/b');
+      });
+
+      it('must remove every match in one rewrite', () => {
+        expect(
+          written(
+            segments('/q/p/q')
+              .items()
+              .where(item => String(item) === 'q')
+              .remove()
+          )
+        ).toBe('/p');
+      });
+
+      it('must set an item', () => {
+        expect(
+          written(
+            segments('/a/b')
+              .items()
+              .where(item => String(item) === 'b')
+              .set('')
+          )
+        ).toBe('/a/');
+      });
+    });
+
     it('must filter the lists rather than their items', () => {
       const lists = PATH.in(parsed(PATH, 'a/b')).elements();
 

@@ -27,7 +27,7 @@ import {
   type Node,
   type Nonterminal,
   type Option,
-  Repetition,
+  type Repetition,
   type Loss,
   Omission,
   type Sequence,
@@ -297,20 +297,15 @@ export class Selection<
     const demoted = (list: Repetition<E, S>): Codec.Parsed<Repetition<E, S>> =>
       Maybe.from(list.elements().at(1)).match({
         onPresent: former =>
-          item
-            .parse(String(former))
-            .map(
-              value =>
-                new Repetition(
-                  list.elements().with(1, value),
-                  list.separators()
-                )
-            ),
+          item.parse(String(former)).map(value => list.with(1, value)),
         onAbsent: () => new Success(list),
       });
 
     const placed = (list: Repetition<E, S>, value: E) => {
-      const inserted = list.inserted(index, value, separators);
+      const count = list.elements().length;
+      const gap =
+        this.#grammar.separating(count + 1) - this.#grammar.separating(count);
+      const inserted = list.inserted(index, value, separators.slice(0, gap));
 
       return list.position(index) === 0
         ? demoted(inserted)

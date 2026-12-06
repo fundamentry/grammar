@@ -75,14 +75,8 @@ export class Definitions
     return this.#term(element).repeated(bounds);
   }
 
-  separated(
-    _: unknown,
-    __: unknown,
-    ___: unknown,
-    ____: unknown,
-    expansion: Expression<CodePoint>
-  ): Term {
-    return this.#term(expansion);
+  separated(list: Expression.List<CodePoint>): Term {
+    return this.#term(list.expansion());
   }
 
   label(element: Expression<CodePoint>, expectation: Expectation): Term {

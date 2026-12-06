@@ -10,7 +10,6 @@ import {
   Label,
   Optional,
   Repetition,
-  Separated,
 } from '#project/expression';
 import { type Node } from '#project/tree';
 
@@ -66,18 +65,8 @@ export class Caseless implements Expression.Visitor<
     return new Repetition(this.rewrite(element), bounds);
   }
 
-  separated(
-    element: Expression<CodePoint>,
-    separator: Expression<CodePoint>,
-    bounds: Range<Integer>,
-    head: Expression<CodePoint>
-  ): Expression<CodePoint> {
-    return new Separated(
-      this.rewrite(element),
-      this.rewrite(separator),
-      bounds,
-      this.rewrite(head)
-    );
+  separated(list: Expression.List<CodePoint>): Expression<CodePoint> {
+    return list.rewrite(expression => this.rewrite(expression));
   }
 
   label(

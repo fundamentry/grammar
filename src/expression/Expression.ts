@@ -5,6 +5,8 @@ import { type Integer } from '@fundamentry/scalar';
 import { type Expectation } from '#project/expectation';
 import { type Node, type Nonterminal } from '#project/tree';
 
+import { type List as Listed } from './List.js';
+
 export interface Expression<Token> {
   accept<Input, Output>(
     visitor: Expression.Visitor<Token, Input, Output>,
@@ -17,6 +19,8 @@ export namespace Expression {
     Expression<Token>,
     ...Expression<Token>[],
   ];
+
+  export type List<Token> = Listed<Token>;
 
   export interface Visitor<Token, Input, Output> extends Composites<
     Token,
@@ -43,14 +47,7 @@ export namespace Expression {
       input: Input
     ): Output;
 
-    separated(
-      element: Expression<Token>,
-      separator: Expression<Token>,
-      bounds: Range<Integer>,
-      head: Expression<Token>,
-      expansion: Expression<Token>,
-      input: Input
-    ): Output;
+    separated(list: List<Token>, input: Input): Output;
 
     label(
       element: Expression<Token>,

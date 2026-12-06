@@ -86,32 +86,9 @@ export class Fallback<
     );
   }
 
-  separated(
-    element: Expression<Token>,
-    separator: Expression<Token>,
-    bounds: Range<Integer>,
-    head: Expression<Token>,
-    expansion: Expression<Token>,
-    input: Input
-  ): Output {
-    return this.#prefer(
-      this.#preferred.separated(
-        element,
-        separator,
-        bounds,
-        head,
-        expansion,
-        input
-      ),
-      () =>
-        this.#otherwise.separated(
-          element,
-          separator,
-          bounds,
-          head,
-          expansion,
-          input
-        )
+  separated(list: Expression.List<Token>, input: Input): Output {
+    return this.#prefer(this.#preferred.separated(list, input), () =>
+      this.#otherwise.separated(list, input)
     );
   }
 

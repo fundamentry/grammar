@@ -797,6 +797,14 @@ describe('Codec', () => {
     });
   });
 
+  describe('separating', () => {
+    it('must count the separators a list of so many elements holds', () => {
+      expect(digit.many(build.literal('&')).separating(2)).toBe(1);
+      expect(digit.many(build.literal('/').leading()).separating(2)).toBe(2);
+      expect(digit.many().separating(2)).toBe(0);
+    });
+  });
+
   describe('items', () => {
     it('must accept the head and the elements of a list', () => {
       const items = digit.many(build.literal('&'), letter).items();
@@ -1368,6 +1376,82 @@ describe('Codec', () => {
           'A&1'
         ).ok()
       ).toBe(true);
+    });
+  });
+
+  describe('many with a leading separator', () => {
+    const list = () => digit.many(build.literal('/').leading());
+
+    it('must collect the elements and the separators before them', () => {
+      expect(parse(list(), '/1/2')).toEqual(
+        new Success(
+          new Repetition(characters('12'), [
+            new Sequence(characters('/')),
+            new Sequence(characters('/')),
+          ])
+        )
+      );
+    });
+
+    it('must succeed with an empty list when there are no matches', () => {
+      expect(parse(list(), '')).toEqual(new Success(new Repetition([], [])));
+    });
+
+    it('must refuse an element without a separator before it', () => {
+      expect(parse(list(), '1/2').ok()).toBe(false);
+      expect(parse(list(), '/1/').ok()).toBe(false);
+    });
+
+    it('must print the elements with the separators before them', () => {
+      const printed = print(
+        list(),
+        new Repetition(characters('12'), [
+          new Sequence(characters('/')),
+          new Sequence(characters('/')),
+        ])
+      );
+
+      assert(printed.ok());
+      expect(printed.value()).toBe('/1/2');
+    });
+
+    it('must refuse to print a list without a separator before each element', () => {
+      const printed = print(
+        list(),
+        new Repetition(characters('12'), [new Sequence(characters('/'))])
+      );
+
+      assert(!printed.ok());
+      expect(printed.error().message()).toBe('Expected 2 separators, got 1');
+    });
+
+    it('must define the list as a repetition of the separator and the element', () => {
+      expect(String(list().definition())).toBe('*("/" <a digit>)');
+    });
+
+    it('must widen its elements and separators to both cases', () => {
+      expect(
+        parse(
+          build.literal('a').many(build.literal('x').leading()).caseless(),
+          'XaxA'
+        ).ok()
+      ).toBe(true);
+    });
+
+    it('must hold at least the elements its bounds require', () => {
+      const some = digit.oneOrMore(build.literal('/').leading());
+
+      expect(parse(some, '').ok()).toBe(false);
+      expect(parse(some, '/1').ok()).toBe(true);
+    });
+
+    it('must have its element as head and its separator', () => {
+      expect(String(list().head().definition())).toBe('<a digit>');
+      expect(
+        list()
+          .separators()
+          .map(part => String(part.definition()))
+      ).toEqual(['"/"']);
     });
   });
 

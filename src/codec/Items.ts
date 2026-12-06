@@ -8,7 +8,7 @@ import {
   type Node,
   type Nonterminal,
   type Omission,
-  Repetition,
+  type Repetition,
 } from '#project/tree';
 
 import { type Codec } from './Codec.js';
@@ -49,12 +49,7 @@ export class Items<A extends Node> implements Routing {
     const [first] = list.elements();
 
     return first && !this.#head.is(first)
-      ? this.#head
-          .parse(String(first))
-          .map(
-            head =>
-              new Repetition(list.elements().with(0, head), list.separators())
-          )
+      ? this.#head.parse(String(first)).map(head => list.with(0, head))
       : new Success(list);
   }
 

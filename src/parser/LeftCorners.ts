@@ -90,14 +90,8 @@ export class LeftCorners<in out Token> implements Expression.Visitor<
     };
   }
 
-  separated(
-    _: unknown,
-    __: unknown,
-    ___: unknown,
-    ____: unknown,
-    expansion: Expression<Token>
-  ): LeftCorners.Facts<Token> {
-    return this.of(expansion);
+  separated(list: Expression.List<Token>): LeftCorners.Facts<Token> {
+    return this.of(list.expansion());
   }
 
   label(element: Expression<Token>): LeftCorners.Facts<Token> {

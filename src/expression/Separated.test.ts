@@ -36,6 +36,12 @@ const visitor = new Proxy(
   }
 );
 
+const many = Range.atLeast(Integer.of(0));
+const some = Range.atLeast(Integer.of(1));
+
+const separated = (bounds: Range<Integer>) =>
+  new Separated(element, separator, bounds);
+
 const shape = (expression: Expression<Character>): unknown =>
   expression.accept(visitor, '');
 
@@ -53,47 +59,71 @@ describe('Separated', () => {
   });
 
   describe('accept', () => {
-    it('must visit as a list with its element, separator, bounds, head, expansion and the input', () => {
-      const bounds = Range.atLeast(Integer.of(1));
-      const [method, ...args] = new Separated(
-        element,
-        separator,
-        bounds
-      ).accept(visitor, 'input');
+    it('must visit as a list with the input', () => {
+      const list = new Separated(element, separator, some);
 
-      expect(method).toBe('separated');
-      expect(args[0]).toBe(element);
-      expect(args[1]).toBe(separator);
-      expect(args[2]).toBe(bounds);
-      expect(args[3]).toBe(element);
-      expect(args[4]).toBeInstanceOf(Concatenation);
-      expect(args[5]).toBe('input');
+      expect(list.accept(visitor, 'input')).toEqual([
+        'separated',
+        list,
+        'input',
+      ]);
+    });
+  });
+
+  describe('parts', () => {
+    it('must have its element, separator, bounds and the element as head', () => {
+      const list = new Separated(element, separator, some);
+
+      expect(list.element()).toBe(element);
+      expect(list.separator()).toBe(separator);
+      expect(list.bounds()).toBe(some);
+      expect(list.head()).toBe(element);
     });
 
-    it('must visit with the head it is given', () => {
+    it('must have the head it is given', () => {
       const head = new Terminal(
         PartialIso.id<Character>(),
         new Named('a head')
       );
 
-      expect(
-        new Separated(
-          element,
-          separator,
-          Range.atLeast(Integer.of(1)),
-          head
-        ).accept(visitor, '')[4]
-      ).toBe(head);
+      expect(new Separated(element, separator, some, head).head()).toBe(head);
     });
 
-    it('must hand every visit the same expansion', () => {
-      const list = new Separated(
-        element,
-        separator,
-        Range.atLeast(Integer.of(0))
+    it('must have the same expansion every time', () => {
+      const list = new Separated(element, separator, many);
+
+      expect(list.expansion()).toBe(list.expansion());
+      expect(shape(list.expansion())).toEqual(
+        shape(Separated.expand(element, separator, many))
+      );
+    });
+  });
+
+  describe('separators', () => {
+    it('must expect a separator between each two elements', () => {
+      expect(new Separated(element, separator, many).separators(3)).toBe(2);
+      expect(new Separated(element, separator, many).separators(0)).toBe(0);
+    });
+  });
+
+  describe('rewrite', () => {
+    it('must rewrite its element, separator and head', () => {
+      const head = new Terminal(
+        PartialIso.id<Character>(),
+        new Named('a head')
+      );
+      const other = new Terminal(
+        PartialIso.id<Character>(),
+        new Named('other')
+      );
+      const rewritten = new Separated(element, separator, some, head).rewrite(
+        expression => (expression === head ? other : expression)
       );
 
-      expect(list.accept(visitor, '')[5]).toBe(list.accept(visitor, '')[5]);
+      expect(rewritten.element()).toBe(element);
+      expect(rewritten.separator()).toBe(separator);
+      expect(rewritten.head()).toBe(other);
+      expect(rewritten.bounds()).toBe(some);
     });
   });
 
@@ -174,7 +204,7 @@ describe('Separated', () => {
   describe('collect', () => {
     it('must collect the elements and separators of an expanded list', () => {
       expect(
-        Separated.collect(
+        separated(many).collect(
           new Option(
             new Sequence([A, new Repetition([new Sequence([COMMA, B])])])
           )
@@ -183,22 +213,21 @@ describe('Separated', () => {
     });
 
     it('must collect nothing from an absent list', () => {
-      expect(Separated.collect(new Option())).toEqual(new Repetition([], []));
+      expect(separated(many).collect(new Option())).toEqual(
+        new Repetition([], [])
+      );
     });
 
     it('must collect a list without the option', () => {
-      expect(Separated.collect(new Sequence([A, new Repetition([])]))).toEqual(
-        new Repetition([A], [])
-      );
+      expect(
+        separated(many).collect(new Sequence([A, new Repetition([])]))
+      ).toEqual(new Repetition([A], []));
     });
   });
 
   describe('spread', () => {
-    const many = Range.atLeast(Integer.of(0));
-    const some = Range.atLeast(Integer.of(1));
-
     it('must spread a list into its expanded shape', () => {
-      expect(Separated.spread(new Repetition([A, B], [COMMA]), many)).toEqual(
+      expect(separated(many).spread(new Repetition([A, B], [COMMA]))).toEqual(
         new Option(
           new Sequence([A, new Repetition([new Sequence([COMMA, B])])])
         )
@@ -206,19 +235,19 @@ describe('Separated', () => {
     });
 
     it('must spread an empty list into an absent option', () => {
-      expect(Separated.spread(new Repetition([], []), many)).toEqual(
+      expect(separated(many).spread(new Repetition([], []))).toEqual(
         new Option()
       );
     });
 
     it('must spread an empty list into an empty sequence where an element is required', () => {
-      expect(Separated.spread(new Repetition([], []), some)).toEqual(
+      expect(separated(some).spread(new Repetition([], []))).toEqual(
         new Sequence([])
       );
     });
 
     it('must spread a list of at least one element without the option', () => {
-      expect(Separated.spread(new Repetition([A], []), some)).toEqual(
+      expect(separated(some).spread(new Repetition([A], []))).toEqual(
         new Sequence([A, new Repetition([])])
       );
     });
