@@ -356,7 +356,18 @@ export class Codec<in out Value extends Node> {
   separators<A extends Node, S extends Node>(
     this: Codec<Repetition<A, S>>
   ): readonly Codec<S>[] {
-    return new Parts(this.#expression).from(1).map(part => new Codec<S>(part));
+    return new Parts(this.#expression)
+      .from(1)
+      .slice(0, 1)
+      .map(part => new Codec<S>(part));
+  }
+
+  head<A extends Node, S extends Node = never>(
+    this: Codec<Repetition<A, S>>
+  ): Codec<A> {
+    const [, , head] = new Parts(this.#expression).from(0);
+
+    return head ? new Codec(head) : this.element();
   }
 
   or<Alternative extends Node>(

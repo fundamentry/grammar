@@ -70,6 +70,21 @@ describe('Repetition', () => {
     });
   });
 
+  describe('position', () => {
+    it('must place an index within the elements', () => {
+      expect(new Repetition([A, A]).position(1)).toBe(1);
+    });
+
+    it('must count a negative index from the end', () => {
+      expect(new Repetition([A, A]).position(-1)).toBe(1);
+    });
+
+    it('must clamp an index to the elements', () => {
+      expect(new Repetition([A, A]).position(Infinity)).toBe(2);
+      expect(new Repetition([A, A]).position(-5)).toBe(0);
+    });
+  });
+
   describe('elements', () => {
     it('must return the elements passed to the constructor', () => {
       const elements = [A, B];

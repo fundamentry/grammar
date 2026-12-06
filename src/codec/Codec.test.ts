@@ -778,6 +778,25 @@ describe('Codec', () => {
     });
   });
 
+  describe('head', () => {
+    it('must be the element of a repetition', () => {
+      expect(String(digit.many().head().definition())).toBe('<a digit>');
+    });
+
+    it('must be the element of a list without a head', () => {
+      expect(String(digit.many(build.literal('&')).head().definition())).toBe(
+        '<a digit>'
+      );
+    });
+
+    it('must be the head of a list', () => {
+      const list = digit.many(build.literal('&'), letter);
+
+      expect(String(list.head().definition())).toBe('<a letter>');
+      expect(list.separators()).toHaveLength(1);
+    });
+  });
+
   describe('default', () => {
     it('must parse the default text of the codec', () => {
       const defaulted = build

@@ -101,14 +101,19 @@ export class Repetition<
     element: A,
     separators: readonly S[]
   ): Repetition<A, S> {
-    const count = this.elements().length;
-    const at = Math.min(Math.max(index < 0 ? count + index : index, 0), count);
-    const gap = count > 0 ? separators.slice(0, 1) : [];
+    const at = this.position(index);
+    const gap = this.elements().length > 0 ? separators.slice(0, 1) : [];
 
     return new Repetition(
       this.elements().toSpliced(at, 0, element),
       this.separators().toSpliced(Math.max(at - 1, 0), 0, ...gap)
     );
+  }
+
+  position(index: number): number {
+    const count = this.elements().length;
+
+    return Math.min(Math.max(index < 0 ? count + index : index, 0), count);
   }
 
   elements(): readonly A[] {

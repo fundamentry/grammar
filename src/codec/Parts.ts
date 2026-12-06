@@ -51,9 +51,11 @@ export class Parts implements Expression.Visitor<
 
   separated(
     element: Expression<CodePoint>,
-    separator: Expression<CodePoint>
+    separator: Expression<CodePoint>,
+    _: unknown,
+    head: Expression<CodePoint>
   ): readonly Expression<CodePoint>[] {
-    return [element, separator];
+    return [element, separator, head];
   }
 
   label(element: Expression<CodePoint>): readonly Expression<CodePoint>[] {

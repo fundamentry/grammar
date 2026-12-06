@@ -1931,6 +1931,81 @@ describe('Selection', () => {
       });
     });
 
+    describe('in a list with a head', () => {
+      const NAME = new Rule('name', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+
+      const SEGMENT = new Rule('segment', codec =>
+        codec.character(['a', 'z']).many()
+      );
+
+      const NUMBER = new Rule('number', codec =>
+        codec.character(['0', '9']).oneOrMore()
+      );
+
+      const PATH = new Rule('path', codec =>
+        SEGMENT.many(codec.literal('/'), NAME)
+      );
+
+      const VERSION = new Rule('version', codec =>
+        NUMBER.oneOrMore(codec.literal('.'), NAME)
+      );
+
+      const written = (result: Codec.Parsed<Node>) => {
+        assert(result.ok());
+
+        return String(result.value());
+      };
+
+      const segments = (input: string) =>
+        PATH.in(parsed(PATH, input)).elements();
+
+      it('must append an element after the head', () => {
+        expect(written(segments('a').append('b'))).toBe('a/b');
+      });
+
+      it('must take the text of an empty list as its head', () => {
+        expect(written(segments('').append('x'))).toBe('x');
+        expect(segments('').append('').ok()).toBe(false);
+      });
+
+      it('must prepend a head and demote the former head', () => {
+        const prepended = segments('a/b').prepend('x');
+
+        assert(prepended.ok());
+        expect(String(prepended.value())).toBe('x/a/b');
+        expect(
+          PATH.in(prepended.value())
+            .elements()
+            .element(1)
+            .within(SEGMENT)
+            .values()
+            .toArray()
+        ).toHaveLength(1);
+      });
+
+      it('must refuse a head the head does not accept', () => {
+        expect(segments('a/b').prepend('').ok()).toBe(false);
+      });
+
+      it('must refuse to demote a head the element does not accept', () => {
+        const prepended = VERSION.in(parsed(VERSION, 'a.1'))
+          .elements()
+          .prepend('b');
+
+        assert(!prepended.ok());
+        expect(String(prepended.error())).toBe("Expected number, got 'a'");
+      });
+
+      it('must refuse to demote a head in place of an inserted node', () => {
+        const head = parsed(NAME, 'b');
+        expect(() =>
+          VERSION.in(parsed(VERSION, 'a.1')).elements().prepend(head)
+        ).toThrow("Cannot demote the head: Expected number, got 'a'");
+      });
+    });
+
     describe('in a list', () => {
       const PARAM = new Rule('param', codec =>
         codec.character(['a', 'z']).oneOrMore()

@@ -40,7 +40,7 @@ describe('Parts', () => {
 
       expect(
         new Parts(new Separated(a, b, Range.atLeast(Integer.of(0)))).from(1)
-      ).toEqual([b]);
+      ).toEqual([b, a]);
     });
   });
 
@@ -80,6 +80,21 @@ describe('Parts', () => {
 
       expect(parts.at(0)).toBe(a);
       expect(parts.at(1)).toBe(b);
+    });
+
+    it('must find the head of a list', () => {
+      const head = letter('h');
+
+      expect(
+        new Parts(
+          new Separated(
+            letter('a'),
+            letter('b'),
+            Range.atLeast(Integer.of(1)),
+            head
+          )
+        ).at(2)
+      ).toBe(head);
     });
 
     it('must find the body of a rule', () => {

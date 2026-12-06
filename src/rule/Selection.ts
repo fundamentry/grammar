@@ -1,7 +1,7 @@
 import { type Optic, Optional, Prism } from '@fundamentry/category';
 import {
   Failure,
-  type Option as Maybe,
+  Option as Maybe,
   type Result,
   Success,
 } from '@fundamentry/coproduct';
@@ -26,7 +26,7 @@ import {
   type Node,
   type Nonterminal,
   type Option,
-  type Repetition,
+  Repetition,
   type Loss,
   Omission,
   type Sequence,
@@ -286,19 +286,48 @@ export class Selection<
     );
 
     const place = this.#path(Slots.fill).focus(this.#grammar.optic());
+    const head = this.#grammar.head();
+    const item = this.#grammar.element();
 
-    const inserting = (value: E) =>
-      new Writer<Repetition<E, S>>(
-        repetition => new Success(repetition.inserted(index, value, separators))
-      );
+    const demoted = (list: Repetition<E, S>): Codec.Parsed<Repetition<E, S>> =>
+      Maybe.from(list.elements().at(1)).match({
+        onPresent: former =>
+          item
+            .parse(String(former))
+            .map(
+              value =>
+                new Repetition(
+                  list.elements().with(1, value),
+                  list.separators()
+                )
+            ),
+        onAbsent: () => new Success(list),
+      });
+
+    const placed = (list: Repetition<E, S>, value: E) => {
+      const inserted = list.inserted(index, value, separators);
+
+      return list.position(index) === 0
+        ? demoted(inserted)
+        : new Success(inserted);
+    };
+
+    const parsed = (list: Repetition<E, S>, text: string) =>
+      (list.position(index) === 0 ? head : item).parse(text);
 
     return typeof element === 'string'
-      ? this.#grammar
-          .element()
-          .parse(element)
-          .flatMap(value => inserting(value).write(place))
-      : place.modify(repetition =>
-          repetition.inserted(index, element, separators)
+      ? new Writer<Repetition<E, S>>(list =>
+          parsed(list, element).flatMap(value => placed(list, value))
+        ).write(place)
+      : place.modify(list =>
+          placed(list, element).match({
+            onSuccess: inserted => inserted,
+            onFailure: mismatch => {
+              throw new RangeError(
+                `Cannot demote the head: ${String(mismatch)}`
+              );
+            },
+          })
         );
   }
 
