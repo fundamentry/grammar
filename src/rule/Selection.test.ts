@@ -2140,7 +2140,53 @@ describe('Selection', () => {
         .remove();
 
       assert(!promoted.ok());
-      expect(String(promoted.error())).toBe('Expected name, got end of input');
+      expect(String(promoted.error())).toBe(
+        "Expected path or end of input, got '/'"
+      );
+    });
+
+    it('must promote the next item however the removal selects the head', () => {
+      const SEGMENTS = Rule.any(NAME, SEGMENT);
+      const tree = parsed(PATH, 'a/b');
+
+      expect(
+        written(
+          SEGMENTS.in(tree)
+            .where(item => String(item) === 'a')
+            .remove()
+        )
+      ).toBe('b');
+      expect(
+        PATH.in(tree)
+          .within(SEGMENTS)
+          .where(item => String(item) === 'a')
+          .remove()
+      ).toEqual(
+        items('a/b')
+          .where(item => String(item) === 'a')
+          .remove()
+      );
+    });
+
+    it('must refuse to promote an item however the removal selects the head', () => {
+      const SEGMENTS = Rule.any(NAME, SEGMENT);
+
+      expect(
+        SEGMENTS.in(parsed(PATH, 'a//c'))
+          .where(item => String(item) === 'a')
+          .remove()
+          .ok()
+      ).toBe(false);
+    });
+
+    it('must refuse to empty a list below its fewest items', () => {
+      const SOME = new Rule('some', codec =>
+        SEGMENT.oneOrMore(codec.literal('/'), NAME)
+      );
+      const removal = SOME.in(parsed(SOME, 'a')).elements().items().remove();
+
+      assert(!removal.ok());
+      expect(String(removal.error())).toBe('Expected some, got end of input');
     });
 
     it('must remove every match in one rewrite', () => {

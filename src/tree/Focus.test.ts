@@ -245,38 +245,62 @@ describe('Focus', () => {
     const isFirst = (node: Node): node is Digit =>
       isDigit(node) && node.equals(digit(A));
 
-    it('must fit a repetition that lost an element', () => {
-      const tree = new Repetition([digit(A), digit(B)], [A]);
+    it('must settle each node that held what it removed, the innermost first', () => {
+      const tree = pair(
+        new Sequence([new Repetition([digit(A), digit(B)], [A])])
+      );
+      const settled: string[] = [];
+
+      removed(
+        Focus.of(tree, isFirst).remove(node => {
+          settled.push(String(node));
+
+          return new Success(node);
+        })
+      );
+
+      expect(settled).toEqual(['b', 'b', 'b']);
+    });
+
+    it('must take the node it settles to', () => {
+      const tree = new Sequence([new Repetition([digit(A), digit(B)], [A])]);
 
       expect(
         removed(
           Focus.of(tree, isFirst).remove(
-            list =>
-              new Success(
-                new Repetition(list.elements().map(element => pair(element)))
-              )
+            node => new Success(node instanceof Sequence ? pair(node) : node)
           )
         )
-      ).toEqual(new Repetition([pair(digit(B))]));
+      ).toEqual(pair(new Sequence([new Repetition([digit(B)], [])])));
     });
 
-    it('must refuse a removal that leaves a repetition unfit', () => {
-      const tree = new Repetition([digit(A), digit(B)], [A]);
+    it('must refuse a removal that leaves a node unsettled', () => {
+      const tree = new Sequence([new Repetition([digit(A), digit(B)], [A])]);
 
       expect(
-        Focus.of(tree, isFirst).remove(() => new Failure('unfit'))
-      ).toEqual(new Failure('unfit'));
+        Focus.of(tree, isFirst).remove(() => new Failure('unsettled'))
+      ).toEqual(new Failure('unsettled'));
     });
 
-    it('must not fit a repetition that lost no element', () => {
+    it('must not settle a node that held nothing it removed', () => {
       const tree = new Sequence([
         new Repetition([A], []),
         new Option(digit(B)),
       ]);
+      const settled: Node[] = [];
 
-      expect(
-        removed(Focus.of(tree, isDigit).remove(() => new Failure('unfit')))
-      ).toEqual(new Sequence([new Repetition([A], []), new Option()]));
+      removed(
+        Focus.of(tree, isDigit).remove(node => {
+          settled.push(node);
+
+          return new Success(node);
+        })
+      );
+
+      expect(settled).toEqual([
+        new Option(),
+        new Sequence([new Repetition([A], []), new Option()]),
+      ]);
     });
 
     it('must make absent the option that holds a focused node', () => {

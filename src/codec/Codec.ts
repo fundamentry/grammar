@@ -34,8 +34,10 @@ import {
   Character,
   type Focus,
   type Literal,
+  type Loss,
   type Node,
   type Nonterminal,
+  type Omission,
   type Option,
   type Repetition,
   type Sequence,
@@ -64,6 +66,8 @@ export namespace Codec {
     | RangeSet<CodePoint>;
 
   export type Parsed<Value> = Result<Value, Mismatch>;
+
+  export type Removed<T, D = never> = Result<T, Omission | Loss | Mismatch | D>;
 
   export interface Leading<Separator extends Node> {
     readonly leading: Codec<Separator>;

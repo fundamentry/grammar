@@ -1,15 +1,6 @@
 import { Prism } from '@fundamentry/category';
-import { type Result, Success } from '@fundamentry/coproduct';
 
-import { type Mismatch } from '#project/mismatch';
-import {
-  type Focus,
-  type Loss,
-  type Node,
-  type Nonterminal,
-  type Omission,
-  type Repetition,
-} from '#project/tree';
+import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
@@ -17,10 +8,6 @@ import { type Junction } from './Junction.js';
 import { gaps, route, type Routing, union } from './Routing.js';
 import { type members, type Union } from './Union.js';
 import { write, Writer } from './Writer.js';
-
-export namespace Items {
-  export type Removed<T> = Result<T, Omission | Loss | Mismatch>;
-}
 
 export class Items<A extends Node> implements Routing {
   readonly #head: Codec<A>;
@@ -41,16 +28,6 @@ export class Items<A extends Node> implements Routing {
       node => this.is(node),
       () => undefined
     );
-  }
-
-  fitted(
-    list: Repetition<Node, Node>
-  ): Result<Repetition<Node, Node>, Mismatch> {
-    const [first] = list.elements();
-
-    return first && !this.#head.is(first)
-      ? this.#head.parse(String(first)).map(head => list.with(0, head))
-      : new Success(list);
   }
 
   [preset](text: string): Defaults.Presets {

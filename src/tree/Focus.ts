@@ -98,9 +98,7 @@ export class Focus<T extends Node, A> extends View<A> {
   }
 
   remove<E = never>(
-    fit: (
-      list: Repetition<Node, Node>
-    ) => Result<Repetition<Node, Node>, E> = list => new Success(list)
+    settle: (node: Node) => Result<Node, E> = node => new Success(node)
   ): Result<T, Omission | Loss | E> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
@@ -147,36 +145,49 @@ export class Focus<T extends Node, A> extends View<A> {
       return false;
     };
 
-    const fitted = (list: Repetition<Node, Node>) =>
-      fit(list).match({
-        onSuccess: settled => settled,
-        onFailure: misfit => {
-          misfits.push(new Failure(misfit));
-
-          return list;
-        },
-      });
-
     const repetition = (
       node: Repetition<Node, Node>,
       rewrite: Node.Transform
-    ) => {
-      if (targets.has(node)) return node.filter(() => false);
+    ) =>
+      targets.has(node)
+        ? node.filter(() => false)
+        : node.filter(kept).map(rewrite);
 
-      const filtered = node.filter(kept).map(rewrite);
-
-      return filtered.elements().length < node.elements().length
-        ? fitted(filtered)
-        : filtered;
-    };
-
-    const tree = Focus.#rewrite(this.#tree, (node, rewrite) => {
+    const removed = (node: Node, rewrite: Node.Transform) => {
       if (node instanceof Option) return option(node, rewrite);
 
       return node instanceof Repetition
         ? repetition(node, rewrite)
         : node.map(rewrite);
-    });
+    };
+
+    const containing = new Set<Node>();
+
+    const contains = (node: Node): boolean => {
+      const inside = node.children().map(contains).includes(true);
+
+      if (inside) containing.add(node);
+
+      return inside || targets.has(node);
+    };
+
+    contains(this.#tree);
+
+    const settled = (node: Node) =>
+      settle(node).match({
+        onSuccess: read => read,
+        onFailure: misfit => {
+          misfits.push(new Failure(misfit));
+
+          return node;
+        },
+      });
+
+    const tree = Focus.#rewrite(this.#tree, (node, rewrite) =>
+      containing.has(node)
+        ? settled(removed(node, rewrite))
+        : removed(node, rewrite)
+    );
 
     const [misfit] = misfits;
 

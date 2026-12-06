@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
-import { Failure, Success } from '@fundamentry/coproduct';
+import { Failure } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Mismatch } from '#project/mismatch';
@@ -83,42 +83,6 @@ describe('Items', () => {
           .preview(node(member('other'), 'a'))
           .ok()
       ).toBe(false);
-    });
-  });
-
-  describe('fitted', () => {
-    it('must promote a first element to the head', () => {
-      const list = new Repetition(
-        [node(ELEMENT, 'b'), node(ELEMENT, 'c')],
-        [SLASH]
-      );
-      const fitted = items().fitted(list);
-
-      assert(fitted.ok());
-      expect(fitted.value()).toEqual(
-        new Repetition([node(HEAD, 'b'), node(ELEMENT, 'c')], [SLASH])
-      );
-    });
-
-    it('must keep a list that starts with its head', () => {
-      const list = new Repetition([node(HEAD, 'a')]);
-
-      expect(items().fitted(list)).toEqual(new Success(list));
-    });
-
-    it('must keep an empty list', () => {
-      const list = new Repetition([]);
-
-      expect(items().fitted(list)).toEqual(new Success(list));
-    });
-
-    it('must refuse a first element the head does not accept', () => {
-      const fitted = items().fitted(
-        new Repetition([new Nonterminal(ELEMENT, new Repetition([]))])
-      );
-
-      assert(!fitted.ok());
-      expect(String(fitted.error())).toBe('Expected head, got end of input');
     });
   });
 

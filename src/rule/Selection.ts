@@ -7,7 +7,7 @@ import {
 } from '@fundamentry/coproduct';
 
 import {
-  type Codec,
+  Codec,
   type Defaults,
   Displaced,
   type Displacement,
@@ -25,10 +25,9 @@ import {
   type Choice,
   Focus,
   type Node,
-  type Nonterminal,
+  Nonterminal,
   type Option,
   type Repetition,
-  type Loss,
   Omission,
   type Sequence,
   View,
@@ -55,7 +54,7 @@ export namespace Selection {
 
     set(text: string): Displacement.Parsed<T, D>;
 
-    remove(): Result<T, Omission | Loss | D>;
+    remove(): Codec.Removed<T, D>;
 
     to<S extends Rule.Any>(rule: S): Selection.Any<T, Selection.Of<S>>;
 
@@ -78,8 +77,6 @@ export namespace Selection {
       update: (text: string) => string,
       slots: Slots
     ): Codec.Parsed<T>;
-
-    fitted?(list: Repetition<Node, Node>): Codec.Parsed<Repetition<Node, Node>>;
   }
 
   export interface Target<A> extends Grammar<A> {
@@ -212,11 +209,17 @@ export class Selection<
     return this.#grammar[write](this.#place, update, Slots.edit);
   }
 
-  remove(this: Selection<T, A, Items<A>>): Items.Removed<T>;
+  remove(): Codec.Removed<T>;
 
-  remove(): Result<T, Omission | Loss>;
+  remove(): Codec.Removed<T, Displacement> {
+    const settled = (node: Node): Codec.Parsed<Node> => {
+      const rule = node instanceof Nonterminal ? node.rule() : undefined;
 
-  remove(): Items.Removed<T> | Result<T, Omission | Displacement | Loss> {
+      return rule instanceof Codec && !rule.print(node).ok()
+        ? rule.parse(String(node))
+        : new Success(node);
+    };
+
     const switched = (
       omission: Omission,
       parts: readonly Rule.Any[],
@@ -245,15 +248,13 @@ export class Selection<
         : new Success(written);
     };
 
-    return this.#focus
-      .remove(list => this.#grammar.fitted?.(list) ?? new Success(list))
-      .match<Items.Removed<T> | Result<T, Omission | Displacement | Loss>>({
-        onSuccess: removed => new Success(removed),
-        onFailure: reason =>
-          reason instanceof Omission && this.#kept && this.#source
-            ? switched(reason, this.#kept, this.#source)
-            : new Failure(reason),
-      });
+    return this.#focus.remove(settled).match<Codec.Removed<T, Displacement>>({
+      onSuccess: removed => new Success(removed),
+      onFailure: reason =>
+        reason instanceof Omission && this.#kept && this.#source
+          ? switched(reason, this.#kept, this.#source)
+          : new Failure(reason),
+    });
   }
 
   insert<E extends Node, S extends Node = never>(
