@@ -275,7 +275,7 @@ export class Selection<
     element: E | string
   ): T | Codec.Parsed<T> {
     const separators = this.#grammar.separators().map(separator =>
-      separator.default().match({
+      separator.shortest().match({
         onSuccess: value => value,
         onFailure: error => {
           throw new RangeError(

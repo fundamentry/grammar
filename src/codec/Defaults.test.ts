@@ -17,6 +17,7 @@ import {
   Rule,
   Terminal,
 } from '#project/expression';
+import { type Mismatch } from '#project/mismatch';
 import { Character } from '#project/tree';
 
 import { Defaults } from './Defaults.js';
@@ -42,7 +43,7 @@ const text = (expression: Expression<CodePoint>) => {
   return result.value();
 };
 
-const missing = (result: Result<string, Expectation>) => {
+const missing = (result: Result<string, Expectation | Mismatch>) => {
   assert(!result.ok());
 
   return String(result.error());
@@ -99,10 +100,8 @@ describe('Defaults', () => {
       ).toBe(false);
     });
 
-    it('must default an alternation to its first alternative with one', () => {
-      expect(text(new Alternation([digit, letter('b'), letter('c')]))).toBe(
-        'b'
-      );
+    it('must default an alternation to its only alternative with one', () => {
+      expect(text(new Alternation([digit, letter('b')]))).toBe('b');
     });
 
     it('must default an alternation to its shortest default', () => {
@@ -111,10 +110,81 @@ describe('Defaults', () => {
           new Alternation([
             new Concatenation([letter('a'), letter('b')]),
             letter('c'),
-            letter('d'),
           ])
         )
       ).toBe('c');
+    });
+
+    it('must default an alternation whose shortest defaults are the same', () => {
+      expect(text(new Alternation([letter('-'), letter('-')]))).toBe('-');
+    });
+
+    it('must not choose between the shortest defaults of an alternation', () => {
+      expect(
+        missing(
+          new Defaults().text(
+            new Alternation([digit, letter('-'), letter('.'), letter('_')])
+          )
+        )
+      ).toBe('Expected "-", ".", or "_", got nothing');
+    });
+
+    it('must not settle a choice by a longer default', () => {
+      expect(
+        new Defaults()
+          .text(
+            new Alternation([
+              letter('-'),
+              letter('.'),
+              new Concatenation([letter('-'), letter('.')]),
+            ])
+          )
+          .ok()
+      ).toBe(false);
+    });
+
+    it('must not default a concatenation with an element to choose', () => {
+      expect(
+        new Defaults()
+          .text(
+            new Concatenation([
+              letter('/'),
+              new Alternation([letter('-'), letter('.')]),
+            ])
+          )
+          .ok()
+      ).toBe(false);
+    });
+
+    it('must not default a repetition of fewest elements to choose', () => {
+      expect(
+        new Defaults()
+          .text(
+            new Repetition(
+              new Alternation([letter('-'), letter('.')]),
+              Range.atLeast(Integer.of(1))
+            )
+          )
+          .ok()
+      ).toBe(false);
+    });
+
+    it('must default an option with a choice to nothing', () => {
+      expect(
+        text(new Optional(new Alternation([letter('-'), letter('.')])))
+      ).toBe('');
+    });
+
+    it('must name the rule that has a choice to make', () => {
+      expect(
+        missing(
+          new Defaults().text(
+            new Rule(new Alternation([letter('-'), letter('.')]), () => ({
+              name: () => 'mark',
+            }))
+          )
+        )
+      ).toBe('Expected mark, got nothing');
     });
 
     it('must not default an alternation without an alternative with one', () => {
@@ -194,6 +264,21 @@ describe('Defaults', () => {
       );
 
       expect(text(list)).toBe('a');
+    });
+  });
+
+  describe('shortest', () => {
+    it('must default an alternation to its first shortest default', () => {
+      const result = new Defaults().shortest(
+        new Alternation([digit, letter('b'), letter('c')])
+      );
+
+      assert(result.ok());
+      expect(result.value()).toBe('b');
+    });
+
+    it('must report what has no default', () => {
+      expect(missing(new Defaults().shortest(digit))).toBe('%x30-39');
     });
   });
 
@@ -287,6 +372,14 @@ describe('Defaults', () => {
           ]
         )
       ).toBe('5-x');
+    });
+
+    it('must settle a choice by the alternative that holds a preset', () => {
+      expect(
+        around(new Alternation([letter('-'), letter('.'), digit]), [
+          [digit, '5'],
+        ])
+      ).toBe('5');
     });
 
     it('must prefer the shortest of the alternatives that hold as many presets', () => {

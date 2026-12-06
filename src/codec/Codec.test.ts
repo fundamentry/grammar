@@ -797,6 +797,17 @@ describe('Codec', () => {
       expect(String(defaulted.error())).toBe('a digit');
     });
 
+    it('must not choose between the shortest texts of the codec', () => {
+      const defaulted = build
+        .choice(build.literal('-'), build.literal('.'))
+        .default();
+
+      assert(!defaulted.ok());
+      expect(String(defaulted.error())).toBe(
+        'Expected "-" or ".", got nothing'
+      );
+    });
+
     it('must parse the default text around the presets', () => {
       const defaulted = build
         .sequence(build.literal('-'), digit)
@@ -806,6 +817,24 @@ describe('Codec', () => {
       expect(defaulted.value()).toEqual(
         new Sequence([new Sequence(characters('-')), character('7')])
       );
+    });
+  });
+
+  describe('shortest', () => {
+    it('must parse the first of the shortest texts of the codec', () => {
+      const shortest = build
+        .choice(build.literal('-'), build.literal('.'))
+        .shortest();
+
+      assert(shortest.ok());
+      expect(String(shortest.value())).toBe('-');
+    });
+
+    it('must report what has no shortest text', () => {
+      const shortest = digit.shortest();
+
+      assert(!shortest.ok());
+      expect(String(shortest.error())).toBe('a digit');
     });
   });
 

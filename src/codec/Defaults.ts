@@ -8,14 +8,22 @@ import {
 import { BelowValue, Range, RangeSet, ValueCut } from '@fundamentry/range';
 import { type CodePoint, type Integer } from '@fundamentry/scalar';
 
-import { Characters, type Expectation, Named } from '#project/expectation';
+import {
+  Characters,
+  type Expectation,
+  Named,
+  Quoted,
+} from '#project/expectation';
 import { type Expression } from '#project/expression';
+import { Mismatch } from '#project/mismatch';
 import { type Nonterminal } from '#project/tree';
 
 export const preset: unique symbol = Symbol('preset');
 
 export namespace Defaults {
-  export type Text = Result<string, Expectation>;
+  export type Text = Result<string, Expectation | Mismatch>;
+
+  export type Shortest = Result<string, Expectation>;
 
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
@@ -25,6 +33,8 @@ export namespace Defaults {
     readonly text: string;
 
     readonly presets: number;
+
+    readonly ambiguity: readonly Expectation[];
   }
 
   export type Drafted = Result<Draft, Expectation>;
@@ -35,7 +45,11 @@ export class Defaults implements Expression.Visitor<
   Defaults.Rules,
   Defaults.Drafted
 > {
-  static readonly #empty: Defaults.Draft = { text: '', presets: 0 };
+  static readonly #empty: Defaults.Draft = {
+    text: '',
+    presets: 0,
+    ambiguity: [],
+  };
 
   readonly #presets: Defaults.Presets;
 
@@ -44,6 +58,14 @@ export class Defaults implements Expression.Visitor<
   }
 
   text(expression: Expression<CodePoint>): Defaults.Text {
+    return this.#visit(expression, new Set()).flatMap(({ text, ambiguity }) =>
+      ambiguity.length > 0
+        ? new Failure(new Mismatch(0, ambiguity, 'nothing'))
+        : new Success(text)
+    );
+  }
+
+  shortest(expression: Expression<CodePoint>): Defaults.Shortest {
     return this.#visit(expression, new Set()).map(({ text }) => text);
   }
 
@@ -56,7 +78,7 @@ export class Defaults implements Expression.Visitor<
       .filter(first =>
         expectation.equals(new Characters(RangeSet.of(Range.singleton(first))))
       )
-      .map(first => ({ text: String(first), presets: 0 }))
+      .map(first => ({ text: String(first), presets: 0, ambiguity: [] }))
       .orFail(expectation);
   }
 
@@ -79,15 +101,31 @@ export class Defaults implements Expression.Visitor<
     [first, ...others]: Expression.Alternatives<CodePoint>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
-    const better = (draft: Defaults.Draft, other: Defaults.Draft) =>
-      other.presets === draft.presets
-        ? other.text.length < draft.text.length
-        : other.presets > draft.presets;
+    const ranked = (draft: Defaults.Draft, other: Defaults.Draft) =>
+      draft.presets - other.presets || other.text.length - draft.text.length;
+
+    const candidates = ({ text, ambiguity }: Defaults.Draft) =>
+      ambiguity.length > 0 ? ambiguity : [Quoted.of(text)];
+
+    const kept = (draft: Defaults.Draft, other: Defaults.Draft) =>
+      ranked(draft, other) > 0 || draft.text === other.text
+        ? draft
+        : { ...draft, ambiguity: [...candidates(draft), ...candidates(other)] };
+
+    const compared = (draft: Defaults.Draft, other: Defaults.Draft) =>
+      ranked(draft, other) < 0 ? other : kept(draft, other);
 
     const preferred = (drafted: Defaults.Drafted, other: Defaults.Drafted) =>
-      drafted.ok() && !(other.ok() && better(drafted.value(), other.value()))
-        ? drafted
-        : other.orElse(() => drafted);
+      drafted.match<Defaults.Drafted>({
+        onSuccess: draft =>
+          new Success(
+            other.match({
+              onSuccess: candidate => compared(draft, candidate),
+              onFailure: () => draft,
+            })
+          ),
+        onFailure: () => other.orElse(() => drafted),
+      });
 
     return others.reduce<Defaults.Drafted>(
       (drafted, other) => preferred(drafted, this.#visit(other, rules)),
@@ -146,11 +184,16 @@ export class Defaults implements Expression.Visitor<
     rule: Nonterminal.Rule<string>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
+    const named = new Named(rule.name());
+
     return rules.has(rule)
-      ? new Failure(new Named(rule.name()))
-      : this.#visit(element, new Set(rules).add(rule)).mapError(
-          () => new Named(rule.name())
-        );
+      ? new Failure(named)
+      : this.#visit(element, new Set(rules).add(rule))
+          .map(draft => ({
+            ...draft,
+            ambiguity: draft.ambiguity.slice(0, 1).map(() => named),
+          }))
+          .mapError(() => named);
   }
 
   reference(
@@ -165,7 +208,7 @@ export class Defaults implements Expression.Visitor<
     rules: Defaults.Rules
   ): Defaults.Drafted {
     return Option.from(this.#presets.get(expression)).match<Defaults.Drafted>({
-      onPresent: text => new Success({ text, presets: 1 }),
+      onPresent: text => new Success({ text, presets: 1, ambiguity: [] }),
       onAbsent: () => expression.accept(this, rules),
     });
   }
@@ -197,6 +240,7 @@ export class Defaults implements Expression.Visitor<
     return {
       text: prefix.text + suffix.text,
       presets: prefix.presets + suffix.presets,
+      ambiguity: [...prefix.ambiguity, ...suffix.ambiguity],
     };
   }
 }

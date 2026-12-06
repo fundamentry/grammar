@@ -1895,6 +1895,34 @@ describe('Selection', () => {
         );
       });
 
+      it('must refuse to choose the text of a missing place', () => {
+        const MARK = new Rule('mark', codec =>
+          codec.choice(codec.literal('-'), codec.literal('.'))
+        );
+
+        const MARKS = new Rule('marks', codec =>
+          codec.sequence(
+            codec.literal('/'),
+            codec
+              .sequence(
+                MARK.oneOrMore(),
+                codec.sequence(codec.literal('/'), MARK.many()).many()
+              )
+              .optional()
+          )
+        );
+
+        const appended = MARKS.in(parsed(MARKS, '/'))
+          .elements()
+          .at(1)
+          .value()
+          .at(1)
+          .append('/-');
+
+        assert(!appended.ok());
+        expect(String(appended.error())).toBe('Expected mark, got nothing');
+      });
+
       it('must insert where the place is there', () => {
         const appended = segments('/b').append('/x');
 
@@ -1938,6 +1966,16 @@ describe('Selection', () => {
 
       it('must set an element and keep the separators', () => {
         expect(written(params('a&b&c').element(1).set('x'))).toBe('a&x&c');
+      });
+
+      it('must separate with the first of the shortest separators', () => {
+        const LIST = new Rule('list', codec =>
+          PARAM.many(codec.choice(codec.literal('&'), codec.literal(';')))
+        );
+
+        expect(written(LIST.in(parsed(LIST, 'a')).elements().append('b'))).toBe(
+          'a&b'
+        );
       });
 
       it('must refuse to insert where the separator has no default', () => {

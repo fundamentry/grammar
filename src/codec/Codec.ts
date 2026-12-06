@@ -244,6 +244,15 @@ export class Codec<in out Value extends Node> {
       .text(this.#expression)
       .match<Result<Value, Expectation | Mismatch>>({
         onSuccess: text => this.parse(text),
+        onFailure: reason => new Failure(reason),
+      });
+  }
+
+  shortest(): Result<Value, Expectation | Mismatch> {
+    return new Defaults()
+      .shortest(this.#expression)
+      .match<Result<Value, Expectation | Mismatch>>({
+        onSuccess: text => this.parse(text),
         onFailure: expectation => new Failure(expectation),
       });
   }
