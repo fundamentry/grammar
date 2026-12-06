@@ -1861,6 +1861,48 @@ describe('Selection', () => {
       expect(String(appended.value())).toBe('h:8');
     });
 
+    describe('around a missing place that cannot be built', () => {
+      const SEGMENT = new Rule('segment', codec => codec.character(['a', 'z']));
+
+      const PATH = new Rule('path', codec =>
+        codec.sequence(
+          codec.literal('/'),
+          codec
+            .sequence(
+              SEGMENT.oneOrMore(),
+              codec.sequence(codec.literal('/'), SEGMENT.many()).many()
+            )
+            .optional()
+        )
+      );
+
+      const segments = (input: string) =>
+        PATH.in(parsed(PATH, input)).elements().at(1).value().at(1);
+
+      it('must refuse to insert an element from text', () => {
+        const appended = segments('/').append('/x');
+
+        assert(!appended.ok());
+        expect(String(appended.error())).toBe('Expected segment, got nothing');
+      });
+
+      it('must refuse to insert an element', () => {
+        const [element] = segments('/b/x').first().values();
+
+        assert(element);
+        expect(() => segments('/').prepend(element)).toThrow(
+          'Cannot build a missing place: Expected segment, got nothing'
+        );
+      });
+
+      it('must insert where the place is there', () => {
+        const appended = segments('/b').append('/x');
+
+        assert(appended.ok());
+        expect(String(appended.value())).toBe('/b/x');
+      });
+    });
+
     describe('in a list', () => {
       const PARAM = new Rule('param', codec =>
         codec.character(['a', 'z']).oneOrMore()

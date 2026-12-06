@@ -18,6 +18,7 @@ import {
   Steps,
   type Union,
   write,
+  Writer,
 } from '#project/codec';
 import {
   type Choice,
@@ -284,14 +285,21 @@ export class Selection<
       })
     );
 
-    const inserted = (value: E) =>
-      this.#focus.modify(repetition =>
-        repetition.inserted(index, value, separators)
+    const place = this.#path(Slots.fill).focus(this.#grammar.optic());
+
+    const inserting = (value: E) =>
+      new Writer<Repetition<E, S>>(
+        repetition => new Success(repetition.inserted(index, value, separators))
       );
 
     return typeof element === 'string'
-      ? this.#grammar.element().parse(element).map(inserted)
-      : inserted(element);
+      ? this.#grammar
+          .element()
+          .parse(element)
+          .flatMap(value => inserting(value).write(place))
+      : place.modify(repetition =>
+          repetition.inserted(index, element, separators)
+        );
   }
 
   append<E extends Node, S extends Node = never>(
