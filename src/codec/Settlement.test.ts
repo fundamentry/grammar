@@ -1,0 +1,143 @@
+import { assert, describe, expect, it } from 'vitest';
+
+import { Failure, Success } from '@fundamentry/coproduct';
+import { CodePoint } from '@fundamentry/scalar';
+
+import {
+  Character,
+  type Node,
+  Nonterminal,
+  Option,
+  Sequence,
+} from '#project/tree';
+
+import { Codec } from './Codec.js';
+import { preset } from './Defaults.js';
+import { Displacement } from './Displacement.js';
+import { type Kept } from './Kept.js';
+import { Settlement } from './Settlement.js';
+
+class Named<const Name extends string, Elements extends Node> extends Codec<
+  Nonterminal<Name, Elements>
+> {
+  readonly #name: Name;
+
+  constructor(
+    name: Name,
+    body: (codec: typeof Codec.builder) => Codec<Elements>
+  ) {
+    super(
+      Codec.named(
+        () => this,
+        () => body(Codec.builder)
+      )
+    );
+
+    this.#name = name;
+  }
+
+  name(): Name {
+    return this.#name;
+  }
+
+  is(node: Node): node is Nonterminal<Name, Elements> {
+    return node instanceof Nonterminal && node.rule() === this;
+  }
+}
+
+const parsed = <T extends Node>(codec: Codec<T>, input: string) => {
+  const result = codec.parse(input);
+
+  assert(result.ok());
+
+  return result.value();
+};
+
+const character = (value: string) => new Character(CodePoint.of(value));
+
+const LETTERS = new Named('letters', codec =>
+  codec.character(['a', 'z']).oneOrMore()
+);
+
+const DIGITS = new Named('digits', codec =>
+  codec.character(['0', '9']).oneOrMore()
+);
+
+const WORD = new Named('word', codec => codec.choice(LETTERS, DIGITS));
+
+const part = (codec: Omit<Kept.Part, typeof preset>): Kept.Part => ({
+  name: () => codec.name(),
+  is: node => codec.is(node),
+  [preset]: () => new Map(),
+});
+
+const SOME = new Named('some', () => LETTERS.optional());
+
+const emptied = new Nonterminal(LETTERS, new Sequence([]));
+
+describe('Settlement', () => {
+  it('must take a node its rule still prints', () => {
+    const node = parsed(LETTERS, 'ab');
+
+    expect(new Settlement().settle(node)).toEqual(new Success(node));
+  });
+
+  it('must take a node that is not a rule', () => {
+    const node = character('a');
+
+    expect(new Settlement().settle(node)).toEqual(new Success(node));
+  });
+
+  it('must read a node its rule no longer prints', () => {
+    const node = new Nonterminal(LETTERS, new Sequence([character('a')]));
+
+    const read = new Settlement().settle(node);
+
+    assert(read.ok());
+    expect(read.value()).toEqual(parsed(LETTERS, 'a'));
+  });
+
+  it('must refuse a node its rule cannot read', () => {
+    expect(new Settlement().settle(emptied).ok()).toBe(false);
+  });
+
+  it('must refuse a node of a part it does not keep', () => {
+    expect(new Settlement([part(DIGITS)]).settle(emptied).ok()).toBe(false);
+  });
+
+  it('must leave a node of a part it keeps to the node that holds it', () => {
+    expect(new Settlement([part(LETTERS)]).settle(emptied)).toEqual(
+      new Success(emptied)
+    );
+  });
+
+  it('must take what holds a left node when a kept part reads its text', () => {
+    const settlement = new Settlement([part(LETTERS), part(DIGITS)]);
+    const node = new Nonterminal(
+      LETTERS,
+      new Sequence([character('1'), character('2')])
+    );
+
+    settlement.settle(node);
+
+    const read = settlement.settle(new Nonterminal(WORD, node));
+
+    assert(read.ok());
+    expect(
+      read
+        .value()
+        .nodes()
+        .some(held => DIGITS.is(held))
+    ).toBe(true);
+  });
+
+  it('must refuse what holds a left node when no kept part reads its text', () => {
+    const settlement = new Settlement([part(LETTERS)]);
+
+    settlement.settle(emptied);
+
+    expect(
+      settlement.settle(new Nonterminal(SOME, new Option(emptied)))
+    ).toEqual(new Failure(new Displacement('letters', '')));
+  });
+});

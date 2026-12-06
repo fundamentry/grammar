@@ -2334,6 +2334,82 @@ describe('Selection', () => {
       ).toEqual(['a/b']);
     });
 
+    describe('of a part it keeps', () => {
+      const STEP = new Rule('step', codec =>
+        codec.character(['a', 'z'], ['.', '.']).many()
+      );
+
+      const FIRST = new Rule('first', codec =>
+        codec.character(['a', 'z'], ['.', '.']).oneOrMore()
+      );
+
+      const ROOTLESS = new Rule('rootless', codec =>
+        STEP.oneOrMore(codec.literal('/'), FIRST)
+      );
+
+      const ABSOLUTE = new Rule('absolute', codec =>
+        codec.sequence(codec.literal('/'), STEP.many(codec.literal('/'), FIRST))
+      );
+
+      const EMPTY = new Rule('empty', codec =>
+        codec.character(['a', 'z']).times(0)
+      );
+
+      const ABEMPTY = new Rule('abempty', codec =>
+        STEP.many(codec.literal('/').leading())
+      );
+
+      const HIER = new Rule('hier', codec =>
+        codec
+          .sequence(codec.literal('//'), STEP, ABEMPTY)
+          .or(ABSOLUTE)
+          .or(ROOTLESS)
+          .or(EMPTY)
+      );
+
+      const steps = (input: string) =>
+        ROOTLESS.in(parsed(HIER, input)).elements().items();
+
+      it('must switch to the kept part that reads an emptied list', () => {
+        const removal = steps('a').keeping(ABSOLUTE, ROOTLESS, EMPTY).remove();
+
+        assert(removal.ok());
+        expect(String(removal.value())).toBe('');
+        expect(
+          EMPTY.in(removal.value()).values().map(String).toArray()
+        ).toEqual(['']);
+      });
+
+      it('must switch to the kept part that reads an unpromoted list', () => {
+        const removal = steps('..//x')
+          .where(step => String(step) === '..')
+          .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+          .remove();
+
+        assert(removal.ok());
+        expect(String(removal.value())).toBe('/x');
+        expect(
+          ABSOLUTE.in(removal.value()).values().map(String).toArray()
+        ).toEqual(['/x']);
+      });
+
+      it('must refuse a switch to what no kept part reads', () => {
+        const removal = Rule.any(FIRST, STEP)
+          .in(parsed(HIER, '/.//x'))
+          .where(step => String(step) === '.')
+          .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+          .remove();
+
+        assert(!removal.ok());
+        expect(removal.error()).toBeInstanceOf(Displacement);
+      });
+
+      it('must refuse to switch a part it does not keep', () => {
+        expect(steps('a').remove().ok()).toBe(false);
+        expect(steps('a').keeping(ABSOLUTE).remove().ok()).toBe(false);
+      });
+    });
+
     it('must remove what it keeps the parts of', () => {
       expect(
         written(

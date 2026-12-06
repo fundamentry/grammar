@@ -7,9 +7,10 @@ import {
 } from '@fundamentry/coproduct';
 
 import {
-  Codec,
+  type Codec,
   type Defaults,
   Displaced,
+  Settlement,
   type Displacement,
   type Items,
   preset,
@@ -25,7 +26,7 @@ import {
   type Choice,
   Focus,
   type Node,
-  Nonterminal,
+  type Nonterminal,
   type Option,
   type Repetition,
   Omission,
@@ -212,13 +213,7 @@ export class Selection<
   remove(): Codec.Removed<T>;
 
   remove(): Codec.Removed<T, Displacement> {
-    const settled = (node: Node): Codec.Parsed<Node> => {
-      const rule = node instanceof Nonterminal ? node.rule() : undefined;
-
-      return rule instanceof Codec && !rule.print(node).ok()
-        ? rule.parse(String(node))
-        : new Success(node);
-    };
+    const settlement = new Settlement(this.#kept);
 
     const switched = (
       omission: Omission,
@@ -248,13 +243,15 @@ export class Selection<
         : new Success(written);
     };
 
-    return this.#focus.remove(settled).match<Codec.Removed<T, Displacement>>({
-      onSuccess: removed => new Success(removed),
-      onFailure: reason =>
-        reason instanceof Omission && this.#kept && this.#source
-          ? switched(reason, this.#kept, this.#source)
-          : new Failure(reason),
-    });
+    return this.#focus
+      .remove(node => settlement.settle(node))
+      .match<Codec.Removed<T, Displacement>>({
+        onSuccess: removed => new Success(removed),
+        onFailure: reason =>
+          reason instanceof Omission && this.#kept && this.#source
+            ? switched(reason, this.#kept, this.#source)
+            : new Failure(reason),
+      });
   }
 
   insert<E extends Node, S extends Node = never>(
