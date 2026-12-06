@@ -65,6 +65,27 @@ export class Focus<T extends Node, A> extends View<A> {
     );
   }
 
+  items(this: Focus<T, Node>): Focus<T, Node> {
+    return new Focus(
+      this.#tree,
+      () =>
+        this.values().flatMap(value =>
+          value instanceof Repetition ? value.elements() : []
+        ),
+      update =>
+        this.#modify(
+          Morphism.of(value =>
+            value instanceof Repetition
+              ? new Repetition(
+                  value.elements().map(element => update.apply(element)),
+                  value.separators()
+                )
+              : value
+          )
+        )
+    );
+  }
+
   set(value: A): T {
     return this.modify(() => value);
   }
@@ -73,9 +94,14 @@ export class Focus<T extends Node, A> extends View<A> {
     return this.#modify(Morphism.of(update));
   }
 
-  remove(): Result<T, Omission | Loss> {
+  remove<E = never>(
+    fit: (
+      list: Repetition<Node, Node>
+    ) => Result<Repetition<Node, Node>, E> = list => new Success(list)
+  ): Result<T, Omission | Loss | E> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
+    const misfits: Failure<E>[] = [];
 
     const unremovable = (node: Node): readonly Node[] => {
       if (node instanceof Option || node instanceof Repetition) return [];
@@ -118,11 +144,28 @@ export class Focus<T extends Node, A> extends View<A> {
       return false;
     };
 
+    const fitted = (list: Repetition<Node, Node>) =>
+      fit(list).match({
+        onSuccess: settled => settled,
+        onFailure: misfit => {
+          misfits.push(new Failure(misfit));
+
+          return list;
+        },
+      });
+
     const repetition = (
       node: Repetition<Node, Node>,
       rewrite: Node.Transform
-    ) =>
-      targets.has(node) ? new Repetition([]) : node.filter(kept).map(rewrite);
+    ) => {
+      if (targets.has(node)) return new Repetition([]);
+
+      const filtered = node.filter(kept).map(rewrite);
+
+      return filtered.elements().length < node.elements().length
+        ? fitted(filtered)
+        : filtered;
+    };
 
     const tree = Focus.#rewrite(this.#tree, (node, rewrite) => {
       if (node instanceof Option) return option(node, rewrite);
@@ -132,7 +175,11 @@ export class Focus<T extends Node, A> extends View<A> {
         : node.map(rewrite);
     });
 
-    return lost.length > 0 ? new Failure(new Loss(lost)) : new Success(tree);
+    const [misfit] = misfits;
+
+    if (lost.length > 0) return new Failure(new Loss(lost));
+
+    return misfit ?? new Success(tree);
   }
 
   static #root<T extends Node>(tree: T): Focus<T, Node> {

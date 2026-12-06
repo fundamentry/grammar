@@ -797,6 +797,16 @@ describe('Codec', () => {
     });
   });
 
+  describe('items', () => {
+    it('must accept the head and the elements of a list', () => {
+      const items = digit.many(build.literal('&'), letter).items();
+
+      expect(items.is(character('a'))).toBe(true);
+      expect(items.is(character('1'))).toBe(true);
+      expect(items.is(character('&'))).toBe(false);
+    });
+  });
+
   describe('default', () => {
     it('must parse the default text of the codec', () => {
       const defaulted = build

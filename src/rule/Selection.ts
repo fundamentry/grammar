@@ -11,6 +11,7 @@ import {
   type Defaults,
   Displaced,
   type Displacement,
+  type Items,
   preset,
   type Routing,
   Slot,
@@ -77,6 +78,8 @@ export namespace Selection {
       update: (text: string) => string,
       slots: Slots
     ): Codec.Parsed<T>;
+
+    fitted?(list: Repetition<Node, Node>): Codec.Parsed<Repetition<Node, Node>>;
   }
 
   export interface Target<A> extends Grammar<A> {
@@ -209,9 +212,11 @@ export class Selection<
     return this.#grammar[write](this.#place, update, Slots.edit);
   }
 
+  remove(this: Selection<T, A, Items<A>>): Items.Removed<T>;
+
   remove(): Result<T, Omission | Loss>;
 
-  remove(): Result<T, Omission | Displacement | Loss> {
+  remove(): Items.Removed<T> | Result<T, Omission | Displacement | Loss> {
     const switched = (
       omission: Omission,
       parts: readonly Rule.Any[],
@@ -241,8 +246,8 @@ export class Selection<
     };
 
     return this.#focus
-      .remove()
-      .match<Result<T, Omission | Displacement | Loss>>({
+      .remove(list => this.#grammar.fitted?.(list) ?? new Success(list))
+      .match<Items.Removed<T> | Result<T, Omission | Displacement | Loss>>({
         onSuccess: removed => new Success(removed),
         onFailure: reason =>
           reason instanceof Omission && this.#kept && this.#source
@@ -464,8 +469,18 @@ export class Selection<
   ): Selection<T, E> {
     return new Selection(
       slots => this.#path(slots).focus(Steps.element(index)),
-      this.#grammar.element(),
+      index === 0 ? this.#grammar.head() : this.#grammar.element(),
       [...this.#gaps, `/element[${String(index)}]`]
+    );
+  }
+
+  items<E extends Node, S extends Node = never>(
+    this: Selection<T, Repetition<E, S>>
+  ): Selection<T, E, Items<E>> {
+    return new Selection(
+      slots => this.#path(slots).items(),
+      this.#grammar.items(),
+      [...this.#gaps, '/items']
     );
   }
 

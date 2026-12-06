@@ -230,6 +230,10 @@ export class Junction<R extends Nonterminal.Rule<string>> {
     return [...new Set(this.#routes.map(route => route.target()))];
   }
 
+  or(other: Junction<R>): Junction<R> {
+    return new Junction([...this.#routes, ...other.#routes]);
+  }
+
   andThen<S extends Nonterminal.Rule<string>>(
     next: (target: R) => Junction<S>
   ): Junction<S> {

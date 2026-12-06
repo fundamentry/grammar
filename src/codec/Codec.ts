@@ -43,6 +43,7 @@ import {
 import { Caseless } from './Caseless.js';
 import { Defaults, preset } from './Defaults.js';
 import { Gaps } from './Gaps.js';
+import { Items } from './Items.js';
 import { Junction } from './Junction.js';
 import { Parts } from './Parts.js';
 import { type Route } from './Route.js';
@@ -368,6 +369,12 @@ export class Codec<in out Value extends Node> {
     const [, , head] = new Parts(this.#expression).from(0);
 
     return head ? new Codec(head) : this.element();
+  }
+
+  items<A extends Node, S extends Node = never>(
+    this: Codec<Repetition<A, S>>
+  ): Items<A> {
+    return new Items(this.head(), this.element());
   }
 
   or<Alternative extends Node>(

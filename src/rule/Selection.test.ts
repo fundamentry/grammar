@@ -2065,6 +2065,189 @@ describe('Selection', () => {
     });
   });
 
+  describe('items', () => {
+    const NAME = new Rule('name', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const SEGMENT = new Rule('segment', codec =>
+      codec.character(['a', 'z']).many()
+    );
+
+    const PATH = new Rule('path', codec =>
+      SEGMENT.many(codec.literal('/'), NAME)
+    );
+
+    const PAIR = new Rule('pair', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const FORM = new Rule('form', codec =>
+      PAIR.optional().oneOrMore(codec.literal('&'))
+    );
+
+    const items = (input: string) =>
+      PATH.in(parsed(PATH, input)).elements().items();
+
+    const pairs = (input: string) =>
+      FORM.in(parsed(FORM, input)).elements().items();
+
+    const written = (result: Result<Node, unknown>) => {
+      assert(result.ok());
+
+      return String(result.value());
+    };
+
+    it('must select every item, the head first', () => {
+      expect(items('a/b/c').values().map(String).toArray()).toEqual([
+        'a',
+        'b',
+        'c',
+      ]);
+    });
+
+    it('must find the head as the first element', () => {
+      expect(
+        PATH.in(parsed(PATH, 'a/b')).elements().first().find().map(String)
+      ).toEqual(new Present('a'));
+    });
+
+    it('must remove an item with the separator before it', () => {
+      expect(
+        written(
+          items('a/b/c')
+            .where(item => String(item) === 'b')
+            .remove()
+        )
+      ).toBe('a/c');
+    });
+
+    it('must promote the next item when it removes the head', () => {
+      const promoted = items('a/b')
+        .where(item => String(item) === 'a')
+        .remove();
+
+      assert(promoted.ok());
+      expect(String(promoted.value())).toBe('b');
+      expect(NAME.in(promoted.value()).values().map(String).toArray()).toEqual([
+        'b',
+      ]);
+    });
+
+    it('must refuse to promote an item the head does not accept', () => {
+      const promoted = items('a//c')
+        .where(item => String(item) === 'a')
+        .remove();
+
+      assert(!promoted.ok());
+      expect(String(promoted.error())).toBe('Expected name, got end of input');
+    });
+
+    it('must remove every match in one rewrite', () => {
+      expect(
+        written(
+          items('q/p/q')
+            .where(item => String(item) === 'q')
+            .remove()
+        )
+      ).toBe('p');
+    });
+
+    it('must set the head with the head and the others with the element', () => {
+      expect(
+        items('a/b')
+          .where(item => String(item) === 'a')
+          .set('')
+          .ok()
+      ).toBe(false);
+      expect(
+        written(
+          items('a/b')
+            .where(item => String(item) === 'b')
+            .set('')
+        )
+      ).toBe('a/');
+    });
+
+    it('must remove an optional item with its separator', () => {
+      expect(
+        written(
+          pairs('p&q')
+            .where(item => String(item) === 'q')
+            .remove()
+        )
+      ).toBe('p');
+      expect(
+        written(
+          pairs('p&q')
+            .where(item => String(item) === 'p')
+            .remove()
+        )
+      ).toBe('q');
+    });
+
+    it('must remove every optional item that matches', () => {
+      expect(
+        written(
+          pairs('q&p&q')
+            .where(item => String(item) === 'q')
+            .remove()
+        )
+      ).toBe('p');
+    });
+
+    it('must keep the separator when it empties an optional item', () => {
+      const tree = parsed(FORM, 'p&q');
+
+      expect(
+        written(
+          FORM.in(tree)
+            .within(PAIR)
+            .where(pair => String(pair) === 'p')
+            .remove()
+        )
+      ).toBe('&q');
+    });
+
+    it('must narrow the items to a rule', () => {
+      expect(items('a/b').to(NAME).values().map(String).toArray()).toEqual([
+        'a',
+      ]);
+      expect(items('a/b').to(SEGMENT).values().map(String).toArray()).toEqual([
+        'b',
+      ]);
+    });
+
+    it('must filter the lists rather than their items', () => {
+      const lists = PATH.in(parsed(PATH, 'a/b')).elements();
+
+      expect(
+        lists
+          .where(list => String(list) === 'b')
+          .values()
+          .toArray()
+      ).toEqual([]);
+      expect(
+        lists
+          .where(list => list.elements().length === 2)
+          .values()
+          .map(String)
+          .toArray()
+      ).toEqual(['a/b']);
+    });
+
+    it('must remove what it keeps the parts of', () => {
+      expect(
+        written(
+          items('a/b')
+            .where(item => String(item) === 'b')
+            .keeping(NAME)
+            .remove()
+        )
+      ).toBe('a');
+    });
+  });
+
   describe('alternative', () => {
     it('must narrow to the alternative taken', () => {
       expect(

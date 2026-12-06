@@ -1,6 +1,12 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { Absent, Present, type Result } from '@fundamentry/coproduct';
+import {
+  Absent,
+  Failure,
+  Present,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
@@ -183,7 +189,86 @@ describe('Focus', () => {
     });
   });
 
+  describe('items', () => {
+    it('must focus every element of the focused repetitions', () => {
+      const tree = new Sequence([new Repetition([digit(A), digit(B)], [A])]);
+
+      expect(
+        Focus.of(tree, (node): node is Node => node instanceof Repetition)
+          .items()
+          .values()
+          .toArray()
+      ).toEqual([digit(A), digit(B)]);
+    });
+
+    it('must focus nothing of a node that is no repetition', () => {
+      expect(
+        Focus.of(digit(A), (node): node is Node => isDigit(node))
+          .items()
+          .values()
+          .toArray()
+      ).toEqual([]);
+    });
+
+    it('must modify every element and keep the separators', () => {
+      const tree = new Repetition([digit(A), digit(B)], [A]);
+
+      expect(
+        Focus.of(tree, (node): node is Node => node instanceof Repetition)
+          .items()
+          .modify(() => digit(A))
+      ).toEqual(new Repetition([digit(A), digit(A)], [A]));
+    });
+
+    it('must leave a node that is no repetition as it is', () => {
+      const tree = digit(A);
+
+      expect(
+        Focus.of(tree, (node): node is Node => isDigit(node))
+          .items()
+          .modify(() => digit(B))
+      ).toBe(tree);
+    });
+  });
+
   describe('remove', () => {
+    const isFirst = (node: Node): node is Digit =>
+      isDigit(node) && node.equals(digit(A));
+
+    it('must fit a repetition that lost an element', () => {
+      const tree = new Repetition([digit(A), digit(B)], [A]);
+
+      expect(
+        removed(
+          Focus.of(tree, isFirst).remove(
+            list =>
+              new Success(
+                new Repetition(list.elements().map(element => pair(element)))
+              )
+          )
+        )
+      ).toEqual(new Repetition([pair(digit(B))]));
+    });
+
+    it('must refuse a removal that leaves a repetition unfit', () => {
+      const tree = new Repetition([digit(A), digit(B)], [A]);
+
+      expect(
+        Focus.of(tree, isFirst).remove(() => new Failure('unfit'))
+      ).toEqual(new Failure('unfit'));
+    });
+
+    it('must not fit a repetition that lost no element', () => {
+      const tree = new Sequence([
+        new Repetition([A], []),
+        new Option(digit(B)),
+      ]);
+
+      expect(
+        removed(Focus.of(tree, isDigit).remove(() => new Failure('unfit')))
+      ).toEqual(new Sequence([new Repetition([A], []), new Option()]));
+    });
+
     it('must make absent the option that holds a focused node', () => {
       expect(
         removed(

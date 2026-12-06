@@ -60,6 +60,10 @@ export class Union<A extends Node> {
     return this.#junction.optic(slots).andThen(this.#witness);
   }
 
+  or(other: Union<A>): Union<A> {
+    return new Union(this.#junction.or(other.#junction), this.#witness);
+  }
+
   required(targets: readonly Nonterminal.Rule<string>[]): Union<A> {
     return new Union(this.#junction.required(targets), this.#witness);
   }

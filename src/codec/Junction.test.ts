@@ -132,6 +132,24 @@ describe('Junction', () => {
     });
   });
 
+  describe('or', () => {
+    it('must take the routes of both junctions', () => {
+      const tree = new Choice(1, new Nonterminal(SECOND, character('b')));
+      const previewed = among([first])
+        .or(among([second]))
+        .optic(Slots.edit)
+        .preview(tree);
+
+      assert(previewed.ok());
+      expect(String(previewed.value())).toBe('b');
+      expect(
+        among([first])
+          .or(among([second]))
+          .targets()
+      ).toEqual([FIRST, SECOND]);
+    });
+  });
+
   describe('switching', () => {
     const THIRD = { name: () => 'third' };
 

@@ -113,6 +113,19 @@ describe('Union', () => {
     });
   });
 
+  describe('or', () => {
+    it('must take the members of both unions', () => {
+      const tree = new Choice(1, new Nonterminal(SECOND, character('b')));
+      const previewed = among([first])
+        .or(among([second]))
+        .optic(Slots.edit)
+        .preview(tree);
+
+      assert(previewed.ok());
+      expect(String(previewed.value())).toBe('b');
+    });
+  });
+
   describe('write', () => {
     it('must keep the member taken when it accepts the text', () => {
       const result = written(among([first, second]), taken('a'), () => 'c');
