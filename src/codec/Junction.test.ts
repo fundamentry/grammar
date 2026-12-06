@@ -14,6 +14,7 @@ import {
 } from '#project/tree';
 
 import { preset } from './Defaults.js';
+import { Displaced } from './Displaced.js';
 import { Displacement } from './Displacement.js';
 import { Junction } from './Junction.js';
 import { type Kept } from './Kept.js';
@@ -199,6 +200,18 @@ describe('Junction', () => {
       expect(() =>
         among([first, third]).switching(tree, Slots.fill.keeping([]), unbuilt)
       ).toThrow(new Unbuilt(new Named('default')));
+    });
+
+    it('must refuse to fill with a lost kept part over a route that cannot be built', () => {
+      const lost = new Choice(2, new Nonterminal(THIRD, character('c')));
+
+      expect(() =>
+        among([first, third]).switching(
+          tree,
+          Slots.fill.keeping([kept]),
+          route => (route === first ? unbuilt() : lost)
+        )
+      ).toThrow(new Displaced(new Displacement('second', 'b')));
     });
 
     it('must leave the tree as it is when editing and no route can be built', () => {

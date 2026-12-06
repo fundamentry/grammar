@@ -11,7 +11,7 @@ import {
 import { type Mismatch } from '#project/mismatch';
 import { type Node, type Nonterminal } from '#project/tree';
 
-import { type Displacement } from './Displacement.js';
+import { Displacement } from './Displacement.js';
 import { Kept } from './Kept.js';
 import { type Route } from './Route.js';
 import { type Slots } from './Slots.js';
@@ -141,7 +141,14 @@ export class Junction<R extends Nonterminal.Rule<string>> {
         others
           .reduce(
             (result, next) =>
-              result.orElse(reason => next().mapError(() => reason)),
+              result.orElse(reason =>
+                next().mapError(other =>
+                  other instanceof Displacement &&
+                  !(reason instanceof Displacement)
+                    ? other
+                    : reason
+                )
+              ),
             firstAttempt()
           )
           .match({
