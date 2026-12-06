@@ -47,6 +47,7 @@ export namespace Expression {
       element: Expression<Token>,
       separator: Expression<Token>,
       bounds: Range<Integer>,
+      head: Expression<Token>,
       expansion: Expression<Token>,
       input: Input
     ): Output;

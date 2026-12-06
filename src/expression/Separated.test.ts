@@ -53,7 +53,7 @@ describe('Separated', () => {
   });
 
   describe('accept', () => {
-    it('must visit as a list with its element, separator, bounds, expansion and the input', () => {
+    it('must visit as a list with its element, separator, bounds, head, expansion and the input', () => {
       const bounds = Range.atLeast(Integer.of(1));
       const [method, ...args] = new Separated(
         element,
@@ -65,8 +65,25 @@ describe('Separated', () => {
       expect(args[0]).toBe(element);
       expect(args[1]).toBe(separator);
       expect(args[2]).toBe(bounds);
-      expect(args[3]).toBeInstanceOf(Concatenation);
-      expect(args[4]).toBe('input');
+      expect(args[3]).toBe(element);
+      expect(args[4]).toBeInstanceOf(Concatenation);
+      expect(args[5]).toBe('input');
+    });
+
+    it('must visit with the head it is given', () => {
+      const head = new Terminal(
+        PartialIso.id<Character>(),
+        new Named('a head')
+      );
+
+      expect(
+        new Separated(
+          element,
+          separator,
+          Range.atLeast(Integer.of(1)),
+          head
+        ).accept(visitor, '')[4]
+      ).toBe(head);
     });
 
     it('must hand every visit the same expansion', () => {
@@ -76,7 +93,7 @@ describe('Separated', () => {
         Range.atLeast(Integer.of(0))
       );
 
-      expect(list.accept(visitor, '')[4]).toBe(list.accept(visitor, '')[4]);
+      expect(list.accept(visitor, '')[5]).toBe(list.accept(visitor, '')[5]);
     });
   });
 
@@ -117,6 +134,36 @@ describe('Separated', () => {
             new Repeated(
               new Concatenation([separator, element]),
               Range.closedOpen(Integer.of(1), Integer.of(3))
+            ),
+          ])
+        )
+      );
+    });
+  });
+
+  describe('expand with a head', () => {
+    it('must expand a list to its head and separated rest', () => {
+      const head = new Terminal(
+        PartialIso.id<Character>(),
+        new Named('a head')
+      );
+
+      expect(
+        shape(
+          Separated.expand(
+            element,
+            separator,
+            Range.atLeast(Integer.of(1)),
+            head
+          )
+        )
+      ).toEqual(
+        shape(
+          new Concatenation([
+            head,
+            new Repeated(
+              new Concatenation([separator, element]),
+              Range.atLeast(Integer.of(0))
             ),
           ])
         )

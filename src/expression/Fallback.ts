@@ -90,13 +90,28 @@ export class Fallback<
     element: Expression<Token>,
     separator: Expression<Token>,
     bounds: Range<Integer>,
+    head: Expression<Token>,
     expansion: Expression<Token>,
     input: Input
   ): Output {
     return this.#prefer(
-      this.#preferred.separated(element, separator, bounds, expansion, input),
+      this.#preferred.separated(
+        element,
+        separator,
+        bounds,
+        head,
+        expansion,
+        input
+      ),
       () =>
-        this.#otherwise.separated(element, separator, bounds, expansion, input)
+        this.#otherwise.separated(
+          element,
+          separator,
+          bounds,
+          head,
+          expansion,
+          input
+        )
     );
   }
 

@@ -15,26 +15,31 @@ export class Separated<Token> implements Expression<Token> {
 
   readonly #bounds: Range<Integer>;
 
+  readonly #head: Expression<Token>;
+
   readonly #expansion: Expression<Token>;
 
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<Integer>,
+    head: Expression<Token> = element
   ) {
     this.#element = element;
     this.#separator = separator;
     this.#bounds = bounds;
-    this.#expansion = Separated.expand(element, separator, bounds);
+    this.#head = head;
+    this.#expansion = Separated.expand(element, separator, bounds, head);
   }
 
   static expand<Token>(
     element: Expression<Token>,
     separator: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<Integer>,
+    head: Expression<Token> = element
   ): Expression<Token> {
     const list = new Concatenation([
-      element,
+      head,
       new Repeated(
         new Concatenation([separator, element]),
         Separated.rest(bounds)
@@ -94,6 +99,7 @@ export class Separated<Token> implements Expression<Token> {
       this.#element,
       this.#separator,
       this.#bounds,
+      this.#head,
       this.#expansion,
       input
     );

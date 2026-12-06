@@ -79,6 +79,7 @@ export class Definitions
     _: unknown,
     __: unknown,
     ___: unknown,
+    ____: unknown,
     expansion: Expression<CodePoint>
   ): Term {
     return this.#term(expansion);

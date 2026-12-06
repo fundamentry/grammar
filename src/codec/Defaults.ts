@@ -165,6 +165,7 @@ export class Defaults implements Expression.Visitor<
     _: unknown,
     __: unknown,
     ___: unknown,
+    ____: unknown,
     expansion: Expression<CodePoint>,
     rules: Defaults.Rules
   ): Defaults.Drafted {

@@ -369,13 +369,19 @@ export class Codec<in out Value extends Node> {
     return new Codec(new Optional(this.#expression));
   }
 
-  repeat<S extends Node = never>(
+  repeat<S extends Node = never, H extends Node = never>(
     bounds: Range<Integer>,
-    separator?: Codec<S>
-  ): Codec<Repetition<Value, S>> {
+    separator?: Codec<S>,
+    head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>> {
     return new Codec(
       separator
-        ? new Separated(this.#expression, separator.#expression, bounds)
+        ? new Separated(
+            this.#expression,
+            separator.#expression,
+            bounds,
+            (head ?? this).#expression
+          )
         : new Repeated(this.#expression, bounds)
     );
   }
@@ -384,16 +390,18 @@ export class Codec<in out Value extends Node> {
     return this.repeat(Range.singleton(Integer.of(count)));
   }
 
-  many<S extends Node = never>(
-    separator?: Codec<S>
-  ): Codec<Repetition<Value, S>> {
-    return this.repeat(Range.atLeast(Integer.of(0)), separator);
+  many<S extends Node = never, H extends Node = never>(
+    separator?: Codec<S>,
+    head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>> {
+    return this.repeat(Range.atLeast(Integer.of(0)), separator, head);
   }
 
-  oneOrMore<S extends Node = never>(
-    separator?: Codec<S>
-  ): Codec<Repetition<Value, S>> {
-    return this.repeat(Range.atLeast(Integer.of(1)), separator);
+  oneOrMore<S extends Node = never, H extends Node = never>(
+    separator?: Codec<S>,
+    head?: Codec<H>
+  ): Codec<Repetition<Value | H, S>> {
+    return this.repeat(Range.atLeast(Integer.of(1)), separator, head);
   }
 
   caseless(): Codec<Value> {

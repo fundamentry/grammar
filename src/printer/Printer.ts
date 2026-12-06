@@ -155,6 +155,7 @@ export class Printer<Token> implements Expression.Visitor<
     _: unknown,
     __: unknown,
     bounds: Range<Integer>,
+    ___: unknown,
     expansion: Expression<Token>
   ): Printer.Print<Token> {
     const print = this.#compile(expansion);

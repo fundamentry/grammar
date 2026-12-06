@@ -183,6 +183,7 @@ export class Parser<in out Token> implements Expression.Composites<
     _: unknown,
     __: unknown,
     ___: unknown,
+    ____: unknown,
     expansion: Expression<Token>
   ): Parser.Draft<Token> {
     const { parse, starts, expected } = this.#compile(expansion);

@@ -69,12 +69,14 @@ export class Caseless implements Expression.Visitor<
   separated(
     element: Expression<CodePoint>,
     separator: Expression<CodePoint>,
-    bounds: Range<Integer>
+    bounds: Range<Integer>,
+    head: Expression<CodePoint>
   ): Expression<CodePoint> {
     return new Separated(
       this.rewrite(element),
       this.rewrite(separator),
-      bounds
+      bounds,
+      this.rewrite(head)
     );
   }
 

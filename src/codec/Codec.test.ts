@@ -1296,6 +1296,52 @@ describe('Codec', () => {
     });
   });
 
+  describe('many with a separator and a head', () => {
+    const list = () => digit.many(build.literal('&'), letter);
+
+    it('must collect the head with the elements after it', () => {
+      expect(parse(list(), 'a&1&2')).toEqual(
+        new Success(
+          new Repetition(characters('a12'), [
+            new Sequence(characters('&')),
+            new Sequence(characters('&')),
+          ])
+        )
+      );
+    });
+
+    it('must refuse an element in place of the head', () => {
+      expect(parse(list(), '1&2').ok()).toBe(false);
+    });
+
+    it('must refuse the head in place of an element', () => {
+      expect(parse(list(), 'a&b').ok()).toBe(false);
+    });
+
+    it('must print the head and the elements after it', () => {
+      const printed = print(
+        list(),
+        new Repetition(characters('a1'), [new Sequence(characters('&'))])
+      );
+
+      assert(printed.ok());
+      expect(printed.value()).toBe('a&1');
+    });
+
+    it('must define the list as its head and separated rest', () => {
+      expect(String(list().definition())).toBe('[<a letter> *("&" <a digit>)]');
+    });
+
+    it('must widen its head to both cases', () => {
+      expect(
+        parse(
+          digit.many(build.literal('&'), build.literal('a')).caseless(),
+          'A&1'
+        ).ok()
+      ).toBe(true);
+    });
+  });
+
   describe('oneOrMore', () => {
     it('must fail when there are no matches', () => {
       expect(parse(digit.oneOrMore(), '').ok()).toBe(false);
@@ -1304,6 +1350,13 @@ describe('Codec', () => {
     it('must refuse an empty list with a separator', () => {
       expect(parse(digit.oneOrMore(build.literal('&')), '').ok()).toBe(false);
       expect(parse(digit.oneOrMore(build.literal('&')), '1').ok()).toBe(true);
+    });
+
+    it('must start a list with its head', () => {
+      const list = digit.oneOrMore(build.literal('&'), letter);
+
+      expect(parse(list, 'a').ok()).toBe(true);
+      expect(parse(list, '').ok()).toBe(false);
     });
 
     it('must collect one or more matches', () => {
