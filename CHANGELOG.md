@@ -1,3 +1,27 @@
+# 10.0.0
+
+### 🚀 Features
+
+- let a separated list start with a head of its own ([5d38777](https://github.com/fundamentry/grammar/commit/5d38777))
+- insert a head at the start of a list and demote the former one ([e9407c1](https://github.com/fundamentry/grammar/commit/e9407c1))
+- select the items of a list and promote the next item to head ([24f81bf](https://github.com/fundamentry/grammar/commit/24f81bf))
+- let a list lead each element with its separator ([5543182](https://github.com/fundamentry/grammar/commit/5543182))
+- switch a removal to the kept part that reads what it leaves ([d92cb73](https://github.com/fundamentry/grammar/commit/d92cb73))
+- write a list in the order of its text ([b43755d](https://github.com/fundamentry/grammar/commit/b43755d))
+- ⚠️  write every separated list with codec.list ([180dd1d](https://github.com/fundamentry/grammar/commit/180dd1d))
+- select an optional list as a list that may be empty ([d0406f2](https://github.com/fundamentry/grammar/commit/d0406f2))
+
+### 🩹 Fixes
+
+- refuse to insert into a missing place that cannot be built ([949ddfa](https://github.com/fundamentry/grammar/commit/949ddfa))
+- ⚠️  refuse to choose between the shortest defaults of an alternation ([6d1c4c0](https://github.com/fundamentry/grammar/commit/6d1c4c0))
+- settle every rule a removal changes, or refuse it ([f2dee6f](https://github.com/fundamentry/grammar/commit/f2dee6f))
+
+### ⚠️  Breaking Changes
+
+- write every separated list with codec.list  ([180dd1d](https://github.com/fundamentry/grammar/commit/180dd1d))
+- refuse to choose between the shortest defaults of an alternation  ([6d1c4c0](https://github.com/fundamentry/grammar/commit/6d1c4c0))
+
 ## 9.0.1
 
 ### 🩹 Fixes
