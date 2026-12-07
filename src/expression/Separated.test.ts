@@ -124,6 +124,23 @@ describe('Separated', () => {
     });
   });
 
+  describe('bounded', () => {
+    it('must keep its element, separator and head within other bounds', () => {
+      const head = new Terminal(
+        PartialIso.id<Character>(),
+        new Named('a head')
+      );
+      const bounded = new Separated(element, separator, some, head).bounded(
+        many
+      );
+
+      expect(bounded.element()).toBe(element);
+      expect(bounded.separator()).toBe(separator);
+      expect(bounded.head()).toBe(head);
+      expect(bounded.bounds()).toBe(many);
+    });
+  });
+
   describe('rewrite', () => {
     it('must rewrite its element, separator and head', () => {
       const head = new Terminal(

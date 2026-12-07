@@ -6,7 +6,7 @@ import {
 } from '@fundamentry/category';
 import {
   Failure,
-  Option,
+  Option as Maybe,
   Present,
   type Result,
   Success,
@@ -18,6 +18,7 @@ import {
   Choice,
   type Node,
   Nonterminal,
+  Option,
   Repetition,
   Sequence,
 } from '#project/tree';
@@ -55,7 +56,7 @@ export class Steps {
       new Present(node).filter(candidate => candidate instanceof Sequence);
 
     const element = (target: Sequence<readonly Node[]>) =>
-      Option.from(target.elements().at(index));
+      Maybe.from(target.elements().at(index));
 
     return Optional.of(
       FallibleMorphism.of(node =>
@@ -87,6 +88,27 @@ export class Steps {
         )
       )
       .andThen(Repetition.at(index));
+  }
+
+  static listed(): Steps.Step {
+    const list = (option: Option<Node>) =>
+      option.value().getOr(new Repetition([]));
+
+    const optioned = (updated: Node) =>
+      updated.children().length > 0 ? new Option(updated) : new Option();
+
+    return Optional.of(
+      FallibleMorphism.of(node =>
+        node instanceof Option
+          ? new Success(list(node))
+          : new Failure(undefined)
+      ),
+      Morphism.of(update =>
+        Morphism.of(node =>
+          node instanceof Option ? optioned(update.apply(list(node))) : node
+        )
+      )
+    );
   }
 
   static choose(index: number): Steps.Step {

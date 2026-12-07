@@ -45,6 +45,7 @@ import {
 
 import { Caseless } from './Caseless.js';
 import { Defaults, preset } from './Defaults.js';
+import { Emptiable } from './Emptiable.js';
 import { Gaps } from './Gaps.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
@@ -394,6 +395,14 @@ export class Codec<in out Value extends Node> {
     index: I
   ): Codec<T[I]> {
     return this.#part(index);
+  }
+
+  list<E extends Node, S extends Node = never>(
+    this: Codec<Option<Repetition<E, S>>>
+  ): Codec<Repetition<E, S>> {
+    return new Codec(
+      new Parts(this.#expression).at(0).accept(new Emptiable(), undefined)
+    );
   }
 
   value<T extends Node>(this: Codec<Option<T>>): Codec<T> {

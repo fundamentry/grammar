@@ -53,6 +53,10 @@ export class Leading<Token> extends List<Token> {
     );
   }
 
+  override bounded(bounds: Range<Integer>): Leading<Token> {
+    return new Leading(this.element(), this.separator(), bounds);
+  }
+
   override rewrite(
     rewrite: (expression: Expression<Token>) => Expression<Token>
   ): Leading<Token> {

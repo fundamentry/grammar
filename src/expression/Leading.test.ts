@@ -103,6 +103,17 @@ describe('Leading', () => {
     });
   });
 
+  describe('bounded', () => {
+    it('must keep its element and separator within other bounds', () => {
+      const some = Range.atLeast(Integer.of(1));
+      const bounded = new Leading(element, separator, many).bounded(some);
+
+      expect(bounded.element()).toBe(element);
+      expect(bounded.separator()).toBe(separator);
+      expect(bounded.bounds()).toBe(some);
+    });
+  });
+
   describe('rewrite', () => {
     it('must rewrite its element and separator', () => {
       const other = new Terminal(

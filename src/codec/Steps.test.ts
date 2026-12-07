@@ -88,6 +88,37 @@ describe('Steps', () => {
     });
   });
 
+  describe('listed', () => {
+    it('must preview a present list and an empty one for a missing list', () => {
+      const list = new Repetition([A]);
+
+      expect(previewed(Steps.listed(), new Option(list))).toBe(list);
+      expect(previewed(Steps.listed(), new Option())).toEqual(
+        new Repetition([])
+      );
+    });
+
+    it('must keep a list with elements and leave an empty list missing', () => {
+      const list = new Repetition([A]);
+
+      expect(
+        Steps.listed()
+          .modify(Morphism.of((): Node => list))
+          .apply(new Option())
+      ).toEqual(new Option(list));
+      expect(
+        Steps.listed()
+          .modify(Morphism.of((): Node => new Repetition([])))
+          .apply(new Option(list))
+      ).toEqual(new Option());
+    });
+
+    it('must pass over anything but an option', () => {
+      expect(Steps.listed().preview(A).ok()).toBe(false);
+      expect(Steps.listed().modify(toB).apply(A)).toBe(A);
+    });
+  });
+
   describe('choose', () => {
     it('must preview whichever alternative was taken', () => {
       expect(previewed(Steps.choose(1), new Choice(0, A))).toBe(A);

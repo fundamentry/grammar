@@ -489,6 +489,16 @@ export class Selection<
     return this.element(-1);
   }
 
+  list<E extends Node, S extends Node = never>(
+    this: Selection<T, Option<Repetition<E, S>>>
+  ): Selection<T, Repetition<E, S>> {
+    return new Selection(
+      slots => this.#path(slots).focus(Steps.listed()),
+      this.#grammar.list(),
+      [...this.#gaps, '/option']
+    );
+  }
+
   value<U extends Node>(this: Selection<T, Option<U>>): Selection<T, U> {
     const codec = this.#grammar.value();
 

@@ -107,6 +107,10 @@ export class Separated<Token> extends List<Token> {
       : (spread ?? new Sequence([]));
   }
 
+  override bounded(bounds: Range<Integer>): Separated<Token> {
+    return new Separated(this.element(), this.separator(), bounds, this.#head);
+  }
+
   override rewrite(
     rewrite: (expression: Expression<Token>) => Expression<Token>
   ): Separated<Token> {

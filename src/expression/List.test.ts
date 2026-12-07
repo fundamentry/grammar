@@ -31,6 +31,10 @@ class Plain extends List<Character> {
     return list;
   }
 
+  override bounded(): List<Character> {
+    return this;
+  }
+
   override rewrite(): List<Character> {
     return this;
   }

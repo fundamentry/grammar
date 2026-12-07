@@ -1552,6 +1552,23 @@ describe('Codec', () => {
     });
   });
 
+  describe('list of an optional list', () => {
+    it('must hold the list or no elements at all', () => {
+      const list = build
+        .list(digit, build.literal('&'), digit)
+        .many()
+        .optional()
+        .list();
+
+      expect(parse(list, '')).toEqual(new Success(new Repetition([], [])));
+      expect(parse(list, '1&2')).toEqual(
+        new Success(
+          new Repetition(characters('12'), [new Sequence(characters('&'))])
+        )
+      );
+    });
+  });
+
   describe('oneOrMore', () => {
     it('must fail when there are no matches', () => {
       expect(parse(digit.oneOrMore(), '').ok()).toBe(false);

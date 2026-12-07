@@ -57,6 +57,8 @@ export abstract class List<Token> implements Expression<Token> {
 
   abstract spread(list: Repetition<Node, Node>): Node;
 
+  abstract bounded(bounds: Range<Integer>): List<Token>;
+
   abstract rewrite(
     rewrite: (expression: Expression<Token>) => Expression<Token>
   ): List<Token>;

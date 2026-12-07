@@ -2,7 +2,7 @@ import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
   Absent,
-  type Option,
+  type Option as Maybe,
   Present,
   type Result,
 } from '@fundamentry/coproduct';
@@ -13,6 +13,7 @@ import {
   Loss,
   type Node,
   Omission,
+  Option,
   Repetition,
   Sequence,
 } from '#project/tree';
@@ -730,7 +731,7 @@ describe('Selection', () => {
 
     it('must type the selection as the nodes of any of the rules', () => {
       expectTypeOf(path('s:').find()).toEqualTypeOf<
-        Option<
+        Maybe<
           | Rule.Value<typeof ABEMPTY>
           | Rule.Value<typeof ABSOLUTE>
           | Rule.Value<typeof ROOTLESS>
@@ -907,7 +908,7 @@ describe('Selection', () => {
 
     it('must type the selection as the nodes of the rule', () => {
       expectTypeOf(number('#12').find()).toEqualTypeOf<
-        Option<Rule.Value<typeof NUMBER>>
+        Maybe<Rule.Value<typeof NUMBER>>
       >();
     });
   });
@@ -1380,7 +1381,7 @@ describe('Selection', () => {
 
     it('must type the selection as the nodes of the rule', () => {
       expectTypeOf(second('h,h').within(DIGIT).find()).toEqualTypeOf<
-        Option<Rule.Value<typeof DIGIT>>
+        Maybe<Rule.Value<typeof DIGIT>>
       >();
     });
 
@@ -1428,7 +1429,7 @@ describe('Selection', () => {
 
       it('must type the selection as the nodes of any of the rules', () => {
         expectTypeOf(right('a:b').within(CHARACTERS).find()).toEqualTypeOf<
-          Option<Rule.Value<typeof DIGIT> | Rule.Value<typeof ALPHA>>
+          Maybe<Rule.Value<typeof DIGIT> | Rule.Value<typeof ALPHA>>
         >();
       });
 
@@ -1730,6 +1731,80 @@ describe('Selection', () => {
       expect(
         PORT.in(parsed(PORT, 'h:1')).elements().at(1).find().map(String)
       ).toEqual(new Present(':1'));
+    });
+  });
+
+  describe('list', () => {
+    const NAME = new Rule('name', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const SEGMENT = new Rule('segment', codec =>
+      codec.character(['a', 'z']).many()
+    );
+
+    const ROOTED = new Rule('rooted', codec =>
+      codec.sequence(
+        codec.literal('/'),
+        codec.list(NAME, codec.literal('/'), SEGMENT).many().optional()
+      )
+    );
+
+    const QUERY = new Rule('query', codec =>
+      codec.list(NAME, codec.literal('&'), NAME).many().optional()
+    );
+
+    const segments = (input: string) =>
+      ROOTED.in(parsed(ROOTED, input)).elements().at(1).list();
+
+    const written = (result: Result<Node, unknown>) => {
+      assert(result.ok());
+
+      return String(result.value());
+    };
+
+    it('must select a present list', () => {
+      expect(segments('/a/b').items().values().map(String).toArray()).toEqual([
+        'a',
+        'b',
+      ]);
+    });
+
+    it('must select a missing list as an empty one', () => {
+      expect(segments('/').values().toArray()).toEqual([new Repetition([])]);
+    });
+
+    it('must take the text of an empty list as its head', () => {
+      expect(written(segments('/').append('x'))).toBe('/x');
+      expect(segments('/').append('').ok()).toBe(false);
+    });
+
+    it('must append to an empty list without a separator', () => {
+      expect(
+        written(QUERY.in(parsed(QUERY, '')).elements().list().append('a'))
+      ).toBe('a');
+    });
+
+    it('must append to a present list with a separator', () => {
+      expect(written(segments('/a').append('b'))).toBe('/a/b');
+    });
+
+    it('must leave the list missing when it empties it', () => {
+      const emptied = segments('/a').modify(() => new Repetition([]));
+
+      expect(String(emptied)).toBe('/');
+      expect(ROOTED.in(emptied).elements().at(1).values().toArray()).toEqual([
+        new Option(),
+      ]);
+    });
+
+    it('must leave the list missing when it removes its last item', () => {
+      const removal = segments('/a').items().remove();
+
+      assert(removal.ok());
+      expect(
+        ROOTED.in(removal.value()).elements().at(1).values().toArray()
+      ).toEqual([new Option()]);
     });
   });
 
