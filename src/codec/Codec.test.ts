@@ -759,7 +759,10 @@ describe('Codec', () => {
 
   describe('separator', () => {
     it('must parse with what separates the elements of a list', () => {
-      const separator = digit.many(build.literal('&')).separator();
+      const separator = build
+        .list(digit, build.literal('&'), digit)
+        .many()
+        .separator();
 
       expect(parse(separator, '&').ok()).toBe(true);
       expect(parse(separator, '1').ok()).toBe(false);
@@ -772,7 +775,10 @@ describe('Codec', () => {
     });
 
     it('must have the separator of a list', () => {
-      const [separator] = digit.many(build.literal('&')).separators();
+      const [separator] = build
+        .list(digit, build.literal('&'), digit)
+        .many()
+        .separators();
 
       expect(separator && String(separator.definition())).toBe('"&"');
     });
@@ -783,14 +789,14 @@ describe('Codec', () => {
       expect(String(digit.many().head().definition())).toBe('<a digit>');
     });
 
-    it('must be the element of a list without a head', () => {
-      expect(String(digit.many(build.literal('&')).head().definition())).toBe(
-        '<a digit>'
-      );
+    it('must be the element of a list led by its separator', () => {
+      expect(
+        String(build.list(build.literal('&'), digit).many().head().definition())
+      ).toBe('<a digit>');
     });
 
     it('must be the head of a list', () => {
-      const list = digit.many(build.literal('&'), letter);
+      const list = build.list(letter, build.literal('&'), digit).many();
 
       expect(String(list.head().definition())).toBe('<a letter>');
       expect(list.separators()).toHaveLength(1);
@@ -799,15 +805,22 @@ describe('Codec', () => {
 
   describe('separating', () => {
     it('must count the separators a list of so many elements holds', () => {
-      expect(digit.many(build.literal('&')).separating(2)).toBe(1);
-      expect(digit.many(build.literal('/').leading()).separating(2)).toBe(2);
+      expect(
+        build.list(digit, build.literal('&'), digit).many().separating(2)
+      ).toBe(1);
+      expect(build.list(build.literal('/'), digit).many().separating(2)).toBe(
+        2
+      );
       expect(digit.many().separating(2)).toBe(0);
     });
   });
 
   describe('items', () => {
     it('must accept the head and the elements of a list', () => {
-      const items = digit.many(build.literal('&'), letter).items();
+      const items = build
+        .list(letter, build.literal('&'), digit)
+        .many()
+        .items();
 
       expect(items.is(character('a'))).toBe(true);
       expect(items.is(character('1'))).toBe(true);
@@ -950,10 +963,16 @@ describe('Codec', () => {
       );
     });
 
-    it('must define a list as its first element and the separated rest', () => {
+    it('must define an optional list as its first element and the separated rest', () => {
+      const digits = build.character(['0', '9']);
+
       expect(
         String(
-          build.character(['0', '9']).many(build.literal('&')).definition()
+          build
+            .list(digits, build.literal('&'), digits)
+            .many()
+            .optional()
+            .definition()
         )
       ).toBe('[%x30-39 *("&" %x30-39)]');
     });
@@ -1247,8 +1266,8 @@ describe('Codec', () => {
     });
   });
 
-  describe('many with a separator', () => {
-    const list = () => digit.many(build.literal('&'));
+  describe('list of like elements', () => {
+    const list = () => build.list(digit, build.literal('&'), digit).many();
 
     it('must collect the elements and the separators between them', () => {
       expect(parse(list(), '1&2&3')).toEqual(
@@ -1261,8 +1280,9 @@ describe('Codec', () => {
       );
     });
 
-    it('must succeed with an empty list when there are no matches', () => {
-      expect(parse(list(), '')).toEqual(new Success(new Repetition([], [])));
+    it('must refuse an empty list unless it is optional', () => {
+      expect(parse(list(), '').ok()).toBe(false);
+      expect(parse(list().optional(), '')).toEqual(new Success(new Option()));
     });
 
     it('must refuse a separator without an element after it', () => {
@@ -1289,20 +1309,20 @@ describe('Codec', () => {
 
     it('must refuse to print a list with a count out of its bounds', () => {
       const printed = print(
-        digit.oneOrMore(build.literal('&')),
-        new Repetition([], [])
+        build.list(digit, build.literal('&'), digit).oneOrMore(),
+        new Repetition(characters('1'), [])
       );
 
       assert(!printed.ok());
       expect(printed.error().message()).toBe(
-        'Expected a count in [1..+∞), got 0'
+        'Expected a count in [2..+∞), got 1'
       );
     });
 
     it('must default to as few elements as its bounds allow', () => {
       const defaulted = build
-        .literal('a')
-        .repeat(Range.closed(Integer.of(2), Integer.of(3)), build.literal('&'))
+        .list(build.literal('a'), build.literal('&'), build.literal('a'))
+        .repeat(Range.closed(Integer.of(1), Integer.of(2)))
         .default();
 
       assert(defaulted.ok());
@@ -1310,31 +1330,35 @@ describe('Codec', () => {
     });
 
     it('must hold exactly the number of elements its bounds allow', () => {
-      const pairs = digit.repeat(
-        Range.closed(Integer.of(2), Integer.of(2)),
-        build.literal('&')
-      );
+      const pairs = build
+        .list(digit, build.literal('&'), digit)
+        .repeat(Range.singleton(Integer.of(1)));
 
       expect(parse(pairs, '1&2').ok()).toBe(true);
       expect(parse(pairs, '1').ok()).toBe(false);
       expect(parse(pairs, '1&2&3').ok()).toBe(false);
     });
 
-    it('must refuse bounds that allow no element', () => {
+    it('must refuse bounds that allow no group', () => {
+      const none = Range.atMost(Integer.of(-1));
+
       expect(() =>
-        digit.repeat(Range.singleton(Integer.of(0)), build.literal('&'))
-      ).toThrow(new RangeError('Invalid list bounds: [0..0]'));
+        build.list(digit, build.literal('&'), digit).repeat(none)
+      ).toThrow(new RangeError(`Invalid list bounds: ${String(none)}`));
     });
 
     it('must widen its elements and separators to both cases', () => {
-      const caseless = build.literal('a').many(build.literal('x')).caseless();
+      const caseless = build
+        .list(build.literal('a'), build.literal('x'), build.literal('a'))
+        .many()
+        .caseless();
 
       expect(parse(caseless, 'aXA').ok()).toBe(true);
     });
   });
 
-  describe('many with a separator and a head', () => {
-    const list = () => digit.many(build.literal('&'), letter);
+  describe('list with a head', () => {
+    const list = () => build.list(letter, build.literal('&'), digit).many();
 
     it('must collect the head with the elements after it', () => {
       expect(parse(list(), 'a&1&2')).toEqual(
@@ -1366,21 +1390,24 @@ describe('Codec', () => {
     });
 
     it('must define the list as its head and separated rest', () => {
-      expect(String(list().definition())).toBe('[<a letter> *("&" <a digit>)]');
+      expect(String(list().definition())).toBe('<a letter> *("&" <a digit>)');
     });
 
     it('must widen its head to both cases', () => {
       expect(
         parse(
-          digit.many(build.literal('&'), build.literal('a')).caseless(),
+          build
+            .list(build.literal('a'), build.literal('&'), digit)
+            .many()
+            .caseless(),
           'A&1'
         ).ok()
       ).toBe(true);
     });
   });
 
-  describe('many with a leading separator', () => {
-    const list = () => digit.many(build.literal('/').leading());
+  describe('list led by its separator', () => {
+    const list = () => build.list(build.literal('/'), digit).many();
 
     it('must collect the elements and the separators before them', () => {
       expect(parse(list(), '/1/2')).toEqual(
@@ -1432,14 +1459,14 @@ describe('Codec', () => {
     it('must widen its elements and separators to both cases', () => {
       expect(
         parse(
-          build.literal('a').many(build.literal('x').leading()).caseless(),
+          build.list(build.literal('x'), build.literal('a')).many().caseless(),
           'XaxA'
         ).ok()
       ).toBe(true);
     });
 
     it('must hold at least the elements its bounds require', () => {
-      const some = digit.oneOrMore(build.literal('/').leading());
+      const some = build.list(build.literal('/'), digit).oneOrMore();
 
       expect(parse(some, '').ok()).toBe(false);
       expect(parse(some, '/1').ok()).toBe(true);
@@ -1528,18 +1555,6 @@ describe('Codec', () => {
   describe('oneOrMore', () => {
     it('must fail when there are no matches', () => {
       expect(parse(digit.oneOrMore(), '').ok()).toBe(false);
-    });
-
-    it('must refuse an empty list with a separator', () => {
-      expect(parse(digit.oneOrMore(build.literal('&')), '').ok()).toBe(false);
-      expect(parse(digit.oneOrMore(build.literal('&')), '1').ok()).toBe(true);
-    });
-
-    it('must start a list with its head', () => {
-      const list = digit.oneOrMore(build.literal('&'), letter);
-
-      expect(parse(list, 'a').ok()).toBe(true);
-      expect(parse(list, '').ok()).toBe(false);
     });
 
     it('must collect one or more matches', () => {

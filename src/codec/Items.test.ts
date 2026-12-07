@@ -57,7 +57,8 @@ const element = Exposed.rule(ELEMENT, build.character(['a', 'z']));
 
 const SLASH = new Character(CodePoint.of('/'));
 
-const items = () => element.many(build.literal('/'), head).items();
+const items = () =>
+  build.list(head, build.literal('/'), element).many().items();
 
 const node = (rule: Union.Member, text: string) =>
   new Nonterminal(rule, new Character(CodePoint.of(text)));
@@ -95,10 +96,13 @@ describe('Items', () => {
   describe('route', () => {
     it('must route to a target within the head or the element', () => {
       const inner = member('inner');
-      const within = element.many(
-        build.literal('/'),
-        Exposed.rule(HEAD, Exposed.rule(inner, build.character(['a', 'z'])))
-      );
+      const within = build
+        .list(
+          Exposed.rule(HEAD, Exposed.rule(inner, build.character(['a', 'z']))),
+          build.literal('/'),
+          element
+        )
+        .many();
 
       expect(within.items()[route](inner).targets()).toEqual([inner]);
       expect(items()[route](inner).targets()).toEqual([]);
@@ -108,13 +112,19 @@ describe('Items', () => {
   describe('gaps', () => {
     it('must find the gaps of the head and the element', () => {
       const inner = member('inner');
-      const within = Exposed.rule(
-        ELEMENT,
-        build.choice(
-          build.character(['0', '9']),
-          Exposed.rule(inner, build.character(['a', 'z']))
+      const within = build
+        .list(
+          head,
+          build.literal('/'),
+          Exposed.rule(
+            ELEMENT,
+            build.choice(
+              build.character(['0', '9']),
+              Exposed.rule(inner, build.character(['a', 'z']))
+            )
+          )
         )
-      ).many(build.literal('/'), head);
+        .many();
 
       expect(within.items()[gaps]({ [members]: () => [inner] })).toEqual([
         '/head',

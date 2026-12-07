@@ -1635,7 +1635,9 @@ describe('Selection', () => {
         codec.character(['a', 'z']).oneOrMore()
       );
 
-      const QUERY = new Rule('query', codec => PARAM.many(codec.literal('&')));
+      const QUERY = new Rule('query', codec =>
+        codec.list(PARAM, codec.literal('&'), PARAM).many()
+      );
 
       const without = (input: string, name: string) =>
         String(
@@ -1945,11 +1947,11 @@ describe('Selection', () => {
       );
 
       const PATH = new Rule('path', codec =>
-        SEGMENT.many(codec.literal('/'), NAME)
+        codec.list(NAME, codec.literal('/'), SEGMENT).many()
       );
 
       const VERSION = new Rule('version', codec =>
-        NUMBER.oneOrMore(codec.literal('.'), NAME)
+        codec.list(NAME, codec.literal('.'), NUMBER).many()
       );
 
       const written = (result: Codec.Parsed<Node>) => {
@@ -1963,11 +1965,6 @@ describe('Selection', () => {
 
       it('must append an element after the head', () => {
         expect(written(segments('a').append('b'))).toBe('a/b');
-      });
-
-      it('must take the text of an empty list as its head', () => {
-        expect(written(segments('').append('x'))).toBe('x');
-        expect(segments('').append('').ok()).toBe(false);
       });
 
       it('must prepend a head and demote the former head', () => {
@@ -2011,7 +2008,9 @@ describe('Selection', () => {
         codec.character(['a', 'z']).oneOrMore()
       );
 
-      const QUERY = new Rule('query', codec => PARAM.many(codec.literal('&')));
+      const QUERY = new Rule('query', codec =>
+        codec.list(PARAM, codec.literal('&'), PARAM).many()
+      );
 
       const params = (input: string) =>
         QUERY.in(parsed(QUERY, input)).elements();
@@ -2021,10 +2020,6 @@ describe('Selection', () => {
 
         return String(result.value());
       };
-
-      it('must append to an empty list without a separator', () => {
-        expect(written(params('').append('a'))).toBe('a');
-      });
 
       it('must append and prepend with a separator', () => {
         expect(written(params('a').append('b'))).toBe('a&b');
@@ -2045,7 +2040,13 @@ describe('Selection', () => {
 
       it('must separate with the first of the shortest separators', () => {
         const LIST = new Rule('list', codec =>
-          PARAM.many(codec.choice(codec.literal('&'), codec.literal(';')))
+          codec
+            .list(
+              PARAM,
+              codec.choice(codec.literal('&'), codec.literal(';')),
+              PARAM
+            )
+            .many()
         );
 
         expect(written(LIST.in(parsed(LIST, 'a')).elements().append('b'))).toBe(
@@ -2055,7 +2056,9 @@ describe('Selection', () => {
 
       it('must refuse to insert where the separator has no default', () => {
         const LIST = new Rule('list', codec =>
-          PARAM.many(codec.character(['0', '9']).label('a digit'))
+          codec
+            .list(PARAM, codec.character(['0', '9']).label('a digit'), PARAM)
+            .many()
         );
 
         expect(() => LIST.in(parsed(LIST, 'a')).elements().append('b')).toThrow(
@@ -2075,7 +2078,7 @@ describe('Selection', () => {
     );
 
     const PATH = new Rule('path', codec =>
-      SEGMENT.many(codec.literal('/'), NAME)
+      codec.list(NAME, codec.literal('/'), SEGMENT).many()
     );
 
     const PAIR = new Rule('pair', codec =>
@@ -2083,7 +2086,7 @@ describe('Selection', () => {
     );
 
     const FORM = new Rule('form', codec =>
-      PAIR.optional().oneOrMore(codec.literal('&'))
+      codec.list(PAIR.optional(), codec.literal('&'), PAIR.optional()).many()
     );
 
     const items = (input: string) =>
@@ -2140,9 +2143,7 @@ describe('Selection', () => {
         .remove();
 
       assert(!promoted.ok());
-      expect(String(promoted.error())).toBe(
-        "Expected path or end of input, got '/'"
-      );
+      expect(String(promoted.error())).toBe("Expected path, got '/'");
     });
 
     it('must promote the next item however the removal selects the head', () => {
@@ -2181,7 +2182,7 @@ describe('Selection', () => {
 
     it('must refuse to empty a list below its fewest items', () => {
       const SOME = new Rule('some', codec =>
-        SEGMENT.oneOrMore(codec.literal('/'), NAME)
+        codec.list(NAME, codec.literal('/'), SEGMENT).many()
       );
       const removal = SOME.in(parsed(SOME, 'a')).elements().items().remove();
 
@@ -2266,7 +2267,7 @@ describe('Selection', () => {
 
     describe('led by a separator', () => {
       const ABEMPTY = new Rule('abempty', codec =>
-        SEGMENT.many(codec.literal('/').leading())
+        codec.list(codec.literal('/'), SEGMENT).many()
       );
 
       const segments = (input: string) =>
@@ -2344,11 +2345,14 @@ describe('Selection', () => {
       );
 
       const ROOTLESS = new Rule('rootless', codec =>
-        STEP.oneOrMore(codec.literal('/'), FIRST)
+        codec.list(FIRST, codec.literal('/'), STEP).many()
       );
 
       const ABSOLUTE = new Rule('absolute', codec =>
-        codec.sequence(codec.literal('/'), STEP.many(codec.literal('/'), FIRST))
+        codec.sequence(
+          codec.literal('/'),
+          codec.list(FIRST, codec.literal('/'), STEP).many().optional()
+        )
       );
 
       const EMPTY = new Rule('empty', codec =>
@@ -2356,7 +2360,7 @@ describe('Selection', () => {
       );
 
       const ABEMPTY = new Rule('abempty', codec =>
-        STEP.many(codec.literal('/').leading())
+        codec.list(codec.literal('/'), STEP).many()
       );
 
       const HIER = new Rule('hier', codec =>

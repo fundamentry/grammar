@@ -69,10 +69,6 @@ export namespace Codec {
 
   export type Removed<T, D = never> = Result<T, Omission | Loss | Mismatch | D>;
 
-  export interface Leading<Separator extends Node> {
-    readonly leading: Codec<Separator>;
-  }
-
   export interface Listing<Value extends Node> {
     repeat(groups: Range<Integer>): Codec<Value>;
 
@@ -456,63 +452,20 @@ export class Codec<in out Value extends Node> {
     return new Codec(new Optional(this.#expression));
   }
 
-  leading(): Codec.Leading<Value> {
-    return { leading: this };
-  }
-
-  repeat<S extends Node = never, H extends Node = never>(
-    bounds: Range<Integer>,
-    separator?: Codec<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>>;
-
-  repeat<S extends Node>(
-    bounds: Range<Integer>,
-    separator: Codec.Leading<S>
-  ): Codec<Repetition<Value, S>>;
-
-  repeat<S extends Node = never, H extends Node = never>(
-    bounds: Range<Integer>,
-    separator?: Codec<S> | Codec.Leading<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>> {
-    return this.#listed(bounds, separator, head);
+  repeat(bounds: Range<Integer>): Codec<Repetition<Value>> {
+    return new Codec(new Repeated(this.#expression, bounds));
   }
 
   times(count: number): Codec<Repetition<Value>> {
     return this.repeat(Range.singleton(Integer.of(count)));
   }
 
-  many<S extends Node = never, H extends Node = never>(
-    separator?: Codec<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>>;
-
-  many<S extends Node>(
-    separator: Codec.Leading<S>
-  ): Codec<Repetition<Value, S>>;
-
-  many<S extends Node = never, H extends Node = never>(
-    separator?: Codec<S> | Codec.Leading<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>> {
-    return this.#listed(Range.atLeast(Integer.of(0)), separator, head);
+  many(): Codec<Repetition<Value>> {
+    return this.repeat(Range.atLeast(Integer.of(0)));
   }
 
-  oneOrMore<S extends Node = never, H extends Node = never>(
-    separator?: Codec<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>>;
-
-  oneOrMore<S extends Node>(
-    separator: Codec.Leading<S>
-  ): Codec<Repetition<Value, S>>;
-
-  oneOrMore<S extends Node = never, H extends Node = never>(
-    separator?: Codec<S> | Codec.Leading<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>> {
-    return this.#listed(Range.atLeast(Integer.of(1)), separator, head);
+  oneOrMore(): Codec<Repetition<Value>> {
+    return this.repeat(Range.atLeast(Integer.of(1)));
   }
 
   caseless(): Codec<Value> {
@@ -545,27 +498,6 @@ export class Codec<in out Value extends Node> {
           ]
         : undefined
     );
-  }
-
-  #listed<S extends Node, H extends Node>(
-    bounds: Range<Integer>,
-    separator?: Codec<S> | Codec.Leading<S>,
-    head?: Codec<H>
-  ): Codec<Repetition<Value | H, S>> {
-    const list = (between: Codec<S> | Codec.Leading<S>) =>
-      between instanceof Codec
-        ? new Separated(
-            this.#expression,
-            between.#expression,
-            bounds,
-            (head ?? this).#expression
-          )
-        : new Leading(this.#expression, between.leading.#expression, bounds);
-
-    const repeated = (between?: Codec<S> | Codec.Leading<S>) =>
-      between ? list(between) : new Repeated(this.#expression, bounds);
-
-    return new Codec(repeated(separator));
   }
 
   #part<Part extends Node>(index: number): Codec<Part> {
