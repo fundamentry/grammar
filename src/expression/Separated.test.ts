@@ -58,6 +58,24 @@ describe('Separated', () => {
     });
   });
 
+  describe('items', () => {
+    it('must count the head before the separated elements', () => {
+      expect(Separated.items(many)).toEqual(some);
+      expect(
+        Separated.items(Range.closed(Integer.of(1), Integer.of(2)))
+      ).toEqual(Range.closedOpen(Integer.of(2), Integer.of(4)));
+    });
+
+    it.each([
+      Range.open(Integer.of(1), Integer.of(2)),
+      Range.atMost(Integer.of(-1)),
+    ])("must reject bounds '%s' that allow no group", groups => {
+      expect(() => Separated.items(groups)).toThrow(
+        new RangeError(`Invalid list bounds: ${String(groups)}`)
+      );
+    });
+  });
+
   describe('accept', () => {
     it('must visit as a list with the input', () => {
       const list = new Separated(element, separator, some);

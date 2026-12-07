@@ -1455,6 +1455,76 @@ describe('Codec', () => {
     });
   });
 
+  describe('list', () => {
+    it('must repeat a separator and an element after its head', () => {
+      const list = build.list(letter, build.literal('&'), digit).many();
+
+      expect(parse(list, 'a&1&2')).toEqual(
+        new Success(
+          new Repetition(characters('a12'), [
+            new Sequence(characters('&')),
+            new Sequence(characters('&')),
+          ])
+        )
+      );
+      expect(parse(list, 'a')).toEqual(
+        new Success(new Repetition(characters('a'), []))
+      );
+      expect(parse(list, '').ok()).toBe(false);
+    });
+
+    it('must count the separated elements after its head', () => {
+      const list = build.list(letter, build.literal('&'), digit);
+
+      expect(parse(list.oneOrMore(), 'a').ok()).toBe(false);
+      expect(parse(list.oneOrMore(), 'a&1').ok()).toBe(true);
+      expect(
+        parse(
+          list.repeat(Range.closed(Integer.of(1), Integer.of(2))),
+          'a&1&2&3'
+        ).ok()
+      ).toBe(false);
+    });
+
+    it('must lead each element with its separator without a head', () => {
+      const list = build.list(build.literal('/'), digit);
+
+      expect(parse(list.many(), '/1/2')).toEqual(
+        new Success(
+          new Repetition(characters('12'), [
+            new Sequence(characters('/')),
+            new Sequence(characters('/')),
+          ])
+        )
+      );
+      expect(parse(list.many(), '')).toEqual(
+        new Success(new Repetition([], []))
+      );
+      expect(parse(list.oneOrMore(), '').ok()).toBe(false);
+    });
+
+    it('must define a list in the order of its text', () => {
+      expect(
+        String(
+          build.list(letter, build.literal('&'), digit).many().definition()
+        )
+      ).toBe('<a letter> *("&" <a digit>)');
+      expect(
+        String(build.list(build.literal('/'), digit).many().definition())
+      ).toBe('*("/" <a digit>)');
+    });
+
+    it('must have its head, its separator and its element', () => {
+      const list = build.list(letter, build.literal('&'), digit).many();
+
+      expect(String(list.head().definition())).toBe('<a letter>');
+      expect(String(list.element().definition())).toBe('<a digit>');
+      expect(list.separators().map(part => String(part.definition()))).toEqual([
+        '"&"',
+      ]);
+    });
+  });
+
   describe('oneOrMore', () => {
     it('must fail when there are no matches', () => {
       expect(parse(digit.oneOrMore(), '').ok()).toBe(false);

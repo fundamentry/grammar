@@ -73,6 +73,14 @@ export namespace Codec {
     readonly leading: Codec<Separator>;
   }
 
+  export interface Listing<Value extends Node> {
+    repeat(groups: Range<Integer>): Codec<Value>;
+
+    many(): Codec<Value>;
+
+    oneOrMore(): Codec<Value>;
+  }
+
   export type Printed = Result<string, Misprint>;
 
   export type Alternatives<T extends readonly Node[]> = T extends readonly [
@@ -216,11 +224,55 @@ export class Codec<in out Value extends Node> {
     return new Codec(new Alternation(alternatives), alternatives);
   }
 
+  protected static list<Separator extends Node, Element extends Node>(
+    this: void,
+    separator: Codec<Separator>,
+    element: Codec<Element>
+  ): Codec.Listing<Repetition<Element, Separator>>;
+
+  protected static list<
+    Head extends Node,
+    Separator extends Node,
+    Element extends Node,
+  >(
+    this: void,
+    head: Codec<Head>,
+    separator: Codec<Separator>,
+    element: Codec<Element>
+  ): Codec.Listing<Repetition<Head | Element, Separator>>;
+
+  protected static list(
+    this: void,
+    first: Codec<Node>,
+    second: Codec<Node>,
+    third?: Codec<Node>
+  ): Codec.Listing<Repetition<Node, Node>> {
+    const listed = (groups: Range<Integer>): Expression<CodePoint> =>
+      third
+        ? new Separated(
+            third.#expression,
+            second.#expression,
+            Separated.items(groups),
+            first.#expression
+          )
+        : new Leading(second.#expression, first.#expression, groups);
+
+    const repeat = (groups: Range<Integer>): Codec<Repetition<Node, Node>> =>
+      new Codec(listed(groups));
+
+    return {
+      repeat,
+      many: () => repeat(Range.atLeast(Integer.of(0))),
+      oneOrMore: () => repeat(Range.atLeast(Integer.of(1))),
+    };
+  }
+
   protected static readonly builder = {
     character: Codec.character,
     literal: Codec.literal,
     sequence: Codec.sequence,
     choice: Codec.choice,
+    list: Codec.list,
   };
 
   protected static named<const Name extends string, Value extends Node>(

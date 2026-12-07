@@ -46,16 +46,28 @@ export class Separated<Token> extends List<Token> {
   }
 
   static rest(bounds: Range<Integer>): Range<Integer> {
-    const items = bounds.clamp(Range.atLeast(Integer.of(1))).canonical();
-    const lower = items.lower();
-    const upper = items.upper();
+    return Separated.shift(bounds, Integer.of(1), count => count.decrement());
+  }
 
-    if (!(lower instanceof BelowValue) || items.isEmpty())
+  static items(groups: Range<Integer>): Range<Integer> {
+    return Separated.shift(groups, Integer.of(0), count => count.increment());
+  }
+
+  static shift(
+    bounds: Range<Integer>,
+    least: Integer,
+    shift: (count: Integer) => Integer
+  ): Range<Integer> {
+    const counts = bounds.clamp(Range.atLeast(least)).canonical();
+    const lower = counts.lower();
+    const upper = counts.upper();
+
+    if (!(lower instanceof BelowValue) || counts.isEmpty())
       throw new RangeError(`Invalid list bounds: ${String(bounds)}`);
 
     return upper instanceof BelowValue
-      ? Range.closedOpen(lower.value().decrement(), upper.value().decrement())
-      : Range.atLeast(lower.value().decrement());
+      ? Range.closedOpen(shift(lower.value()), shift(upper.value()))
+      : Range.atLeast(shift(lower.value()));
   }
 
   override head(): Expression<Token> {
