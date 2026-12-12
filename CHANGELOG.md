@@ -1,3 +1,9 @@
+## 10.2.0
+
+### 🚀 Features
+
+- tell what a mismatch found ([eafdf73](https://github.com/fundamentry/grammar/commit/eafdf73))
+
 ## 10.1.0
 
 ### 🚀 Features
