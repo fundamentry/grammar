@@ -1,3 +1,10 @@
+## 10.1.0
+
+### 🚀 Features
+
+- combine mismatches into the one that reached furthest ([eb82847](https://github.com/fundamentry/grammar/commit/eb82847))
+- parse text with any of a set of rules ([ee742bf](https://github.com/fundamentry/grammar/commit/ee742bf))
+
 # 10.0.0
 
 ### 🚀 Features
