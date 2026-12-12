@@ -28,6 +28,23 @@ export class Mismatch extends Data {
     return this.#expected;
   }
 
+  or(other: Mismatch): Mismatch {
+    if (this.#offset !== other.#offset)
+      return this.#offset > other.#offset ? this : other;
+
+    return new Mismatch(
+      this.#offset,
+      [
+        ...this.#expected,
+        ...other.#expected.filter(
+          expectation =>
+            !this.#expected.some(known => known.equals(expectation))
+        ),
+      ],
+      this.#found
+    );
+  }
+
   override equals(other: unknown): boolean {
     return (
       other instanceof Mismatch &&

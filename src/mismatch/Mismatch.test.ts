@@ -24,6 +24,24 @@ describe('Mismatch', () => {
     });
   });
 
+  describe('or', () => {
+    it('must keep the mismatch that occurred further into the input', () => {
+      const near = new Mismatch(1, [digit], "'!'");
+      const far = new Mismatch(2, [letter], "'?'");
+
+      expect(near.or(far)).toBe(far);
+      expect(far.or(near)).toBe(far);
+    });
+
+    it('must expect the alternatives of both at the same offset once each', () => {
+      expect(
+        new Mismatch(1, [digit], "'!'").or(
+          new Mismatch(1, [new Named('a digit'), letter], "'!'")
+        )
+      ).toEqual(new Mismatch(1, [digit, letter], "'!'"));
+    });
+  });
+
   describe('toString', () => {
     it('must list the alternatives that were expected and what was found', () => {
       expect(
