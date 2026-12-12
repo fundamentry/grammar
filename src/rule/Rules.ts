@@ -21,6 +21,14 @@ import { type Rule } from './Rule.js';
 import { reach, select, Selection } from './Selection.js';
 
 export namespace Rules {
+  export type Of<R extends readonly Rule.Any[]> = R &
+    Rules.Selecting<Rule.Selected<R[number]>>;
+
+  export type Selecting<N extends Node> = readonly [
+    Rule.Any<string, N>,
+    ...Rule.Any<string, N>[],
+  ];
+
   export interface Owned {
     readonly rule: Union.Member;
 
@@ -32,13 +40,13 @@ export class Rules<
   const R extends readonly Rule.Any[],
   const Name extends string = string,
 > {
-  readonly #rules: R;
+  readonly #rules: Rules.Of<R>;
 
   readonly #name: Name;
 
   readonly #union: Union<Rule.Selected<R[number]>>;
 
-  constructor(rules: R, name: Name) {
+  constructor(rules: Rules.Of<R>, name: Name) {
     this.#rules = rules;
     this.#name = name;
     this.#union = Union.of(this);
@@ -54,6 +62,19 @@ export class Rules<
 
   is(node: Node): node is Rule.Selected<R[number]> {
     return this.#rules.some(rule => rule.is(node));
+  }
+
+  parse(input: string): Codec.Parsed<Rule.Selected<R[number]>> {
+    const [first, ...others]: Rules.Selecting<Rule.Selected<R[number]>> =
+      this.#rules;
+
+    return others.reduce<Codec.Parsed<Rule.Selected<R[number]>>>(
+      (parsed, rule) =>
+        parsed.orElse(mismatch =>
+          rule.parse(input).mapError(other => mismatch.or(other))
+        ),
+      first.parse(input)
+    );
   }
 
   optic(): Prism<Node, Rule.Selected<R[number]>, undefined> {

@@ -8,7 +8,7 @@ import {
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { members, preset, write } from '#project/codec';
+import { type Codec, members, preset, write } from '#project/codec';
 import { Character, Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { Rule } from './Rule.js';
@@ -139,6 +139,51 @@ describe('Rules', () => {
     });
   });
 
+  describe('parse', () => {
+    it('must parse the whole text with the first of its rules that can', () => {
+      const digit = Rule.any(ALPHA, DIGIT, WORD).parse('7');
+
+      assert(digit.ok());
+      expect(DIGIT.is(digit.value())).toBe(true);
+    });
+
+    it('must parse with the rules of its unions', () => {
+      const letter = Rule.any(Rule.any(ALPHA), DIGIT).parse('a');
+
+      assert(letter.ok());
+      expect(ALPHA.is(letter.value())).toBe(true);
+    });
+
+    it('must parse as the rule it names', () => {
+      expect(DIGIT.as('digit').parse('7')).toEqual(DIGIT.parse('7'));
+      expect(DIGIT.as('digit').parse('a')).toEqual(DIGIT.parse('a'));
+    });
+
+    it('must report the mismatch that reached furthest', () => {
+      const rejected = Rule.any(DIGIT, WORD).parse('a1!');
+
+      assert(!rejected.ok());
+      expect(rejected.error().offset()).toBe(2);
+    });
+
+    it.each([
+      ['a character none of them starts with', '!'],
+      ['ill-formed text', '7\uD800'],
+    ])('must reject %s as a choice of its rules would', (_, input) => {
+      expect(Rule.any(DIGIT, ALPHA).parse(input)).toEqual(
+        DIGIT.or(ALPHA).parse(input)
+      );
+    });
+
+    it('must type the node as one of its rules', () => {
+      expectTypeOf(Rule.any(DIGIT, ALPHA).parse('7')).toEqualTypeOf<
+        Codec.Parsed<
+          Nonterminal<'DIGIT', Character> | Nonterminal<'ALPHA', Character>
+        >
+      >();
+    });
+  });
+
   describe('write', () => {
     const place = <T extends Node>(rules: Rule.Any, tree: T) =>
       Focus.of(tree, (node): node is Node => rules.is(node));
@@ -191,15 +236,19 @@ describe('Rules', () => {
 
 describe('Rule.any', () => {
   it.each([
-    ['one rule', [DIGIT], 'DIGIT'],
-    ['several rules', [DIGIT, ALPHA], 'DIGIT / ALPHA'],
+    ['one rule', Rule.any(DIGIT), 'DIGIT'],
+    ['several rules', Rule.any(DIGIT, ALPHA), 'DIGIT / ALPHA'],
     [
       'a union of unions',
-      [Rule.any(DIGIT, ALPHA), DIGIT],
+      Rule.any(Rule.any(DIGIT, ALPHA), DIGIT),
       'DIGIT / ALPHA / DIGIT',
     ],
   ])('must name %s after its rules', (_, rules, expected) => {
-    expect(Rule.any(...rules).name()).toBe(expected);
+    expect(rules.name()).toBe(expected);
+  });
+
+  it('must take at least one rule', () => {
+    expectTypeOf<Parameters<typeof Rule.any>>().not.toExtend<[]>();
   });
 
   it('must select the nodes of any of the rules in document order', () => {

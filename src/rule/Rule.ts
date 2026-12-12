@@ -14,10 +14,12 @@ import { Rules } from './Rules.js';
 import { reach, select, Selection } from './Selection.js';
 
 export namespace Rule {
-  export interface Any<Name extends string = string> {
+  export interface Any<Name extends string = string, N extends Node = Node> {
     name(): Name;
 
-    is(node: Node): boolean;
+    is(node: Node): node is N;
+
+    parse(input: string): Codec.Parsed<N>;
 
     in<T extends Node>(tree: T): Selection.Any<T>;
 
@@ -63,7 +65,9 @@ export class Rule<
     this.#name = name;
   }
 
-  static any<const R extends readonly Rule.Any[]>(...rules: R): Rules<R> {
+  static any<const R extends readonly Rule.Any[]>(
+    ...rules: Rules.Of<R>
+  ): Rules<R> {
     return new Rules(rules, rules.map(rule => rule.name()).join(' / '));
   }
 
@@ -74,7 +78,7 @@ export class Rule<
   as<const N extends string>(
     name: N
   ): Rules<readonly [Rule<Name, Elements>], N> {
-    return new Rules([this] as const, name);
+    return new Rules<readonly [Rule<Name, Elements>], N>([this], name);
   }
 
   node(elements: Elements): Nonterminal<Name, Elements> {
