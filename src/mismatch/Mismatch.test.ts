@@ -24,6 +24,12 @@ describe('Mismatch', () => {
     });
   });
 
+  describe('found', () => {
+    it('must return what was found where it occurred', () => {
+      expect(new Mismatch(3, [digit], "'x'").found()).toBe("'x'");
+    });
+  });
+
   describe('or', () => {
     it('must keep the mismatch that occurred further into the input', () => {
       const near = new Mismatch(1, [digit], "'!'");

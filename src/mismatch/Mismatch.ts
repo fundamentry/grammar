@@ -28,6 +28,10 @@ export class Mismatch extends Data {
     return this.#expected;
   }
 
+  found(): string {
+    return this.#found;
+  }
+
   or(other: Mismatch): Mismatch {
     if (this.#offset !== other.#offset)
       return this.#offset > other.#offset ? this : other;
@@ -54,6 +58,6 @@ export class Mismatch extends Data {
   }
 
   override toString(): string {
-    return `Expected ${Mismatch.#alternatives.format(this.#expected.map(String))}, got ${this.#found}`;
+    return `Expected ${Mismatch.#alternatives.format(this.#expected.map(String))}, got ${this.found()}`;
   }
 }
