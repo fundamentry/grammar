@@ -14,6 +14,8 @@ export class Term extends Data {
     'element',
   ];
 
+  static readonly #empty = Term.element('""');
+
   readonly #text: string;
 
   readonly #precedence: Term.Precedence;
@@ -30,14 +32,14 @@ export class Term extends Data {
   }
 
   static concatenation(...terms: readonly Term[]): Term {
-    const [first, ...others] = terms;
+    const [first, ...others] = terms.filter(term => !term.equals(Term.#empty));
 
-    if (!first) return Term.element('""');
+    if (!first) return Term.#empty;
 
     if (others.length === 0) return first;
 
     return new Term(
-      terms.map(term => term.within('concatenation')).join(' '),
+      [first, ...others].map(term => term.within('concatenation')).join(' '),
       'concatenation'
     );
   }

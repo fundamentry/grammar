@@ -23,6 +23,18 @@ describe('Term', () => {
       expect(Term.concatenation(term)).toBe(term);
     });
 
+    it('must leave out the empty string between other terms', () => {
+      expect(
+        String(
+          Term.concatenation(
+            Term.element('a'),
+            Term.concatenation(),
+            Term.element('b')
+          )
+        )
+      ).toBe('a b');
+    });
+
     it('must separate terms with spaces, grouping alternations', () => {
       expect(
         String(

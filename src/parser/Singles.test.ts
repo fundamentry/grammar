@@ -2,10 +2,10 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
-import { Range } from '@fundamentry/range';
+import { Range, RangeSet } from '@fundamentry/range';
 import { CodePoint, Integer } from '@fundamentry/scalar';
 
-import { Named } from '#project/expectation';
+import { Characters, Named } from '#project/expectation';
 import {
   Alternation,
   Concatenation,
@@ -48,6 +48,22 @@ describe('Singles', () => {
         new Present(new Character(CodePoint.of('1')))
       );
       expect(single.value().match(CodePoint.of('x'))).toEqual(new Absent());
+      expect(single.value().expected).toEqual([new Named('a digit')]);
+    });
+
+    it('must expect nothing of a terminal of no characters', () => {
+      const none = new Terminal(
+        PartialIso.of<CodePoint, Character, string, string>(
+          () => new Failure('Expected nothing'),
+          value => new Success(value.codePoint())
+        ),
+        new Characters(RangeSet.empty())
+      );
+      const single = new Singles<CodePoint>().of(
+        new Alternation([none, digit])
+      );
+
+      assert(single.present());
       expect(single.value().expected).toEqual([new Named('a digit')]);
     });
 

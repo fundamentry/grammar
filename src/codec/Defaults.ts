@@ -72,6 +72,7 @@ export class Defaults implements Expression.Visitor<
   terminal(_: unknown, expectation: Expectation): Defaults.Drafted {
     return new Present(expectation)
       .filter(candidate => candidate instanceof Characters)
+      .filter(characters => !characters.isEmpty())
       .map(characters => characters.ranges().span().lower())
       .filter(lower => lower instanceof ValueCut)
       .map(lower => lower.value())

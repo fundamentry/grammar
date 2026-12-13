@@ -21,6 +21,10 @@ export class Characters extends Expectation {
     return this.#ranges;
   }
 
+  isEmpty(): boolean {
+    return this.#ranges.isEmpty();
+  }
+
   elements(): readonly string[] {
     return this.#ranges.asRanges().map(range => String(HexValue.range(range)));
   }

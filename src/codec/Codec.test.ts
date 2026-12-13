@@ -641,6 +641,19 @@ describe('Codec', () => {
       }
     });
 
+    it('must not expect characters of an empty set', () => {
+      const outcome = parse(
+        build.sequence(
+          build.literal('x'),
+          build.character().or(build.character('a'))
+        ),
+        'xb'
+      );
+
+      assert(!outcome.ok());
+      expect(String(outcome.error())).toBe("Expected %x61, got 'b'");
+    });
+
     it('must read text by code point, not by code unit', () => {
       expect(parse(build.character(0x1f600), '😀')).toEqual(
         new Success(character('😀'))
@@ -837,6 +850,12 @@ describe('Codec', () => {
       assert(defaulted.ok());
       expect(defaulted.value()).toEqual(
         new Sequence([new Sequence(characters('-')), new Option()])
+      );
+    });
+
+    it('must default past an alternative of no characters', () => {
+      expect(build.character().or(build.character('a')).default()).toEqual(
+        new Success(new Choice(1, character('a')))
       );
     });
 

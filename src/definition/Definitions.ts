@@ -6,6 +6,7 @@ import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
 
 import { Definition } from './Definition.js';
+import { Productivity } from './Productivity.js';
 import { Term } from './Term.js';
 
 export namespace Definitions {
@@ -26,8 +27,11 @@ export class Definitions
 
   readonly #pending = new Set<Expression<CodePoint>>();
 
+  readonly #productivity: Productivity;
+
   constructor(root: Expression<CodePoint>) {
     this.#root = root;
+    this.#productivity = new Productivity(root);
   }
 
   *[Symbol.iterator](): Iterator<Definition> {
@@ -60,7 +64,13 @@ export class Definitions
     return Term.concatenation(...elements.map(element => this.#term(element)));
   }
 
-  alternation([first, ...others]: Expression.Alternatives<CodePoint>): Term {
+  alternation(alternatives: Expression.Alternatives<CodePoint>): Term {
+    const productive = alternatives.filter(alternative =>
+      this.#productivity.holds(alternative)
+    );
+    const [first = alternatives[0], ...others] =
+      productive.length > 0 ? productive : alternatives;
+
     return Term.alternation(
       this.#term(first),
       ...others.map(other => this.#term(other))
@@ -68,11 +78,15 @@ export class Definitions
   }
 
   optional(element: Expression<CodePoint>): Term {
-    return this.#term(element).optional();
+    return this.#productivity.holds(element)
+      ? this.#term(element).optional()
+      : Term.concatenation();
   }
 
   repetition(element: Expression<CodePoint>, bounds: Range<Integer>): Term {
-    return this.#term(element).repeated(bounds);
+    return this.#productivity.holds(element)
+      ? this.#term(element).repeated(bounds)
+      : Term.concatenation();
   }
 
   separated(list: Expression.List<CodePoint>): Term {

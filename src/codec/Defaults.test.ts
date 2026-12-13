@@ -55,6 +55,14 @@ describe('Defaults', () => {
       expect(text(letter('a'))).toBe('a');
     });
 
+    it('must not default a terminal of no characters', () => {
+      expect(missing(new Defaults().text(characters()))).toBe('');
+    });
+
+    it('must default past an alternative of no characters', () => {
+      expect(text(new Alternation([characters(), letter('a')]))).toBe('a');
+    });
+
     it('must default a terminal of one character in a half-open range', () => {
       expect(
         text(characters(Range.closedOpen(CodePoint.of('a'), CodePoint.of('b'))))

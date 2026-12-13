@@ -1,7 +1,7 @@
 import { type PartialIso } from '@fundamentry/category';
 import { Absent, Option, Present } from '@fundamentry/coproduct';
 
-import { type Expectation, Named } from '#project/expectation';
+import { Characters, type Expectation, Named } from '#project/expectation';
 import { type Expression, type Fallback } from '#project/expression';
 import { Choice, type Node, Nonterminal, Sequence } from '#project/tree';
 
@@ -33,7 +33,9 @@ export class Singles<in out Token> implements Fallback.Preferred<
           onSuccess: value => new Present(value),
           onFailure: () => new Absent(),
         }),
-      expected: [expectation],
+      expected: [expectation].filter(
+        expected => !(expected instanceof Characters && expected.isEmpty())
+      ),
     });
   }
 

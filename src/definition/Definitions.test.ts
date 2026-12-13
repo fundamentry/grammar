@@ -49,6 +49,8 @@ const DIGIT = new Rule(
   named('DIGIT')
 );
 
+const NONE = new Rule(within(), named('NONE'));
+
 const rendered = (expression: Expression<CodePoint>): readonly string[] =>
   Array.from(new Definitions(expression), String);
 
@@ -171,6 +173,32 @@ describe('Definitions', () => {
         )[0]
       ).toBe('(DIGIT / DIGIT / DIGIT) DIGIT');
     });
+
+    it('must leave out the alternatives that match nothing, and their rules', () => {
+      expect(
+        rendered(new Rule(new Alternation([NONE, DIGIT]), named('ROOT')))
+      ).toEqual(['ROOT = DIGIT', 'DIGIT = %x30-39']);
+    });
+
+    it('must render every alternative when none matches anything', () => {
+      expect(rendered(new Alternation([NONE, within()]))).toEqual([
+        'NONE / <>',
+        'NONE = <>',
+      ]);
+    });
+  });
+
+  describe('optional', () => {
+    it('must leave out an option of nothing', () => {
+      expect(
+        rendered(
+          new Rule(
+            new Concatenation([DIGIT, new Optional(NONE)]),
+            named('ROOT')
+          )
+        )
+      ).toEqual(['ROOT = DIGIT', 'DIGIT = %x30-39']);
+    });
   });
 
   describe('repetition', () => {
@@ -180,6 +208,12 @@ describe('Definitions', () => {
           new Repetition(DIGIT, Range.closed(Integer.of(2), Integer.of(4)))
         )[0]
       ).toBe('2*4DIGIT');
+    });
+
+    it('must render a repetition of nothing as the empty string', () => {
+      expect(
+        rendered(new Repetition(NONE, Range.atLeast(Integer.of(0))))
+      ).toEqual(['""']);
     });
   });
 

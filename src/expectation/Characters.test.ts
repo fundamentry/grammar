@@ -43,6 +43,11 @@ describe('Characters', () => {
     expect(String(new Characters(ranges))).toBe('%x30-39 / %x74');
   });
 
+  it('must be empty when it has no ranges', () => {
+    expect(new Characters(RangeSet.empty()).isEmpty()).toBe(true);
+    expect(new Characters(DIGITS).isEmpty()).toBe(false);
+  });
+
   it('must expose its ranges', () => {
     expect(new Characters(DIGITS).ranges()).toBe(DIGITS);
   });
