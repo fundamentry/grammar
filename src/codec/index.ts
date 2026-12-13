@@ -4,6 +4,7 @@ export { Displaced } from './Displaced.js';
 export { Displacement } from './Displacement.js';
 export { Items } from './Items.js';
 export { Junction } from './Junction.js';
+export { type Route } from './Route.js';
 export { Settlement } from './Settlement.js';
 export { Slot } from './Slot.js';
 export { Slots } from './Slots.js';

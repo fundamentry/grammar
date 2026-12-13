@@ -1,10 +1,11 @@
 import { Prism } from '@fundamentry/category';
 
-import { type Focus, type Node, type Nonterminal } from '#project/tree';
+import { type Focus, type Node } from '#project/tree';
 
 import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Junction } from './Junction.js';
+import { type Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
 import { type members, type Union } from './Union.js';
 import { write, Writer } from './Writer.js';
@@ -37,9 +38,7 @@ export class Items<A extends Node> implements Routing {
     ]);
   }
 
-  [route](
-    target: Nonterminal.Rule<string>
-  ): Junction<Nonterminal.Rule<string>> {
+  [route](target: Route.Target): Junction<Route.Target> {
     return this.#head[route](target).or(this.#element[route](target));
   }
 

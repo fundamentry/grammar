@@ -24,19 +24,28 @@ import { Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
 
+const ruleNamed = (name: string): Route.Target => {
+  const rule: Route.Target = {
+    name: () => name,
+    is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
+  };
+
+  return rule;
+};
+
 const fallback = <T>(result: T) => ({ default: () => result });
 
 const character = (text: string) => new Character(CodePoint.of(text));
 
-const FIRST = { name: () => 'first' };
-const SECOND = { name: () => 'second' };
+const FIRST = ruleNamed('first');
+const SECOND = ruleNamed('second');
 
 const among = (routes: readonly Route[]) => new Junction(routes);
 
 const choice = (index: number) =>
   Move.choice(index, fallback(new Failure(new Named('default'))));
 
-const optional = (target: Nonterminal.Rule<string>) =>
+const optional = (target: Route.Target) =>
   Route.to(target).after(
     Move.option(fallback(new Success(new Nonterminal(target, character('a')))))
   );
@@ -151,7 +160,7 @@ describe('Junction', () => {
   });
 
   describe('switching', () => {
-    const THIRD = { name: () => 'third' };
+    const THIRD = ruleNamed('third');
 
     const third = Route.to(THIRD).after(choice(2));
 
@@ -250,13 +259,13 @@ describe('Junction', () => {
   });
 
   describe('removing', () => {
-    const THIRD = { name: () => 'third' };
+    const THIRD = ruleNamed('third');
 
     const node = (rule: Nonterminal.Rule<string>, text: string) =>
       new Nonterminal(rule, character(text));
 
     const choosing = (...alternatives: readonly Steps.Fallback[]) => {
-      const reaching = (index: number, target: Nonterminal.Rule<string>) =>
+      const reaching = (index: number, target: Route.Target) =>
         Route.to(target).after(
           Move.choice(
             index,
@@ -383,7 +392,7 @@ describe('Junction', () => {
   });
 
   describe('andThen', () => {
-    const NEXT = { name: () => 'next' };
+    const NEXT = ruleNamed('next');
 
     const within = (target: Nonterminal.Rule<string>) =>
       among([

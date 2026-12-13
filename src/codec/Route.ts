@@ -8,15 +8,19 @@ import {
 } from '@fundamentry/coproduct';
 
 import { Data } from '#project/data';
-import { type Node, Nonterminal } from '#project/tree';
+import { type Node, type Nonterminal } from '#project/tree';
 
 import { type Move } from './Move.js';
 import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 
-export class Route<
-  R extends Nonterminal.Rule<string> = Nonterminal.Rule<string>,
-> extends Data {
+export namespace Route {
+  export interface Target extends Nonterminal.Rule<string> {
+    is(node: Node): boolean;
+  }
+}
+
+export class Route<R extends Route.Target = Route.Target> extends Data {
   readonly #moves: readonly Move[];
 
   readonly #target: R;
@@ -28,7 +32,7 @@ export class Route<
     this.#target = target;
   }
 
-  static to<R extends Nonterminal.Rule<string>>(target: R): Route<R> {
+  static to<R extends Route.Target>(target: R): Route<R> {
     return new Route([], target);
   }
 
@@ -36,7 +40,7 @@ export class Route<
     return new Route([move, ...this.#moves], this.#target);
   }
 
-  andThen<S extends Nonterminal.Rule<string>>(next: Route<S>): Route<S> {
+  andThen<S extends Route.Target>(next: Route<S>): Route<S> {
     return new Route([...this.#moves, ...next.#moves], next.#target);
   }
 
@@ -45,7 +49,7 @@ export class Route<
   }
 
   admits(node: Node): boolean {
-    return node instanceof Nonterminal && node.rule() === this.#target;
+    return this.#target.is(node);
   }
 
   fits(node: Node): boolean {

@@ -14,7 +14,7 @@ export namespace Routes {
 }
 
 export class Routes<
-  R extends Nonterminal.Rule<string> = Nonterminal.Rule<string>,
+  R extends Route.Target = Route.Target,
 > implements Expression.Visitor<CodePoint, Routes.Rules, readonly Route<R>[]> {
   readonly #targets: readonly R[];
 

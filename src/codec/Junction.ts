@@ -18,7 +18,7 @@ import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
 
-export class Junction<R extends Nonterminal.Rule<string>> {
+export class Junction<R extends Route.Target> {
   static readonly #alternatives = new Intl.ListFormat('en', {
     type: 'disjunction',
   });
@@ -234,7 +234,7 @@ export class Junction<R extends Nonterminal.Rule<string>> {
     return new Junction([...this.#routes, ...other.#routes]);
   }
 
-  andThen<S extends Nonterminal.Rule<string>>(
+  andThen<S extends Route.Target>(
     next: (target: R) => Junction<S>
   ): Junction<S> {
     return new Junction(

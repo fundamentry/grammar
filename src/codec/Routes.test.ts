@@ -21,13 +21,24 @@ import {
 import {
   Character,
   Choice,
+  type Node,
   Nonterminal,
   Option,
   Sequence,
 } from '#project/tree';
 
+import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { Slots } from './Slots.js';
+
+const ruleNamed = (name: string): Route.Target => {
+  const rule: Route.Target = {
+    name: () => name,
+    is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
+  };
+
+  return rule;
+};
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
@@ -43,8 +54,8 @@ const letter = new Terminal(
 
 const A = new Character(CodePoint.of('a'));
 
-const TARGET = { name: () => 'target' };
-const OTHER = { name: () => 'other' };
+const TARGET = ruleNamed('target');
+const OTHER = ruleNamed('other');
 
 const target = new Rule(letter, () => TARGET);
 const found = new Nonterminal(TARGET, A);
@@ -124,7 +135,7 @@ describe('Routes', () => {
     });
 
     it('must lead to each of several targets', () => {
-      const SECOND = { name: () => 'second' };
+      const SECOND = ruleNamed('second');
       const second = new Rule(letter, () => SECOND);
 
       expect(
@@ -198,7 +209,7 @@ describe('Routes', () => {
   });
 
   describe('exclusive', () => {
-    const SECOND = { name: () => 'second' };
+    const SECOND = ruleNamed('second');
     const second = new Rule(letter, () => SECOND);
 
     const exclusive = (expression: Expression<CodePoint>) =>

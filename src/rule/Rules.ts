@@ -7,6 +7,7 @@ import {
   gaps,
   preset,
   type Junction,
+  type Route,
   members,
   route,
   type Routing,
@@ -15,7 +16,7 @@ import {
   write,
   Writer,
 } from '#project/codec';
-import { type Focus, type Node, type Nonterminal } from '#project/tree';
+import { type Focus, type Node } from '#project/tree';
 
 import { type Rule } from './Rule.js';
 import { reach, select, Selection } from './Selection.js';
@@ -109,9 +110,7 @@ export class Rules<
     return this.#union[preset](text);
   }
 
-  [route](
-    target: Nonterminal.Rule<string>
-  ): Junction<Nonterminal.Rule<string>> {
+  [route](target: Route.Target): Junction<Route.Target> {
     return this.#union[route](target);
   }
 

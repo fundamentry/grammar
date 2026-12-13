@@ -30,7 +30,7 @@ const fallback = <T>(result: T) => ({ default: () => result });
 const character = (text: string) => new Character(CodePoint.of(text));
 
 const member = (name: string, accepts: RegExp): Union.Member => {
-  const within = <R extends Nonterminal.Rule<string>>(target: R) =>
+  const within = <R extends Route.Target>(target: R) =>
     Route.to(target).after(Move.rule(rule));
 
   const rule: Union.Member = {

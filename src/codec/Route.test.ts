@@ -8,6 +8,7 @@ import { Named } from '#project/expectation';
 import {
   Character,
   Choice,
+  type Node,
   Nonterminal,
   Option,
   Sequence,
@@ -17,11 +18,20 @@ import { Move } from './Move.js';
 import { Route } from './Route.js';
 import { Slots } from './Slots.js';
 
+const ruleNamed = (name: string): Route.Target => {
+  const rule: Route.Target = {
+    name: () => name,
+    is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
+  };
+
+  return rule;
+};
+
 const fallback = <T>(result: T) => ({ default: () => result });
 
 const A = new Character(CodePoint.of('a'));
 
-const TARGET = { name: () => 'target' };
+const TARGET = ruleNamed('target');
 
 const through = (...moves: readonly Move[]) =>
   moves.reduceRight((route, move) => route.after(move), Route.to(TARGET));
@@ -57,7 +67,7 @@ describe('Route', () => {
 
   describe('andThen', () => {
     it('must take its own moves first, then the moves of the next route', () => {
-      const next = { name: () => 'next' };
+      const next = ruleNamed('next');
       const found = new Nonterminal(next, A);
       const route = through(Move.sequence(1)).andThen(
         Route.to(next).after(Move.rule(TARGET))
@@ -212,6 +222,18 @@ describe('Route', () => {
     it('must not hold for anything but a nonterminal', () => {
       expect(through().admits(A)).toBe(false);
     });
+
+    it('must hold for what its target takes', () => {
+      const vowels: Route.Target = {
+        name: () => 'vowels',
+        is: node => /^[aeiou]$/u.test(String(node)),
+      };
+
+      expect(Route.to(vowels).admits(A)).toBe(true);
+      expect(Route.to(vowels).admits(new Character(CodePoint.of('b')))).toBe(
+        false
+      );
+    });
   });
 
   describe('choose', () => {
@@ -275,7 +297,7 @@ describe('Route', () => {
         false
       );
       expect(
-        route.equals(Route.to({ name: () => 'target' }).after(Move.sequence(1)))
+        route.equals(Route.to(ruleNamed('target')).after(Move.sequence(1)))
       ).toBe(false);
       expect(route.equals('/sequence[1]/target')).toBe(false);
     });

@@ -100,7 +100,7 @@ export class Codec<in out Value extends Node> {
 
   readonly #routed = new Cache<
     Nonterminal.Rule<string>,
-    Junction<Nonterminal.Rule<string>>
+    Junction<Route.Target>
   >(new WeakMap());
 
   readonly #unions = new Cache<object, readonly Route<Union.Member>[]>(
@@ -296,9 +296,7 @@ export class Codec<in out Value extends Node> {
     return new Map([[this.#expression, text]]);
   }
 
-  [route](
-    target: Nonterminal.Rule<string>
-  ): Junction<Nonterminal.Rule<string>> {
+  [route](target: Route.Target): Junction<Route.Target> {
     return this.#routed.get(
       target,
       () => new Junction(Codec.#routes([target]).exclusive(this.#expression))
@@ -511,9 +509,7 @@ export class Codec<in out Value extends Node> {
     );
   }
 
-  static #routes<R extends Nonterminal.Rule<string>>(
-    targets: readonly R[]
-  ): Routes<R> {
+  static #routes<R extends Route.Target>(targets: readonly R[]): Routes<R> {
     return new Routes(targets, expression => new Codec(expression));
   }
 
