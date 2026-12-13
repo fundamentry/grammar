@@ -67,7 +67,7 @@
     "@fundamentry/stream": "catalog:"
   },
   "peerDependencies": {
-    "@fundamentry/category": "^1.1.2",
+    "@fundamentry/category": "^1.1.3",
     "@fundamentry/coproduct": "^1.4.0",
     "@fundamentry/range": "^3.5.0",
     "@fundamentry/scalar": "^4.1.0",

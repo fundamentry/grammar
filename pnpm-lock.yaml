@@ -190,8 +190,8 @@ catalogs:
       specifier: 21.3.0
       version: 21.3.0
     '@fundamentry/category':
-      specifier: 1.1.2
-      version: 1.1.2
+      specifier: 1.1.3
+      version: 1.1.3
     '@fundamentry/coproduct':
       specifier: 1.4.0
       version: 1.4.0
@@ -311,7 +311,7 @@ importers:
         version: 21.3.0
       '@fundamentry/category':
         specifier: 'catalog:'
-        version: 1.1.2(@fundamentry/coproduct@1.4.0)
+        version: 1.1.3(@fundamentry/coproduct@1.4.0)
       '@fundamentry/coproduct':
         specifier: 'catalog:'
         version: 1.4.0
@@ -1138,10 +1138,11 @@ packages:
   '@fundamentry/brand@2.0.1':
     resolution: {integrity: sha512-3Mc2rK5/YPTuJYKu5VNYSbrXA9H0cxMRFhRB4y8hPe83pCBrm0jyJtm1WUttQuuxsLTYqScj1vuYpByzxl1gmg==, tarball: https://npm.pkg.github.com/download/@fundamentry/brand/2.0.1/4350c0dc19e5c9051be9de44a56bfabc6502aec0}
 
-  '@fundamentry/category@1.1.2':
-    resolution: {integrity: sha512-LBoRthNjybFoLbXCLGcuv2pLr4vy2hyHDsCpWHJg4lypNDlxttmvEOYNGiEPAw3MS+AMvLkVBbNVyxAEiFghuQ==, tarball: https://npm.pkg.github.com/download/@fundamentry/category/1.1.2/3276a76d7fba1b61cd6a7e066ec971c71c7f7285}
+  '@fundamentry/category@1.1.3':
+    resolution: {integrity: sha512-oPeUEyJ1aZS1rm03ltaY+hpBuWTlPBzXk4wOzO0XDTylQqaMxHBaN4gOPPW9UIJjAMjhb91g34y6ObX8vpZGKA==, tarball: https://npm.pkg.github.com/download/@fundamentry/category/1.1.3/94256e28de6febfa0b416f3e4bd6388e90442a48}
+    engines: {node: '>=26'}
     peerDependencies:
-      '@fundamentry/coproduct': 1.2.1
+      '@fundamentry/coproduct': ^1.4.0
 
   '@fundamentry/coproduct@1.4.0':
     resolution: {integrity: sha512-/CU00T1t5ygUazrfFlm/g6/88b8zqB57TE1yQbfG7TcWQQ42idYz9FFi6hg3wOqHWO5yADydwWw8y+kZyeLY8A==, tarball: https://npm.pkg.github.com/download/@fundamentry/coproduct/1.4.0/3b12743276d837ab257f24a6b5955e2986e990d3}
@@ -5191,7 +5192,7 @@ snapshots:
 
   '@fundamentry/brand@2.0.1': {}
 
-  '@fundamentry/category@1.1.2(@fundamentry/coproduct@1.4.0)':
+  '@fundamentry/category@1.1.3(@fundamentry/coproduct@1.4.0)':
     dependencies:
       '@fundamentry/coproduct': 1.4.0
 
