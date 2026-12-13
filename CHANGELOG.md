@@ -1,3 +1,13 @@
+# 11.0.0
+
+### 🚀 Features
+
+- restrict to the characters of a one-character rule ([44af8fc](https://github.com/fundamentry/grammar/commit/44af8fc))
+
+### 🩹 Fixes
+
+- keep parts of a restricted grammar when switching alternatives ([ad38487](https://github.com/fundamentry/grammar/commit/ad38487))
+
 ## 10.3.0
 
 ### 🚀 Features
