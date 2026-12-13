@@ -219,10 +219,10 @@ describe('Codec', () => {
       ]);
     });
 
-    it('must accept code points and ranges of code points as they are', () => {
+    it('must accept code points and sets of code points as they are', () => {
       const codec = build.character(
         CodePoint.of('x'),
-        Range.closed(CodePoint.of('a'), CodePoint.of('c'))
+        RangeSet.of(Range.closed(CodePoint.of('a'), CodePoint.of('c')))
       );
 
       expect(accepts(codec, 'xbd')).toEqual([true, true, false]);

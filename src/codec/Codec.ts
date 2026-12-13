@@ -1,6 +1,6 @@
 import { FallibleMorphism, PartialIso, Prism } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
-import { Range, RangeSet } from '@fundamentry/range';
+import { Range } from '@fundamentry/range';
 import { CodePoint, Integer } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
@@ -44,6 +44,7 @@ import {
 } from '#project/tree';
 
 import { Caseless } from './Caseless.js';
+import { CharacterSet } from './CharacterSet.js';
 import { Defaults, preset } from './Defaults.js';
 import { Emptiable } from './Emptiable.js';
 import { Gaps } from './Gaps.js';
@@ -58,13 +59,9 @@ import { members, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
 
 export namespace Codec {
-  export type CodePointLike = string | number | CodePoint;
+  export type CodePointLike = CharacterSet.CodePointLike;
 
-  export type CharacterSet =
-    | CodePointLike
-    | readonly [from: CodePointLike, to: CodePointLike]
-    | Range<CodePoint>
-    | RangeSet<CodePoint>;
+  export type CharacterSet = CharacterSet.Member;
 
   export type Parsed<Value> = Result<Value, Mismatch>;
 
@@ -131,30 +128,7 @@ export class Codec<in out Value extends Node> {
     this: void,
     ...characters: readonly Codec.CharacterSet[]
   ): Codec<Character> {
-    const point = (character: Codec.CodePointLike) =>
-      typeof character === 'number'
-        ? CodePoint.of(character)
-        : CodePoint.of(String(character));
-
-    const bounded = (
-      member: Codec.CharacterSet
-    ): member is readonly [
-      from: Codec.CodePointLike,
-      to: Codec.CodePointLike,
-    ] => Array.isArray(member);
-
-    const spans = (member: Codec.CharacterSet): readonly Range<CodePoint>[] => {
-      if (member instanceof RangeSet) return member.asRanges();
-
-      if (member instanceof Range) return [member];
-
-      if (bounded(member))
-        return [Range.closed(point(member[0]), point(member[1]))];
-
-      return [Range.singleton(point(member))];
-    };
-
-    const ranges = RangeSet.from(characters.flatMap(spans));
+    const ranges = new CharacterSet(characters).ranges();
 
     return Codec.terminal(
       PartialIso.of<CodePoint, Character, undefined, string>(
