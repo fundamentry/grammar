@@ -22,7 +22,7 @@ import { write, Writer } from './Writer.js';
 export const members: unique symbol = Symbol('members');
 
 export namespace Union {
-  export interface Member extends Route.Target, Routing {
+  export interface Member extends Routing.Target, Routing {
     [preset](text: string): Defaults.Presets;
 
     parse(input: string): Result<Node, Mismatch>;
@@ -77,7 +77,7 @@ export class Union<A extends Node> {
     );
   }
 
-  [route](target: Route.Target): Junction<Found> {
+  [route](target: Routing.Target): Junction<Found> {
     return this.#junction.andThen(member => member[route](target));
   }
 

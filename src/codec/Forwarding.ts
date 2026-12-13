@@ -3,7 +3,6 @@ import { type Node } from '#project/tree';
 import { type Defaults, preset } from './Defaults.js';
 import { type Found } from './Found.js';
 import { type Junction } from './Junction.js';
-import { type Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
 import { type members, type Union } from './Union.js';
 
@@ -18,7 +17,7 @@ export abstract class Forwarding implements Routing {
     return this.forwarded()[preset](text);
   }
 
-  [route](target: Route.Target): Junction<Found> {
+  [route](target: Routing.Target): Junction<Found> {
     return this.forwarded()[route](target);
   }
 

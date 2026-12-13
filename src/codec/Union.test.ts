@@ -22,13 +22,13 @@ import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
-import { gaps, route, union } from './Routing.js';
+import { gaps, route, type Routing, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
 class Exposed extends Codec<Node> {
-  static found(target: Route.Target): Found {
+  static found(target: Routing.Target): Found {
     return new Found(target, new Exposed(new Concatenation([])));
   }
 }
@@ -43,6 +43,8 @@ const member = (name: string, accepts: RegExp): Union.Member => {
 
   const rule: Union.Member = {
     name: () => name,
+    rule: () => rule,
+    restricting: grammar => grammar,
     is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
     parse: (text: string) =>
       accepts.test(text)

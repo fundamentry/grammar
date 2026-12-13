@@ -39,15 +39,21 @@ class Exposed extends Codec<never> {
 
 const { build } = Exposed;
 
-const member = (name: string): Union.Member => ({
-  name: () => name,
-  is: () => false,
-  parse: () => new Failure(new Mismatch(0, [], 'nothing')),
-  [route]: () => new Junction([]),
-  [gaps]: () => [],
-  [preset]: () => new Map(),
-  [union]: targets => new Union(new Junction([]), targets.optic()),
-});
+const member = (name: string): Union.Member => {
+  const target: Union.Member = {
+    name: () => name,
+    rule: () => target,
+    restricting: grammar => grammar,
+    is: () => false,
+    parse: () => new Failure(new Mismatch(0, [], 'nothing')),
+    [route]: () => new Junction([]),
+    [gaps]: () => [],
+    [preset]: () => new Map(),
+    [union]: targets => new Union(new Junction([]), targets.optic()),
+  };
+
+  return target;
+};
 
 const HEAD = member('head');
 const ELEMENT = member('element');

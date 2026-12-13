@@ -8,6 +8,10 @@ import { Route } from './Route.js';
 import { type Steps } from './Steps.js';
 
 export namespace Routes {
+  export interface Target extends Route.Target {
+    rule(): Nonterminal.Rule<string>;
+  }
+
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
   export type Fallbacks = (expression: Expression<CodePoint>) => Steps.Fallback;
@@ -25,7 +29,7 @@ export namespace Routes {
 }
 
 export class Routes<
-  R extends Route.Target = Route.Target,
+  R extends Routes.Target = Routes.Target,
   F extends Route.Target = R,
 > implements Expression.Visitor<CodePoint, Routes.Visit, readonly Route<F>[]> {
   readonly #targets: readonly R[];
@@ -124,7 +128,7 @@ export class Routes<
     rule: Nonterminal.Rule<string>,
     { rules, at }: Routes.Visit
   ): readonly Route<F>[] {
-    const target = this.#targets.find(member => member === rule);
+    const target = this.#targets.find(member => member.rule() === rule);
 
     if (target) return [Route.to(this.#found(target, at))];
 

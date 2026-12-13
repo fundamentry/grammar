@@ -1,16 +1,8 @@
-import {
-  Codec,
-  gaps,
-  Junction,
-  Route,
-  route,
-  type Routing,
-} from '#project/codec';
+import { Codec } from '#project/codec';
 import { type Node, type Nonterminal } from '#project/tree';
 
 import { Production } from './Production.js';
 import { type Rule } from './Rule.js';
-import { reach, type Selection } from './Selection.js';
 
 export class Restricted<const Name extends string, Elements extends Node>
   extends Production<Name, Elements>
@@ -18,40 +10,41 @@ export class Restricted<const Name extends string, Elements extends Node>
 {
   readonly #rule: Rule<Name, Elements>;
 
-  constructor(rule: Rule<Name, Elements>, elements: Codec<Elements>) {
+  readonly #characters: readonly (readonly Codec.CharacterSet[])[];
+
+  constructor(
+    rule: Rule<Name, Elements>,
+    characters: readonly (readonly Codec.CharacterSet[])[]
+  ) {
     super(
       Codec.named(
         () => rule,
-        () => elements
+        () => this.restricting(rule.elements())
       )
     );
 
     this.#rule = rule;
+    this.#characters = characters;
   }
 
   name(): Name {
     return this.#rule.name();
   }
 
+  override rule(): Rule<Name, Elements> {
+    return this.#rule;
+  }
+
   override restricted(
     ...characters: readonly Codec.CharacterSet[]
   ): Restricted<Name, Elements> {
-    return new Restricted(
-      this.#rule,
-      this.elements().restricted(...characters)
-    );
+    return new Restricted(this.#rule, [...this.#characters, characters]);
   }
 
-  [reach](routes: Routing): Selection.Reached<this> {
-    const junction = routes[route](this.#rule)
-      .required([this])
-      .andThen(() => new Junction([Route.to(this)]));
-
-    return {
-      step: slots => junction.optic(slots),
-      grammar: this,
-      gaps: routes[gaps](this.#rule),
-      removing: (node, slots) => junction.removing(node, slots),
-    };
+  override restricting<V extends Node>(grammar: Codec<V>): Codec<V> {
+    return this.#characters.reduce(
+      (restricted, kept) => restricted.restricted(...kept),
+      grammar
+    );
   }
 }

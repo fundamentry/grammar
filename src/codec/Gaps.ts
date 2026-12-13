@@ -12,9 +12,9 @@ export class Gaps implements Expression.Visitor<
 > {
   static readonly #here: readonly string[] = [''];
 
-  readonly #targets: readonly Nonterminal.Rule<string>[];
+  readonly #targets: readonly Pick<Routes.Target, 'rule'>[];
 
-  constructor(targets: readonly Nonterminal.Rule<string>[]) {
+  constructor(targets: readonly Pick<Routes.Target, 'rule'>[]) {
     this.#targets = targets;
   }
 
@@ -71,7 +71,7 @@ export class Gaps implements Expression.Visitor<
     rule: Nonterminal.Rule<string>,
     rules: Routes.Rules
   ): readonly string[] {
-    if (this.#targets.includes(rule)) return [];
+    if (this.#targets.some(target => target.rule() === rule)) return [];
 
     return rules.has(rule)
       ? Gaps.#here

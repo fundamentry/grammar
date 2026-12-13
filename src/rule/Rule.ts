@@ -1,12 +1,8 @@
-import { Option } from '@fundamentry/coproduct';
-
 import {
   Codec,
   type Defaults,
-  gaps,
   members,
   type preset,
-  route,
   type Routing,
   type Union,
 } from '#project/codec';
@@ -15,7 +11,7 @@ import { type Node, Nonterminal } from '#project/tree';
 import { Production } from './Production.js';
 import { Restricted } from './Restricted.js';
 import { Rules } from './Rules.js';
-import { reach, type Selection } from './Selection.js';
+import { type reach, type Selection } from './Selection.js';
 
 export namespace Rule {
   export interface Any<Name extends string = string, N extends Node = Node> {
@@ -94,24 +90,18 @@ export class Rule<
   override restricted(
     ...characters: readonly Codec.CharacterSet[]
   ): Restricted<Name, Elements> {
-    return new Restricted(this, this.elements().restricted(...characters));
+    return new Restricted(this, [characters]);
+  }
+
+  override rule(): this {
+    return this;
+  }
+
+  override restricting<V extends Node>(grammar: Codec<V>): Codec<V> {
+    return grammar;
   }
 
   is(node: Node): node is Nonterminal<Name, Elements> {
     return node instanceof Nonterminal && node.rule() === this;
-  }
-
-  [reach](routes: Routing): Selection.Reached<Codec<Node> | this> {
-    const junction = routes[route](this).required([this]);
-    const [found] = junction.targets();
-
-    return {
-      step: slots => junction.optic(slots),
-      grammar: Option.from(found)
-        .map<Codec<Node> | this>(target => target.grammar())
-        .getOr(this),
-      gaps: routes[gaps](this),
-      removing: (node, slots) => junction.removing(node, slots),
-    };
   }
 }

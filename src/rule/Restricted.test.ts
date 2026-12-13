@@ -36,6 +36,22 @@ describe('Restricted', () => {
     });
   });
 
+  describe('rule', () => {
+    it('must stand for the rule it restricts', () => {
+      expect(USER.restricted(ASCII).rule()).toBe(USER);
+    });
+  });
+
+  describe('restricting', () => {
+    it('must restrict a grammar to its characters', () => {
+      const restricting = NAME.restricted(ASCII).restricted(['@', 'm']);
+
+      expect(restricting.restricting(USER).parse('bea@him').ok()).toBe(true);
+      expect(restricting.restricting(USER).parse('bea@work').ok()).toBe(false);
+      expect(restricting.restricting(USER).parse('bé').ok()).toBe(false);
+    });
+  });
+
   describe('parse', () => {
     it('must parse into nodes of the rule it restricts', () => {
       const user = parsed(USER.restricted(ASCII), 'bob@home');
@@ -80,7 +96,7 @@ describe('Restricted', () => {
 
   describe('in', () => {
     it('must select within its characters', () => {
-      const tree = parsed(USER, 'bob@home');
+      const tree = parsed(USER, 'bob@him');
       const host = USER.restricted(ASCII).in(tree).to(HOST);
 
       expect(host.set('@work')).toEqual(new Success(parsed(USER, 'bob@work')));
@@ -130,6 +146,17 @@ describe('Restricted', () => {
       expect(host.set('@work').map(String)).toEqual(new Success('bob@work'));
       expect(host.set('@été').ok()).toBe(false);
       expect(() => host.set(parsed(HOST, '@été'))).toThrow(RangeError);
+    });
+
+    it('must keep the place it reaches within the characters both keep', () => {
+      const tree = parsed(USER, 'bob@him');
+      const host = USER.restricted(ASCII)
+        .in(tree)
+        .to(HOST.restricted(['@', 'm']));
+
+      expect(host.set('@kim').map(String)).toEqual(new Success('bob@kim'));
+      expect(host.set('@zoe').ok()).toBe(false);
+      expect(host.set('@é').ok()).toBe(false);
     });
 
     it('must switch away from the place it reaches, keeping the parts', () => {

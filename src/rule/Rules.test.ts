@@ -152,6 +152,20 @@ describe('Rules', () => {
       expect(letter.set('b').map(String)).toEqual(new Success('b1'));
       expect(letter.set('z').ok()).toBe(false);
     });
+
+    it('must be reached within the characters it keeps', () => {
+      const PAIR = new Rule('pair', codec => codec.sequence(ALPHA, DIGIT));
+      const pair = PAIR.parse('a1');
+
+      assert(pair.ok());
+
+      const letter = PAIR.in(pair.value()).to(
+        Rule.any(ALPHA).restricted(['a', 'm'])
+      );
+
+      expect(letter.set('b').map(String)).toEqual(new Success('b1'));
+      expect(letter.set('z').ok()).toBe(false);
+    });
   });
 
   describe('name', () => {

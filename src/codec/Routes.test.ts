@@ -31,9 +31,10 @@ import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { Slots } from './Slots.js';
 
-const ruleNamed = (name: string): Route.Target => {
-  const rule: Route.Target = {
+const ruleNamed = (name: string): Routes.Target => {
+  const rule: Routes.Target = {
     name: () => name,
+    rule: () => rule,
     is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
   };
 
@@ -76,6 +77,25 @@ describe('Routes', () => {
 
       assert(route);
       expect(route.optic(Slots.edit).preview(found).ok()).toBe(true);
+    });
+
+    it('must lead to a target standing for the rule', () => {
+      const STANDING: Routes.Target = {
+        name: () => 'standing',
+        rule: () => TARGET,
+        is: () => true,
+      };
+
+      const [route, ...others] = new Routes(
+        [STANDING],
+        () => fallback(new Failure(new Named('default'))),
+        itself
+      ).from(new Concatenation([letter, target]));
+
+      assert(route);
+      expect(others).toEqual([]);
+      expect(route.target()).toBe(STANDING);
+      expect(String(route)).toBe('/sequence[1]/standing');
     });
 
     it('must lead through a concatenation to the element at the index', () => {

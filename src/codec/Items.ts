@@ -6,7 +6,6 @@ import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Found } from './Found.js';
 import { type Junction } from './Junction.js';
-import { type Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
 import { type members, type Union } from './Union.js';
 import { write, Writer } from './Writer.js';
@@ -39,7 +38,7 @@ export class Items<A extends Node> implements Routing {
     ]);
   }
 
-  [route](target: Route.Target): Junction<Found> {
+  [route](target: Routing.Target): Junction<Found> {
     return this.#head[route](target).or(this.#element[route](target));
   }
 

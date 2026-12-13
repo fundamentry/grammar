@@ -180,6 +180,20 @@ describe('Rule', () => {
     });
   });
 
+  describe('rule', () => {
+    it('must stand for itself', () => {
+      expect(DIGIT.rule()).toBe(DIGIT);
+    });
+  });
+
+  describe('restricting', () => {
+    it('must leave a grammar as it is', () => {
+      const elements = DIGIT.elements();
+
+      expect(DIGIT.restricting(elements)).toBe(elements);
+    });
+  });
+
   describe('node', () => {
     it('must make a nonterminal of the rule', () => {
       const node = DIGIT.node(seven);

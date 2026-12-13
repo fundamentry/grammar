@@ -7,10 +7,10 @@ import { Character, type Node, Nonterminal } from '#project/tree';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Found } from './Found.js';
-import { type Route } from './Route.js';
+import { type Routing } from './Routing.js';
 
 class Exposed extends Codec<Node> {
-  static found(target: Route.Target): Found {
+  static found(target: Routing.Target): Found {
     return new Found(
       target,
       new Exposed(
@@ -23,8 +23,10 @@ class Exposed extends Codec<Node> {
   }
 }
 
-const DIGIT: Route.Target = {
+const DIGIT: Routing.Target = {
   name: () => 'DIGIT',
+  rule: () => DIGIT,
+  restricting: grammar => grammar,
   is: (node: Node) => node instanceof Nonterminal && node.rule() === DIGIT,
 };
 
@@ -35,6 +37,23 @@ describe('Found', () => {
   describe('name', () => {
     it('must be the name of its target', () => {
       expect(Exposed.found(DIGIT).name()).toBe('DIGIT');
+    });
+  });
+
+  describe('rule', () => {
+    it('must be the rule its target stands for', () => {
+      expect(Exposed.found(DIGIT).rule()).toBe(DIGIT);
+    });
+  });
+
+  describe('restricting', () => {
+    it('must restrict a grammar as its target does', () => {
+      const kept = Exposed.found(DIGIT).grammar();
+      const RESTRICTED: Routing.Target = { ...DIGIT, restricting: () => kept };
+
+      expect(
+        Exposed.found(RESTRICTED).restricting(Exposed.found(DIGIT).grammar())
+      ).toBe(kept);
     });
   });
 

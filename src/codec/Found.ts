@@ -1,16 +1,16 @@
-import { type Node } from '#project/tree';
+import { type Node, type Nonterminal } from '#project/tree';
 
 import { type Codec } from './Codec.js';
 import { Forwarding } from './Forwarding.js';
-import { type Route } from './Route.js';
+import { type Routing } from './Routing.js';
 import { type Union } from './Union.js';
 
 export class Found extends Forwarding implements Union.Member {
-  readonly #target: Route.Target;
+  readonly #target: Routing.Target;
 
   readonly #grammar: Codec<Node>;
 
-  constructor(target: Route.Target, grammar: Codec<Node>) {
+  constructor(target: Routing.Target, grammar: Codec<Node>) {
     super();
 
     this.#target = target;
@@ -19,6 +19,14 @@ export class Found extends Forwarding implements Union.Member {
 
   name(): string {
     return this.#target.name();
+  }
+
+  rule(): Nonterminal.Rule<string> {
+    return this.#target.rule();
+  }
+
+  restricting(grammar: Codec<Node>): Codec<Node> {
+    return this.#target.restricting(grammar);
   }
 
   grammar(): Codec<Node> {

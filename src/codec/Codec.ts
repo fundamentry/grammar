@@ -55,7 +55,7 @@ import { Parts } from './Parts.js';
 import { Restriction } from './Restriction.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
-import { gaps, route, union } from './Routing.js';
+import { gaps, route, type Routing, union } from './Routing.js';
 import { Separating } from './Separating.js';
 import { members, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
@@ -99,9 +99,10 @@ export class Codec<in out Value extends Node> {
 
   #printer?: Printer<CodePoint>;
 
-  static readonly #found = new Cache<Expression<CodePoint>, Found>(
-    new WeakMap()
-  );
+  static readonly #found = new Cache<
+    Routing.Target,
+    Cache<Expression<CodePoint>, Found>
+  >(new WeakMap());
 
   readonly #routed = new Cache<Nonterminal.Rule<string>, Junction<Found>>(
     new WeakMap()
@@ -300,7 +301,7 @@ export class Codec<in out Value extends Node> {
     return new Map([[this.#expression, text]]);
   }
 
-  [route](target: Route.Target): Junction<Found> {
+  [route](target: Routing.Target): Junction<Found> {
     return this.#routed.get(
       target,
       () => new Junction(Codec.#routes([target]).exclusive(this.#expression))
@@ -513,17 +514,19 @@ export class Codec<in out Value extends Node> {
     );
   }
 
-  static #routes<R extends Route.Target>(
+  static #routes<R extends Routing.Target>(
     targets: readonly R[]
   ): Routes<R, Found> {
     return new Routes(
       targets,
       expression => new Codec(expression),
       (target, expression) =>
-        Codec.#found.get(
-          expression,
-          () => new Found(target, new Codec(expression))
-        )
+        Codec.#found
+          .get(target, () => new Cache(new WeakMap()))
+          .get(
+            expression,
+            () => new Found(target, target.restricting(new Codec(expression)))
+          )
     );
   }
 

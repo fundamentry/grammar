@@ -7,12 +7,11 @@ import { type Node, Nonterminal } from '#project/tree';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Forwarding } from './Forwarding.js';
-import { type Route } from './Route.js';
-import { gaps, route, union } from './Routing.js';
+import { gaps, route, type Routing, union } from './Routing.js';
 import { members } from './Union.js';
 
 class Exposed extends Codec<Node> {
-  static rule(target: Route.Target): Exposed {
+  static rule(target: Routing.Target): Exposed {
     return new Exposed(
       Codec.named(
         () => target,
@@ -36,8 +35,10 @@ class Forwarded extends Forwarding {
   }
 }
 
-const DIGIT: Route.Target = {
+const DIGIT: Routing.Target = {
   name: () => 'DIGIT',
+  rule: () => DIGIT,
+  restricting: grammar => grammar,
   is: (node: Node) => node instanceof Nonterminal && node.rule() === DIGIT,
 };
 

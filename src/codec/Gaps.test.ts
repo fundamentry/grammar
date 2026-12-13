@@ -32,8 +32,8 @@ const letter = new Terminal(
   new Characters(RangeSet.of(Range.singleton(CodePoint.of('a'))))
 );
 
-const TARGET = { name: () => 'target' };
-const OTHER = { name: () => 'other' };
+const TARGET = { name: () => 'target', rule: () => TARGET };
+const OTHER = { name: () => 'other', rule: () => OTHER };
 
 const target = new Rule(letter, () => TARGET);
 
@@ -44,6 +44,12 @@ describe('Gaps', () => {
   describe('from', () => {
     it('must find none in the target itself', () => {
       expect(gaps(target)).toEqual([]);
+    });
+
+    it('must find none in the rule a target stands for', () => {
+      const STANDING = { rule: () => TARGET };
+
+      expect(new Gaps([STANDING]).from(target)).toEqual([]);
     });
 
     it('must find one where the target does not occur', () => {
@@ -107,7 +113,7 @@ describe('Gaps', () => {
     });
 
     it('must find none for any of several targets', () => {
-      const SECOND = { name: () => 'second' };
+      const SECOND = { name: () => 'second', rule: () => SECOND };
 
       expect(
         new Gaps([TARGET, SECOND]).from(
