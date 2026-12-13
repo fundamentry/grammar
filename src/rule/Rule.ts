@@ -1,3 +1,5 @@
+import { Option } from '@fundamentry/coproduct';
+
 import {
   Codec,
   type Defaults,
@@ -97,12 +99,15 @@ export class Rule<
     return [this];
   }
 
-  [reach](routes: Routing): Selection.Reached<this> {
+  [reach](routes: Routing): Selection.Reached<Codec<Node> | this> {
     const junction = routes[route](this).required([this]);
+    const [found] = junction.targets();
 
     return {
       step: slots => junction.optic(slots),
-      grammar: this,
+      grammar: Option.from(found)
+        .map<Codec<Node> | this>(target => target.grammar())
+        .getOr(this),
       gaps: routes[gaps](this),
       removing: (node, slots) => junction.removing(node, slots),
     };

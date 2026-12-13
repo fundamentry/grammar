@@ -6,9 +6,11 @@ import {
   Present,
   type Result,
 } from '@fundamentry/coproduct';
+import { CodePoint } from '@fundamentry/scalar';
 
 import { type Codec, Displacement } from '#project/codec';
 import {
+  Character,
   Focus,
   Loss,
   type Node,
@@ -379,6 +381,15 @@ describe('Selection', () => {
         codec.sequence(codec.literal(':'), NUMBER).optional()
       )
     );
+
+    it('must refuse a node of the rule that the rule cannot print', () => {
+      const tree = parsed(SIGNED, '1');
+      const letter = DIGIT.node(new Character(CodePoint.of('x')));
+
+      expect(() => SIGNED.in(tree).to(DIGIT).set(letter)).toThrow(
+        new RangeError("'x' cannot take the place of /signed/choice[0]/DIGIT")
+      );
+    });
 
     it('must narrow to the one place of a rule within another', () => {
       expect(

@@ -47,6 +47,7 @@ import { Caseless } from './Caseless.js';
 import { CharacterSet } from './CharacterSet.js';
 import { Defaults, preset } from './Defaults.js';
 import { Emptiable } from './Emptiable.js';
+import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
@@ -98,10 +99,13 @@ export class Codec<in out Value extends Node> {
 
   #printer?: Printer<CodePoint>;
 
-  readonly #routed = new Cache<
-    Nonterminal.Rule<string>,
-    Junction<Route.Target>
-  >(new WeakMap());
+  static readonly #found = new Cache<Expression<CodePoint>, Found>(
+    new WeakMap()
+  );
+
+  readonly #routed = new Cache<Nonterminal.Rule<string>, Junction<Found>>(
+    new WeakMap()
+  );
 
   readonly #unions = new Cache<object, readonly Route<Union.Member>[]>(
     new WeakMap()
@@ -296,7 +300,7 @@ export class Codec<in out Value extends Node> {
     return new Map([[this.#expression, text]]);
   }
 
-  [route](target: Route.Target): Junction<Route.Target> {
+  [route](target: Route.Target): Junction<Found> {
     return this.#routed.get(
       target,
       () => new Junction(Codec.#routes([target]).exclusive(this.#expression))
@@ -509,8 +513,18 @@ export class Codec<in out Value extends Node> {
     );
   }
 
-  static #routes<R extends Route.Target>(targets: readonly R[]): Routes<R> {
-    return new Routes(targets, expression => new Codec(expression));
+  static #routes<R extends Route.Target>(
+    targets: readonly R[]
+  ): Routes<R, Found> {
+    return new Routes(
+      targets,
+      expression => new Codec(expression),
+      (target, expression) =>
+        Codec.#found.get(
+          expression,
+          () => new Found(target, new Codec(expression))
+        )
+    );
   }
 
   static #verified<Source, Value, Reason>(

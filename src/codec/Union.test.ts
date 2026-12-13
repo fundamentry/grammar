@@ -5,7 +5,7 @@ import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
-import { type Expression, Reference } from '#project/expression';
+import { Concatenation, type Expression, Reference } from '#project/expression';
 import { Mismatch } from '#project/mismatch';
 import {
   Character,
@@ -16,7 +16,9 @@ import {
   Option,
 } from '#project/tree';
 
+import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
+import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
@@ -24,6 +26,12 @@ import { gaps, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
 import { write } from './Writer.js';
+
+class Exposed extends Codec<Node> {
+  static found(target: Route.Target): Found {
+    return new Found(target, new Exposed(new Concatenation([])));
+  }
+}
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
@@ -40,7 +48,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
       accepts.test(text)
         ? new Success(new Nonterminal(rule, character(text)))
         : new Failure(new Mismatch(0, [new Named(name)], `'${text}'`)),
-    [route]: target => new Junction([within(target)]),
+    [route]: target => new Junction([within(Exposed.found(target))]),
     [gaps]: () => [`/${name}`],
     [preset]: () => new Map(),
     [union]: targets =>

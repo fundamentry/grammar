@@ -2,6 +2,8 @@ export { Codec } from './Codec.js';
 export { type Defaults, preset } from './Defaults.js';
 export { Displaced } from './Displaced.js';
 export { Displacement } from './Displacement.js';
+export { Forwarding } from './Forwarding.js';
+export { type Found } from './Found.js';
 export { Items } from './Items.js';
 export { Junction } from './Junction.js';
 export { type Route } from './Route.js';

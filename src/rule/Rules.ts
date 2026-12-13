@@ -3,13 +3,9 @@ import { Option } from '@fundamentry/coproduct';
 
 import {
   type Codec,
-  type Defaults,
+  Forwarding,
   gaps,
-  preset,
-  type Junction,
-  type Route,
   members,
-  route,
   type Routing,
   union,
   Union,
@@ -40,7 +36,7 @@ export namespace Rules {
 export class Rules<
   const R extends readonly Rule.Any[],
   const Name extends string = string,
-> {
+> extends Forwarding {
   readonly #rules: Rules.Of<R>;
 
   readonly #name: Name;
@@ -48,6 +44,8 @@ export class Rules<
   readonly #union: Union<Rule.Selected<R[number]>>;
 
   constructor(rules: Rules.Of<R>, name: Name) {
+    super();
+
     this.#rules = rules;
     this.#name = name;
     this.#union = Union.of(this);
@@ -106,22 +104,8 @@ export class Rules<
     };
   }
 
-  [preset](text: string): Defaults.Presets {
-    return this.#union[preset](text);
-  }
-
-  [route](target: Route.Target): Junction<Route.Target> {
-    return this.#union[route](target);
-  }
-
-  [gaps](
-    targets: Pick<Union.Targets<Node>, typeof members>
-  ): readonly string[] {
-    return this.#union[gaps](targets);
-  }
-
-  [union]<B extends Node>(targets: Union.Targets<B>): Union<B> {
-    return this.#union[union](targets);
+  protected forwarded(): Union<Rule.Selected<R[number]>> {
+    return this.#union;
   }
 
   [write]<T extends Node>(

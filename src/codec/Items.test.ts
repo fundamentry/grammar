@@ -104,7 +104,13 @@ describe('Items', () => {
         )
         .many();
 
-      expect(within.items()[route](inner).targets()).toEqual([inner]);
+      expect(
+        within
+          .items()
+          [route](inner)
+          .targets()
+          .map(target => target.name())
+      ).toEqual(['inner']);
       expect(items()[route](inner).targets()).toEqual([]);
     });
   });

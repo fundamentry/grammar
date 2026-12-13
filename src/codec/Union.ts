@@ -11,6 +11,7 @@ import { type Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
+import { type Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Route } from './Route.js';
 import { gaps, route, type Routing, union } from './Routing.js';
@@ -76,7 +77,7 @@ export class Union<A extends Node> {
     );
   }
 
-  [route](target: Route.Target): Junction<Route.Target> {
+  [route](target: Route.Target): Junction<Found> {
     return this.#junction.andThen(member => member[route](target));
   }
 

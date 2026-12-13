@@ -11,27 +11,46 @@ export namespace Routes {
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
   export type Fallbacks = (expression: Expression<CodePoint>) => Steps.Fallback;
+
+  export type Finding<in R, out F> = (
+    target: R,
+    expression: Expression<CodePoint>
+  ) => F;
+
+  export interface Visit {
+    readonly rules: Rules;
+
+    readonly at: Expression<CodePoint>;
+  }
 }
 
 export class Routes<
   R extends Route.Target = Route.Target,
-> implements Expression.Visitor<CodePoint, Routes.Rules, readonly Route<R>[]> {
+  F extends Route.Target = R,
+> implements Expression.Visitor<CodePoint, Routes.Visit, readonly Route<F>[]> {
   readonly #targets: readonly R[];
 
   readonly #fallbacks: Routes.Fallbacks;
 
-  constructor(targets: readonly R[], fallbacks: Routes.Fallbacks) {
+  readonly #found: Routes.Finding<R, F>;
+
+  constructor(
+    targets: readonly R[],
+    fallbacks: Routes.Fallbacks,
+    found: Routes.Finding<R, F>
+  ) {
     this.#targets = targets;
     this.#fallbacks = fallbacks;
+    this.#found = found;
   }
 
-  from(expression: Expression<CodePoint>): readonly Route<R>[] {
-    return expression.accept(this, new Set());
+  from(expression: Expression<CodePoint>): readonly Route<F>[] {
+    return this.#visit(expression, new Set());
   }
 
-  exclusive(expression: Expression<CodePoint>): readonly Route<R>[] {
+  exclusive(expression: Expression<CodePoint>): readonly Route<F>[] {
     const routes = this.from(expression);
-    const [clash] = routes.flatMap((route: Route<R>, index) =>
+    const [clash] = routes.flatMap((route: Route<F>, index) =>
       routes
         .slice(index + 1)
         .filter(other => !route.excludes(other))
@@ -43,27 +62,27 @@ export class Routes<
     return routes;
   }
 
-  terminal(): readonly Route<R>[] {
+  terminal(): readonly Route<F>[] {
     return [];
   }
 
   concatenation(
     elements: readonly Expression<CodePoint>[],
-    rules: Routes.Rules
-  ): readonly Route<R>[] {
+    { rules }: Routes.Visit
+  ): readonly Route<F>[] {
     return elements.flatMap((element, index) =>
-      element
-        .accept(this, rules)
-        .map(route => route.after(Move.sequence(index)))
+      this.#visit(element, rules).map(route =>
+        route.after(Move.sequence(index))
+      )
     );
   }
 
   alternation(
     alternatives: Expression.Alternatives<CodePoint>,
-    rules: Routes.Rules
-  ): readonly Route<R>[] {
+    { rules }: Routes.Visit
+  ): readonly Route<F>[] {
     return alternatives.flatMap((alternative, index) =>
-      alternative.accept(this, rules).map(route =>
+      this.#visit(alternative, rules).map(route =>
         route.after(
           Move.choice(
             index,
@@ -77,49 +96,56 @@ export class Routes<
 
   optional(
     element: Expression<CodePoint>,
-    rules: Routes.Rules
-  ): readonly Route<R>[] {
-    return element
-      .accept(this, rules)
-      .map(route => route.after(Move.option(this.#fallbacks(element))));
+    { rules }: Routes.Visit
+  ): readonly Route<F>[] {
+    return this.#visit(element, rules).map(route =>
+      route.after(Move.option(this.#fallbacks(element)))
+    );
   }
 
-  repetition(): readonly Route<R>[] {
+  repetition(): readonly Route<F>[] {
     return [];
   }
 
-  separated(): readonly Route<R>[] {
+  separated(): readonly Route<F>[] {
     return [];
   }
 
   label(
     element: Expression<CodePoint>,
     _: unknown,
-    rules: Routes.Rules
-  ): readonly Route<R>[] {
-    return element.accept(this, rules);
+    { rules }: Routes.Visit
+  ): readonly Route<F>[] {
+    return this.#visit(element, rules);
   }
 
   rule(
     element: Expression<CodePoint>,
     rule: Nonterminal.Rule<string>,
-    rules: Routes.Rules
-  ): readonly Route<R>[] {
+    { rules, at }: Routes.Visit
+  ): readonly Route<F>[] {
     const target = this.#targets.find(member => member === rule);
 
-    if (target) return [Route.to(target)];
+    if (target) return [Route.to(this.#found(target, at))];
 
     return rules.has(rule)
       ? []
-      : element
-          .accept(this, new Set(rules).add(rule))
-          .map(route => route.after(Move.rule(rule)));
+      : this.#visit(element, new Set(rules).add(rule)).map(route =>
+          route.after(Move.rule(rule))
+        );
   }
 
   reference(
     target: () => Expression<CodePoint>,
+    { rules }: Routes.Visit
+  ): readonly Route<F>[] {
+    return this.#visit(target(), rules);
+  }
+
+  #visit(
+    expression: Expression<CodePoint>,
     rules: Routes.Rules
-  ): readonly Route<R>[] {
-    return target().accept(this, rules);
+  ): readonly Route<F>[] {
+    return expression.accept(this, { rules, at: expression });
   }
 }

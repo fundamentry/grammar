@@ -42,6 +42,8 @@ const ruleNamed = (name: string): Route.Target => {
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
+const itself = (target: Route.Target) => target;
+
 const conversion = PartialIso.of<CodePoint, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
@@ -61,9 +63,11 @@ const target = new Rule(letter, () => TARGET);
 const found = new Nonterminal(TARGET, A);
 
 const routes = (expression: Expression<CodePoint>) =>
-  new Routes([TARGET], () => fallback(new Failure(new Named('default')))).from(
-    expression
-  );
+  new Routes(
+    [TARGET],
+    () => fallback(new Failure(new Named('default'))),
+    itself
+  ).from(expression);
 
 describe('Routes', () => {
   describe('from', () => {
@@ -101,8 +105,10 @@ describe('Routes', () => {
     });
 
     it('must create the alternative from its default', () => {
-      const [route] = new Routes([TARGET], () =>
-        fallback(new Success(found))
+      const [route] = new Routes(
+        [TARGET],
+        () => fallback(new Success(found)),
+        itself
       ).from(new Alternation([letter, target]));
 
       assert(route);
@@ -118,8 +124,10 @@ describe('Routes', () => {
     });
 
     it('must lead through an option to its value', () => {
-      const [route] = new Routes([TARGET], () =>
-        fallback(new Success(found))
+      const [route] = new Routes(
+        [TARGET],
+        () => fallback(new Success(found)),
+        itself
       ).from(new Optional(target));
 
       assert(route);
@@ -139,8 +147,10 @@ describe('Routes', () => {
       const second = new Rule(letter, () => SECOND);
 
       expect(
-        new Routes([TARGET, SECOND], () =>
-          fallback(new Failure(new Named('default')))
+        new Routes(
+          [TARGET, SECOND],
+          () => fallback(new Failure(new Named('default'))),
+          itself
         )
           .from(new Concatenation([target, second]))
           .map(String)
@@ -151,8 +161,10 @@ describe('Routes', () => {
       const outer = new Rule(target, () => OTHER);
 
       expect(
-        new Routes([TARGET, OTHER], () =>
-          fallback(new Failure(new Named('default')))
+        new Routes(
+          [TARGET, OTHER],
+          () => fallback(new Failure(new Named('default'))),
+          itself
         )
           .from(outer)
           .map(String)
@@ -203,6 +215,25 @@ describe('Routes', () => {
       expect(routes(new Concatenation([target, target]))).toHaveLength(2);
     });
 
+    it('must find the target where its rule occurs', () => {
+      const places: Expression<CodePoint>[] = [];
+
+      new Routes(
+        [TARGET],
+        () => fallback(new Failure(new Named('default'))),
+        (rule, expression) => {
+          places.push(expression);
+
+          return rule;
+        }
+      ).from(new Concatenation([letter, target]));
+
+      const [place, ...others] = places;
+
+      expect(place).toBe(target);
+      expect(others).toEqual([]);
+    });
+
     it('must find no route where the target does not occur', () => {
       expect(routes(letter)).toEqual([]);
     });
@@ -213,8 +244,10 @@ describe('Routes', () => {
     const second = new Rule(letter, () => SECOND);
 
     const exclusive = (expression: Expression<CodePoint>) =>
-      new Routes([TARGET, SECOND], () =>
-        fallback(new Failure(new Named('default')))
+      new Routes(
+        [TARGET, SECOND],
+        () => fallback(new Failure(new Named('default'))),
+        itself
       ).exclusive(expression);
 
     it('must return routes that branch only where an alternative is chosen', () => {
