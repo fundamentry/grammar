@@ -21,27 +21,31 @@ export class Writer<N = Node, E = Mismatch> {
   }
 
   write<T>(place: Writer.Place<T, N>): Result<T, E | Mismatch> {
-    const failures: Failure<E>[] = [];
-
     try {
-      const written = place.modify(node =>
-        this.#rewrite(node).match({
-          onSuccess: rewritten => rewritten,
-          onFailure: refusal => {
-            failures.push(new Failure(refusal));
-
-            return node;
-          },
-        })
-      );
-
-      const [failure] = failures;
-
-      return failure ?? new Success(written);
+      return this.rewrite(place);
     } catch (error) {
       if (error instanceof Unbuilt) return new Failure(error.mismatch());
 
       throw error;
     }
+  }
+
+  rewrite<T>(place: Writer.Place<T, N>): Result<T, E> {
+    const failures: Failure<E>[] = [];
+
+    const written = place.modify(node =>
+      this.#rewrite(node).match({
+        onSuccess: rewritten => rewritten,
+        onFailure: refusal => {
+          failures.push(new Failure(refusal));
+
+          return node;
+        },
+      })
+    );
+
+    const [failure] = failures;
+
+    return failure ?? new Success(written);
   }
 }

@@ -1068,6 +1068,29 @@ describe('Selection', () => {
       );
     });
 
+    it('must refuse text it does not accept over an alternative that cannot be built', () => {
+      const RELATIVE = new Rule('relative-ref', codec =>
+        codec.choice(
+          codec.sequence(codec.literal('//'), AUTHORITY, ABEMPTY),
+          ROOTLESS,
+          EMPTY
+        )
+      );
+      const REFERENCE = new Rule('reference', codec =>
+        codec.choice(URI, RELATIVE)
+      );
+
+      const result = REFERENCE.in(parsed(REFERENCE, ''))
+        .to(AUTHORITY.as('authority'))
+        .keeping(PATH)
+        .set('a!');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe(
+        'Expected ALPHA, ":", or end of input, got \'!\''
+      );
+    });
+
     it('must refuse to switch to set any of several rules from text when a kept part cannot follow', () => {
       const result = URI.in(parsed(URI, 'a:b'))
         .to(HIER)

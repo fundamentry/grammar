@@ -5,6 +5,7 @@ import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
+import { Mismatch } from '#project/mismatch';
 import {
   Character,
   Choice,
@@ -196,7 +197,7 @@ describe('Junction', () => {
     };
 
     it('must not switch without kept parts', () => {
-      const create = vi.fn(() => tree);
+      const create = vi.fn(() => new Success(tree));
 
       expect(among([first]).switching(tree, Slots.fill, create)).toEqual(
         new Absent()
@@ -205,7 +206,7 @@ describe('Junction', () => {
     });
 
     it('must not switch where no route meets another alternative', () => {
-      const create = vi.fn(() => tree);
+      const create = vi.fn(() => new Success(tree));
 
       expect(
         among([optional(FIRST)]).switching(
@@ -224,7 +225,7 @@ describe('Junction', () => {
         among([first, third]).switching(
           tree,
           Slots.fill.keeping([kept]),
-          route => (route === first ? unbuilt() : switched)
+          route => (route === first ? unbuilt() : new Success(switched))
         )
       ).toEqual(new Present(switched));
     });
@@ -237,7 +238,7 @@ describe('Junction', () => {
         among([first, third]).switching(
           tree,
           Slots.fill.keeping([kept]),
-          route => (route === first ? lost : switched)
+          route => new Success(route === first ? lost : switched)
         )
       ).toEqual(new Present(switched));
     });
@@ -255,7 +256,32 @@ describe('Junction', () => {
         among([first, third]).switching(
           tree,
           Slots.fill.keeping([kept]),
-          route => (route === first ? unbuilt() : lost)
+          route => (route === first ? unbuilt() : new Success(lost))
+        )
+      ).toThrow(new Displaced(new Displacement('second', 'b')));
+    });
+
+    it('must refuse to fill with refused text over a route that cannot be built', () => {
+      const refused = new Mismatch(1, [new Named('third')], "' '");
+
+      expect(() =>
+        among([first, third]).switching(
+          tree,
+          Slots.fill.keeping([kept]),
+          route => (route === first ? unbuilt() : new Failure(refused))
+        )
+      ).toThrow(new Unbuilt(refused));
+    });
+
+    it('must refuse to fill with a lost kept part over refused text', () => {
+      const lost = new Choice(2, new Nonterminal(THIRD, character('c')));
+      const refused = new Mismatch(1, [new Named('first')], "' '");
+
+      expect(() =>
+        among([first, third]).switching(
+          tree,
+          Slots.fill.keeping([kept]),
+          route => (route === first ? new Failure(refused) : new Success(lost))
         )
       ).toThrow(new Displaced(new Displacement('second', 'b')));
     });

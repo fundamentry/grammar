@@ -8,7 +8,7 @@ import {
   Success,
 } from '@fundamentry/coproduct';
 
-import { type Mismatch } from '#project/mismatch';
+import { Mismatch } from '#project/mismatch';
 import { type Node, type Nonterminal } from '#project/tree';
 
 import { Displacement } from './Displacement.js';
@@ -18,7 +18,15 @@ import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
 
+export namespace Junction {
+  export type Reason = Unbuilt | Mismatch | Displacement;
+
+  export type Attempt = Result<Node, Reason>;
+}
+
 export class Junction<R extends Route.Target> {
+  static readonly #stages = [Unbuilt, Mismatch, Displacement];
+
   static readonly #alternatives = new Intl.ListFormat('en', {
     type: 'disjunction',
   });
@@ -79,8 +87,11 @@ export class Junction<R extends Route.Target> {
               this.fitting(node, route => create(node, route, update, slots))
             )
             .orElse(() =>
-              this.switching(node, slots, (route, switched) =>
-                create(node, route, update, switched)
+              this.switching(
+                node,
+                slots,
+                (route, switched) =>
+                  new Success(create(node, route, update, switched))
               )
             )
             .getOr(node)
@@ -112,25 +123,26 @@ export class Junction<R extends Route.Target> {
   switching(
     node: Node,
     slots: Slots,
-    create: (route: Route<R>, switched: Slots) => Node
+    create: (route: Route<R>, switched: Slots) => Result<Node, Mismatch>
   ): Option<Node> {
-    const attempt = (
-      route: Route<R>,
-      kept: Kept
-    ): Result<Node, Mismatch | Displacement> => {
+    const attempt = (route: Route<R>, kept: Kept): Junction.Attempt => {
       try {
-        const created = create(route, slots.presetting(kept.presets()));
-
-        return kept.lost(created).match<Result<Node, Mismatch | Displacement>>({
-          onPresent: displacement => new Failure(displacement),
-          onAbsent: () => new Success(created),
-        });
+        return create(route, slots.presetting(kept.presets())).flatMap(
+          created =>
+            kept.lost(created).match<Junction.Attempt>({
+              onPresent: displacement => new Failure(displacement),
+              onAbsent: () => new Success(created),
+            })
+        );
       } catch (error) {
-        if (error instanceof Unbuilt) return new Failure(error.mismatch());
+        if (error instanceof Unbuilt) return new Failure(error);
 
         throw error;
       }
     };
+
+    const stage = (reason: Junction.Reason) =>
+      Junction.#stages.findIndex(kind => reason instanceof kind);
 
     return slots.kept().flatMap(parts => {
       const [first, ...others] = this.#routes.flatMap(route =>
@@ -146,17 +158,18 @@ export class Junction<R extends Route.Target> {
             (result, next) =>
               result.orElse(reason =>
                 next().mapError(other =>
-                  other instanceof Displacement &&
-                  !(reason instanceof Displacement)
-                    ? other
-                    : reason
+                  stage(other) > stage(reason) ? other : reason
                 )
               ),
             firstAttempt()
           )
           .match({
             onSuccess: created => created,
-            onFailure: reason => slots.unbuilt(node, reason),
+            onFailure: reason =>
+              slots.unbuilt(
+                node,
+                reason instanceof Unbuilt ? reason.mismatch() : reason
+              ),
           })
       );
     });

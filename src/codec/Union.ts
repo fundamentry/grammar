@@ -17,7 +17,6 @@ import { Misfit } from './Misfit.js';
 import { Route } from './Route.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
-import { Unbuilt } from './Unbuilt.js';
 import { write, Writer } from './Writer.js';
 
 export const members: unique symbol = Symbol('members');
@@ -113,28 +112,17 @@ export class Union<A extends Node> {
         )
         .orElse(() =>
           this.#junction.fitting(node, way =>
-            Union.#created(
-              node,
-              way,
-              value => this.#parsed(way, update(String(value))),
-              slots
-            )
+            new Writer<Node, Mismatch | Misfit>(value =>
+              this.#parsed(way, update(String(value)))
+            ).write(Union.#place(node, way, slots))
           )
         )
         .orElse(() =>
           this.#junction
             .switching(node, slots, (way, switched) =>
-              Union.#created(
-                node,
-                way,
-                value => way.target().parse(update(String(value))),
-                switched
-              ).match({
-                onSuccess: created => created,
-                onFailure: mismatch => {
-                  throw new Unbuilt(mismatch);
-                },
-              })
+              new Writer(value =>
+                way.target().parse(update(String(value)))
+              ).rewrite(Union.#place(node, way, switched))
             )
             .map<Misfit.Written<Node>>(switched => new Success(switched))
         )
@@ -181,15 +169,14 @@ export class Union<A extends Node> {
     );
   }
 
-  static #created<E>(
+  static #place(
     node: Node,
     way: Route<Union.Member>,
-    parsed: (value: Node) => Result<Node, E>,
     slots: Slots
-  ): Result<Node, E | Mismatch> {
-    return new Writer<Node, E>(parsed).write({
+  ): Writer.Place<Node> {
+    return {
       modify: rewrite =>
         way.optic(slots).modify(Morphism.of(rewrite)).apply(node),
-    });
+    };
   }
 }
