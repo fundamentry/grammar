@@ -26,6 +26,18 @@ export class Misfit extends Data {
     this.#text = text;
   }
 
+  static of(
+    candidate: Misfit.Candidate,
+    text: string
+  ): Failure<Mismatch | Misfit> {
+    return new Failure(
+      candidate.parse(text).match<Mismatch | Misfit>({
+        onSuccess: () => new Misfit(candidate.name(), text),
+        onFailure: mismatch => mismatch,
+      })
+    );
+  }
+
   static among(
     candidates: readonly Misfit.Candidate[],
     text: string,

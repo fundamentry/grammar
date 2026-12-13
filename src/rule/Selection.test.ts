@@ -457,7 +457,37 @@ describe('Selection', () => {
       expect(String(set.value())).toBe('h:80');
     });
 
-    it('must not take another alternative to create a missing place', () => {
+    it('must refuse to take another alternative to create a missing place', () => {
+      const AMOUNT = new Rule('amount', codec =>
+        codec.choice(
+          codec.literal('+'),
+          codec.sequence(codec.literal('-'), NUMBER)
+        )
+      );
+
+      const result = AMOUNT.in(parsed(AMOUNT, '+')).to(NUMBER).set('5');
+
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Misfit('number', '5'));
+    });
+
+    it('must refuse text it does not accept for a missing place it cannot create', () => {
+      const AMOUNT = new Rule('amount', codec =>
+        codec.choice(
+          codec.literal('+'),
+          codec.sequence(codec.literal('-'), NUMBER)
+        )
+      );
+
+      const result = AMOUNT.in(parsed(AMOUNT, '+')).to(NUMBER).set('x');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe(
+        "Expected number or end of input, got 'x'"
+      );
+    });
+
+    it('must leave a missing place it cannot create when edited', () => {
       const AMOUNT = new Rule('amount', codec =>
         codec.choice(
           codec.literal('+'),
@@ -466,7 +496,9 @@ describe('Selection', () => {
       );
 
       const tree = parsed(AMOUNT, '+');
-      const result = AMOUNT.in(tree).to(NUMBER).set('5');
+      const result = AMOUNT.in(tree)
+        .to(NUMBER)
+        .edit(() => '5');
 
       assert(result.ok());
       expect(result.value()).toBe(tree);
@@ -704,7 +736,7 @@ describe('Selection', () => {
       expect(String(result.value())).toBe('h:');
     });
 
-    it('must not take another alternative to create a missing place', () => {
+    it('must refuse to take another alternative to create a missing place', () => {
       const NUMBER = new Rule('number', () => DIGIT.many());
 
       const AMOUNT = new Rule('amount', codec =>
@@ -714,11 +746,12 @@ describe('Selection', () => {
         )
       );
 
-      const tree = parsed(AMOUNT, '+');
-      const result = AMOUNT.in(tree).to(Rule.any(NUMBER)).set('5');
+      const result = AMOUNT.in(parsed(AMOUNT, '+'))
+        .to(Rule.any(NUMBER))
+        .set('5');
 
-      assert(result.ok());
-      expect(result.value()).toBe(tree);
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Misfit('number', '5'));
     });
 
     it('must remove whichever of the rules the tree has', () => {
@@ -1179,12 +1212,22 @@ describe('Selection', () => {
       expect(String(result.value())).toBe('a://h');
     });
 
-    it('must not switch without keeping', () => {
-      const tree = parsed(URI, 'a:/p');
-      const result = URI.in(tree).to(AUTHORITY).set('h');
+    it('must refuse to switch without keeping', () => {
+      const result = URI.in(parsed(URI, 'a:/p')).to(AUTHORITY).set('h');
 
-      assert(result.ok());
-      expect(result.value()).toBe(tree);
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Misfit('authority', 'h'));
+    });
+
+    it('must refuse text it does not accept without keeping', () => {
+      const result = URI.in(parsed(URI, 'a:/p'))
+        .to(AUTHORITY.as('authority'))
+        .set('a b');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe(
+        'Expected ALPHA, ":", or end of input, got \' \''
+      );
     });
 
     it('must take the first alternative that can be built', () => {

@@ -13,7 +13,7 @@ import {
   Settlement,
   type Displacement,
   type Items,
-  type Misfit,
+  Misfit,
   preset,
   type Routing,
   Slot,
@@ -106,10 +106,12 @@ export namespace Selection {
   export interface Source<T extends Node> {
     readonly path: (slots: Slots) => Focus<T, Node>;
 
+    readonly target: Misfit.Candidate;
+
     readonly removing: Removing;
   }
 
-  export interface Destination<H> {
+  export interface Destination<H> extends Misfit.Candidate {
     [reach](routes: Routing): Reached<H>;
   }
 
@@ -198,8 +200,33 @@ export class Selection<
     const place = this.#path(slots);
 
     return typeof value === 'string'
-      ? Displaced.caught(() => this.#grammar[write](place, () => value, slots))
+      ? this.#written(place, value, slots)
       : place.focus(this.#grammar.optic(slots)).set(value);
+  }
+
+  #written(
+    place: Focus<T, Node>,
+    text: string,
+    slots: Slots
+  ): Misfit.Written<T, Displacement> {
+    const placed: string[] = [];
+
+    const update = () => {
+      placed.push(text);
+
+      return text;
+    };
+
+    return Displaced.caught(() =>
+      this.#grammar[write](place, update, slots)
+    ).flatMap(tree =>
+      Maybe.from(this.#source)
+        .filter(() => placed.length === 0)
+        .map<Misfit.Written<T, Displacement>>(({ target }) =>
+          Misfit.of(target, text)
+        )
+        .getOr(new Success(tree))
+    );
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A> {
@@ -420,7 +447,7 @@ export class Selection<
       grammar,
       [...this.#gaps, ...gaps],
       undefined,
-      { path: this.#path, removing }
+      { path: this.#path, target, removing }
     );
   }
 

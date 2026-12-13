@@ -22,6 +22,20 @@ const DIGIT = candidate('DIGIT', /^\d$/u);
 const ALPHA = candidate('ALPHA', /^[a-z]$/u);
 
 describe('Misfit', () => {
+  describe('of', () => {
+    it('must refuse text the candidate accepts as a misfit of the candidate', () => {
+      expect(Misfit.of(ALPHA, 'a')).toEqual(
+        new Failure(new Misfit('ALPHA', 'a'))
+      );
+    });
+
+    it('must refuse text the candidate does not accept as why it refuses it', () => {
+      expect(Misfit.of(ALPHA, '!')).toEqual(
+        new Failure(new Mismatch(0, [new Named('ALPHA')], "'!'"))
+      );
+    });
+  });
+
   describe('among', () => {
     it('must refuse text a candidate accepts as a misfit of that candidate', () => {
       const refused = new Mismatch(0, [new Named('DIGIT')], "'a'");
