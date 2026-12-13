@@ -1,3 +1,18 @@
+## 10.3.0
+
+### 🚀 Features
+
+- restrict a codec to a set of characters ([57d0219](https://github.com/fundamentry/grammar/commit/57d0219))
+- keep selections of a restricted rule within its characters ([341a661](https://github.com/fundamentry/grammar/commit/341a661))
+
+### 🩹 Fixes
+
+- treat a set of no characters as matching nothing ([e41254e](https://github.com/fundamentry/grammar/commit/e41254e))
+- expect only rules and labels that can match ([ffa91c1](https://github.com/fundamentry/grammar/commit/ffa91c1))
+- reach a restricted rule set ([3d5f2a3](https://github.com/fundamentry/grammar/commit/3d5f2a3))
+- keep within restricted to the characters of its grammar ([e83e7a8](https://github.com/fundamentry/grammar/commit/e83e7a8))
+- say a mismatch expects nothing when nothing can match ([435688b](https://github.com/fundamentry/grammar/commit/435688b))
+
 ## 10.2.0
 
 ### 🚀 Features
