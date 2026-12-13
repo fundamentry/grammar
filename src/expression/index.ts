@@ -5,6 +5,7 @@ export { Label } from './Label.js';
 export { Leading } from './Leading.js';
 export { List } from './List.js';
 export { Optional } from './Optional.js';
+export { Productivity } from './Productivity.js';
 export { Reference } from './Reference.js';
 export { Repetition } from './Repetition.js';
 export { Rewrite } from './Rewrite.js';

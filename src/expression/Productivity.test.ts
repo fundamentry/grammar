@@ -6,21 +6,19 @@ import { Range, RangeSet } from '@fundamentry/range';
 import { CodePoint, Integer } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
-import {
-  Alternation,
-  Concatenation,
-  type Expression,
-  Label,
-  Optional,
-  Reference,
-  Repetition,
-  Rule,
-  Separated,
-  Terminal,
-} from '#project/expression';
 import { Character } from '#project/tree';
 
+import { Alternation } from './Alternation.js';
+import { Concatenation } from './Concatenation.js';
+import { type Expression } from './Expression.js';
+import { Label } from './Label.js';
+import { Optional } from './Optional.js';
 import { Productivity } from './Productivity.js';
+import { Reference } from './Reference.js';
+import { Repetition } from './Repetition.js';
+import { Rule } from './Rule.js';
+import { Separated } from './Separated.js';
+import { Terminal } from './Terminal.js';
 
 const conversion = PartialIso.of<CodePoint, Character, string, string>(
   token => new Success(new Character(token)),

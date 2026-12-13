@@ -2,11 +2,10 @@ import { type Range } from '@fundamentry/range';
 import { type CodePoint, type Integer } from '@fundamentry/scalar';
 
 import { type Expectation, Quoted, Characters } from '#project/expectation';
-import { type Expression } from '#project/expression';
+import { type Expression, Productivity } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
 
 import { Definition } from './Definition.js';
-import { Productivity } from './Productivity.js';
 import { Term } from './Term.js';
 
 export namespace Definitions {

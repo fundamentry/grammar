@@ -2,8 +2,9 @@ import { type Range } from '@fundamentry/range';
 import { type CodePoint, Integer } from '@fundamentry/scalar';
 
 import { type Expectation, Characters } from '#project/expectation';
-import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
+
+import { type Expression } from './Expression.js';
 
 export namespace Productivity {
   export type Pending = ReadonlySet<Expression<CodePoint>>;
