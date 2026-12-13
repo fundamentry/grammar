@@ -7,6 +7,7 @@ export { List } from './List.js';
 export { Optional } from './Optional.js';
 export { Reference } from './Reference.js';
 export { Repetition } from './Repetition.js';
+export { Rewrite } from './Rewrite.js';
 export { Rule } from './Rule.js';
 export { Separated } from './Separated.js';
 export { Terminal } from './Terminal.js';

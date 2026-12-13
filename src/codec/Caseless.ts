@@ -1,34 +1,20 @@
 import { type PartialIso } from '@fundamentry/category';
-import { type Range } from '@fundamentry/range';
-import { type CodePoint, type Integer } from '@fundamentry/scalar';
+import { type CodePoint } from '@fundamentry/scalar';
 
 import { type Expectation, Quoted, Characters } from '#project/expectation';
-import {
-  Alternation,
-  Concatenation,
-  type Expression,
-  Label,
-  Optional,
-  Repetition,
-} from '#project/expression';
+import { type Expression, Label, Rewrite } from '#project/expression';
 import { type Node } from '#project/tree';
 
-export class Caseless implements Expression.Visitor<
-  CodePoint,
-  Expression<CodePoint>,
-  Expression<CodePoint>
-> {
+export class Caseless extends Rewrite<CodePoint> {
   readonly #characters: (characters: Characters) => Expression<CodePoint>;
 
   constructor(characters: (characters: Characters) => Expression<CodePoint>) {
+    super();
+
     this.#characters = characters;
   }
 
-  rewrite(expression: Expression<CodePoint>): Expression<CodePoint> {
-    return expression.accept(this, expression);
-  }
-
-  terminal<Value extends Node>(
+  override terminal<Value extends Node>(
     _: PartialIso<CodePoint, Value, unknown, string>,
     expectation: Expectation,
     original: Expression<CodePoint>
@@ -38,38 +24,7 @@ export class Caseless implements Expression.Visitor<
       : original;
   }
 
-  concatenation(
-    elements: readonly Expression<CodePoint>[]
-  ): Expression<CodePoint> {
-    return new Concatenation(elements.map(element => this.rewrite(element)));
-  }
-
-  alternation([
-    first,
-    ...others
-  ]: Expression.Alternatives<CodePoint>): Expression<CodePoint> {
-    return new Alternation([
-      this.rewrite(first),
-      ...others.map(other => this.rewrite(other)),
-    ]);
-  }
-
-  optional(element: Expression<CodePoint>): Expression<CodePoint> {
-    return new Optional(this.rewrite(element));
-  }
-
-  repetition(
-    element: Expression<CodePoint>,
-    bounds: Range<Integer>
-  ): Expression<CodePoint> {
-    return new Repetition(this.rewrite(element), bounds);
-  }
-
-  separated(list: Expression.List<CodePoint>): Expression<CodePoint> {
-    return list.rewrite(expression => this.rewrite(expression));
-  }
-
-  label(
+  override label(
     element: Expression<CodePoint>,
     expectation: Expectation
   ): Expression<CodePoint> {
@@ -79,7 +34,7 @@ export class Caseless implements Expression.Visitor<
     );
   }
 
-  rule(
+  override rule(
     _: Expression<CodePoint>,
     __: unknown,
     original: Expression<CodePoint>
@@ -87,7 +42,7 @@ export class Caseless implements Expression.Visitor<
     return original;
   }
 
-  reference(
+  override reference(
     _: () => Expression<CodePoint>,
     original: Expression<CodePoint>
   ): Expression<CodePoint> {
