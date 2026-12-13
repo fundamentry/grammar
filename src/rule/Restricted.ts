@@ -1,4 +1,7 @@
-import { Codec } from '#project/codec';
+import { type RangeSet } from '@fundamentry/range';
+import { type CodePoint } from '@fundamentry/scalar';
+
+import { CharacterSet, Codec } from '#project/codec';
 import { type Node, type Nonterminal } from '#project/tree';
 
 import { Production } from './Production.js';
@@ -10,12 +13,9 @@ export class Restricted<const Name extends string, Elements extends Node>
 {
   readonly #rule: Rule<Name, Elements>;
 
-  readonly #characters: readonly (readonly Codec.CharacterSet[])[];
+  readonly #characters: RangeSet<CodePoint>;
 
-  constructor(
-    rule: Rule<Name, Elements>,
-    characters: readonly (readonly Codec.CharacterSet[])[]
-  ) {
+  constructor(rule: Rule<Name, Elements>, characters: RangeSet<CodePoint>) {
     super(
       Codec.named(
         () => rule,
@@ -38,13 +38,13 @@ export class Restricted<const Name extends string, Elements extends Node>
   override restricted(
     ...characters: readonly Codec.CharacterSet[]
   ): Restricted<Name, Elements> {
-    return new Restricted(this.#rule, [...this.#characters, characters]);
+    return new Restricted(
+      this.#rule,
+      this.#characters.intersection(new CharacterSet(characters).ranges())
+    );
   }
 
   override restricting<V extends Node>(grammar: Codec<V>): Codec<V> {
-    return this.#characters.reduce(
-      (restricted, kept) => restricted.restricted(...kept),
-      grammar
-    );
+    return grammar.restricted(this.#characters);
   }
 }

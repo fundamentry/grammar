@@ -1,12 +1,18 @@
 import { Range, RangeSet } from '@fundamentry/range';
 import { CodePoint } from '@fundamentry/scalar';
 
+export const alphabet: unique symbol = Symbol('alphabet');
+
 export namespace CharacterSet {
   export type CodePointLike = string | number | CodePoint;
 
   export type Bounds = readonly [from: CodePointLike, to: CodePointLike];
 
-  export type Member = CodePointLike | Bounds | RangeSet<CodePoint>;
+  export interface Class {
+    [alphabet](): RangeSet<CodePoint>;
+  }
+
+  export type Member = CodePointLike | Bounds | RangeSet<CodePoint> | Class;
 }
 
 export class CharacterSet {
@@ -27,13 +33,22 @@ export class CharacterSet {
     ) => {
       const [from, to] = bounded(member) ? member : [member, member];
 
-      return Range.closed(point(from), point(to));
+      return RangeSet.of(Range.closed(point(from), point(to)));
+    };
+
+    const classed = (
+      member: CharacterSet.Member
+    ): member is CharacterSet.Class =>
+      typeof member === 'object' && alphabet in member;
+
+    const ranges = (member: CharacterSet.Member): RangeSet<CodePoint> => {
+      if (member instanceof RangeSet) return member;
+
+      return classed(member) ? member[alphabet]() : closed(member);
     };
 
     this.#ranges = RangeSet.from(
-      members.flatMap(member =>
-        member instanceof RangeSet ? member.asRanges() : [closed(member)]
-      )
+      members.flatMap(member => ranges(member).asRanges())
     );
   }
 

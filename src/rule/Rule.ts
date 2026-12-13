@@ -1,4 +1,9 @@
+import { type RangeSet } from '@fundamentry/range';
+import { type CodePoint } from '@fundamentry/scalar';
+
 import {
+  type alphabet,
+  CharacterSet,
   Codec,
   type Defaults,
   members,
@@ -26,6 +31,8 @@ export namespace Rule {
     in<T extends Node>(tree: T): Selection.Any<T>;
 
     [members](): readonly Union.Member[];
+
+    [alphabet](): RangeSet<CodePoint>;
 
     [preset](text: string): Defaults.Presets;
 
@@ -90,7 +97,7 @@ export class Rule<
   override restricted(
     ...characters: readonly Codec.CharacterSet[]
   ): Restricted<Name, Elements> {
-    return new Restricted(this, [characters]);
+    return new Restricted(this, new CharacterSet(characters).ranges());
   }
 
   override rule(): this {

@@ -1,7 +1,10 @@
 import { Optional, Prism } from '@fundamentry/category';
 import { Option } from '@fundamentry/coproduct';
+import { type RangeSet } from '@fundamentry/range';
+import { type CodePoint } from '@fundamentry/scalar';
 
 import {
+  alphabet,
   type Codec,
   Forwarding,
   gaps,
@@ -105,6 +108,16 @@ export class Rules<
     tree: T
   ): Selection<T, Rule.Selected<R[number]>, Rules<R>> {
     return Selection[select](tree, this);
+  }
+
+  [alphabet](): RangeSet<CodePoint> {
+    const [first, ...others]: Rules.Selecting<Rule.Selected<R[number]>> =
+      this.#rules;
+
+    return others.reduce(
+      (united, other) => united.union(other[alphabet]()),
+      first[alphabet]()
+    );
   }
 
   [members](): readonly Union.Member[] {

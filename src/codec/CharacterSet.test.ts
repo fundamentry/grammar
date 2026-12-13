@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Range, RangeSet } from '@fundamentry/range';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { CharacterSet } from './CharacterSet.js';
+import { alphabet, CharacterSet } from './CharacterSet.js';
 
 describe('CharacterSet', () => {
   describe('ranges', () => {
@@ -48,6 +48,18 @@ describe('CharacterSet', () => {
       const set = new CharacterSet([ranges]);
 
       expect(set.ranges()).toEqual(ranges);
+    });
+
+    it('must hold the characters of a class', () => {
+      const ranges = RangeSet.of(
+        Range.closed(CodePoint.of('a'), CodePoint.of('z'))
+      );
+
+      const set = new CharacterSet([{ [alphabet]: () => ranges }, 'é']);
+
+      expect(set.ranges()).toEqual(
+        ranges.union(RangeSet.of(Range.singleton(CodePoint.of('é'))))
+      );
     });
 
     it('must join its members', () => {

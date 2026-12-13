@@ -19,6 +19,7 @@ import {
   type Literal,
 } from '#project/tree';
 
+import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Junction } from './Junction.js';
@@ -940,6 +941,30 @@ describe('Codec', () => {
 
       expect(codec[gaps](targets)).toEqual(['/choice[0]']);
       expect(codec[gaps](targets)).toBe(codec[gaps](targets));
+    });
+  });
+
+  describe('alphabet', () => {
+    it('must hold the characters a codec of one character matches', () => {
+      expect(
+        build
+          .choice(build.character(['a', 'c']), build.literal('x'))
+          [alphabet]()
+      ).toEqual(new CharacterSet([['a', 'c'], 'x']).ranges());
+    });
+
+    it('must refuse a codec that matches other than one character', () => {
+      expect(() => build.literal('ab')[alphabet]()).toThrow(
+        new RangeError('%s"ab" does not match exactly one character')
+      );
+    });
+
+    it('must let a codec of one character restrict another', () => {
+      const vowels = build.choice(build.literal('a'), build.literal('e'));
+      const codec = build.character(['a', 'z']).restricted(vowels);
+
+      expect(parse(codec, 'e').ok()).toBe(true);
+      expect(parse(codec, 'b').ok()).toBe(false);
     });
   });
 

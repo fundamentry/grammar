@@ -1,6 +1,6 @@
 import { FallibleMorphism, PartialIso, Prism } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
-import { Range } from '@fundamentry/range';
+import { Range, type RangeSet } from '@fundamentry/range';
 import { CodePoint, Integer } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
@@ -44,7 +44,8 @@ import {
 } from '#project/tree';
 
 import { Caseless } from './Caseless.js';
-import { CharacterSet } from './CharacterSet.js';
+import { CharacterClass } from './CharacterClass.js';
+import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Defaults, preset } from './Defaults.js';
 import { Emptiable } from './Emptiable.js';
 import { Found } from './Found.js';
@@ -330,6 +331,19 @@ export class Codec<in out Value extends Node> {
       ),
       targets.optic()
     );
+  }
+
+  [alphabet](): RangeSet<CodePoint> {
+    return new CharacterClass().of(this.#expression).match({
+      onPresent: ranges => ranges,
+      onAbsent: () => {
+        const definition = this.definition();
+
+        throw new RangeError(
+          `${definition.name() ?? definition.body()} does not match exactly one character`
+        );
+      },
+    });
   }
 
   [occurrences](target: Routing.Target): readonly Found[] {

@@ -9,7 +9,14 @@ import {
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { type Codec, members, preset, Slots, write } from '#project/codec';
+import {
+  alphabet,
+  type Codec,
+  members,
+  preset,
+  Slots,
+  write,
+} from '#project/codec';
 import { Character, Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { Rule } from './Rule.js';
@@ -183,6 +190,23 @@ describe('Rules', () => {
 
       expect(letter.set('b').map(String)).toEqual(new Success('b1'));
       expect(letter.set('z').ok()).toBe(false);
+    });
+  });
+
+  describe('alphabet', () => {
+    it('must join the characters of its rules', () => {
+      expect(Rule.any(DIGIT, ALPHA)[alphabet]()).toEqual(
+        DIGIT[alphabet]().union(ALPHA[alphabet]())
+      );
+    });
+
+    it('must let its rules restrict another', () => {
+      const restricted = WORD.restricted(
+        Rule.any(DIGIT, ALPHA).restricted(['0', 'm'])
+      );
+
+      expect(restricted.parse('a1').ok()).toBe(true);
+      expect(restricted.parse('z').ok()).toBe(false);
     });
   });
 

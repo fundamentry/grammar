@@ -173,6 +173,20 @@ describe('Rule', () => {
       );
     });
 
+    it('must keep the characters of a rule that matches one character', () => {
+      const CHAR = new Rule('CHAR', codec => codec.character([0x01, 0x7f]));
+
+      expect(WORD.restricted(CHAR).parse('ab').ok()).toBe(true);
+      expect(WORD.restricted(CHAR).parse('aé').ok()).toBe(false);
+      expect(WORD.restricted(CHAR, 'é').parse('aé').ok()).toBe(true);
+    });
+
+    it('must refuse a rule that matches other than one character', () => {
+      expect(() => WORD.restricted(WORD)).toThrow(
+        new RangeError('word does not match exactly one character')
+      );
+    });
+
     it('must define only the rules that still match something', () => {
       expect(
         Array.from(WORD.restricted([0x01, 0x7f]).definitions(), String)

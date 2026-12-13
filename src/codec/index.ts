@@ -1,3 +1,4 @@
+export { alphabet, CharacterSet } from './CharacterSet.js';
 export { Codec } from './Codec.js';
 export { type Defaults, preset } from './Defaults.js';
 export { Displaced } from './Displaced.js';
