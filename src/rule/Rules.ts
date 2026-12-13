@@ -10,6 +10,7 @@ import {
   gaps,
   Junction,
   members,
+  Misfit,
   occurrences,
   Route,
   type Routing,
@@ -156,11 +157,20 @@ export class Rules<
   [write]<T extends Node>(
     place: Focus<T, Node>,
     update: (text: string) => string
-  ): Codec.Parsed<T> {
+  ): Misfit.Written<T> {
     const rules = this[members]();
 
+    const parsed = (
+      rule: Union.Member,
+      text: string
+    ): Misfit.Written<Rules.Owned> =>
+      rule
+        .parse(text)
+        .map<Rules.Owned>(node => ({ rule, node }))
+        .orElse(mismatch => Misfit.among(rules, text, mismatch));
+
     return new Writer(({ rule, node }: Rules.Owned) =>
-      rule.parse(update(String(node))).map(parsed => ({ rule, node: parsed }))
+      parsed(rule, update(String(node)))
     ).write(
       place.focus(
         Prism.of(

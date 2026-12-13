@@ -1,11 +1,12 @@
 import { Option } from '@fundamentry/coproduct';
 
+import { type Misfit } from '#project/codec';
 import { Data } from '#project/data';
 import { type Mismatch } from '#project/mismatch';
 import { type Loss, type Omission } from '#project/tree';
 
 export namespace Refusal {
-  export type Reason = Mismatch | Omission | Loss;
+  export type Reason = Mismatch | Misfit | Omission | Loss;
 }
 
 export class Refusal<E = Refusal.Reason> extends Data {

@@ -8,7 +8,7 @@ import {
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { type Codec, Displacement } from '#project/codec';
+import { type Codec, Displacement, Misfit } from '#project/codec';
 import {
   Character,
   Focus,
@@ -632,13 +632,27 @@ describe('Selection', () => {
       expect(path('s://h/a').set('b').ok()).toBe(false);
     });
 
-    it('must report why the rule the tree has refuses the text', () => {
+    it('must report why none of the rules accepts the text', () => {
       const result = path('s:ab').set('1');
-      const refused = ROOTLESS.parse('1');
 
       assert(!result.ok());
-      assert(!refused.ok());
-      expect(result.error()).toEqual(refused.error());
+      expect(String(result.error())).toBe(
+        "Expected abempty, end of input, absolute, or rootless, got '1'"
+      );
+    });
+
+    it('must refuse text another of the rules accepts as a misfit', () => {
+      const result = path('s://h/a').set('b');
+
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Misfit('rootless', 'b'));
+    });
+
+    it('must refuse an edit another of the rules accepts as a misfit', () => {
+      const result = path('s://h/a').edit(text => text.slice(1));
+
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Misfit('rootless', 'a'));
     });
 
     it('must prefer the rule the tree has over an earlier alternative', () => {
@@ -1081,7 +1095,7 @@ describe('Selection', () => {
         .to(PORT_NUMBER);
 
       expectTypeOf(port.set('80')).toEqualTypeOf<
-        Codec.Parsed<Rule.Selected<typeof URI>>
+        Misfit.Written<Rule.Selected<typeof URI>>
       >();
 
       const set = port.set('80');
@@ -1425,11 +1439,18 @@ describe('Selection', () => {
         expect(String(edited.value())).toBe('a1:z9');
       });
 
-      it('must refuse text the rule of a node does not accept', () => {
+      it('must refuse text none of the rules accepts', () => {
+        const set = right('a1:b2').within(CHARACTERS).set('!');
+
+        assert(!set.ok());
+        expect(String(set.error())).toBe("Expected DIGIT or ALPHA, got '!'");
+      });
+
+      it('must refuse text only another of the rules accepts as a misfit', () => {
         const set = right('a1:b2').within(CHARACTERS).set('c');
 
         assert(!set.ok());
-        expect(String(set.error())).toBe("Expected DIGIT, got 'c'");
+        expect(set.error()).toEqual(new Misfit('ALPHA', 'c'));
       });
 
       it('must remove the nodes of any of the rules', () => {
@@ -2040,7 +2061,7 @@ describe('Selection', () => {
         codec.list(NAME, codec.literal('.'), NUMBER).many()
       );
 
-      const written = (result: Codec.Parsed<Node>) => {
+      const written = (result: Misfit.Written<Node>) => {
         assert(result.ok());
 
         return String(result.value());
@@ -2101,7 +2122,7 @@ describe('Selection', () => {
       const params = (input: string) =>
         QUERY.in(parsed(QUERY, input)).elements();
 
-      const written = (result: Codec.Parsed<Node>) => {
+      const written = (result: Misfit.Written<Node>) => {
         assert(result.ok());
 
         return String(result.value());

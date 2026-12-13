@@ -13,7 +13,9 @@ export class Displaced extends RangeError {
     this.#displacement = displacement;
   }
 
-  static caught<T>(write: () => Result<T, Mismatch>): Displacement.Parsed<T> {
+  static caught<T, E = Mismatch>(
+    write: () => Result<T, E>
+  ): Result<T, E | Displacement> {
     try {
       return write();
     } catch (error) {

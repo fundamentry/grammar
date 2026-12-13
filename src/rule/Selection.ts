@@ -13,6 +13,7 @@ import {
   Settlement,
   type Displacement,
   type Items,
+  type Misfit,
   preset,
   type Routing,
   Slot,
@@ -56,7 +57,7 @@ export namespace Selection {
   > extends View<A> {
     only(): A;
 
-    set(text: string): Displacement.Parsed<T, D>;
+    set(text: string): Misfit.Written<T, D>;
 
     remove(): Codec.Removed<T, D>;
 
@@ -80,7 +81,7 @@ export namespace Selection {
       place: Focus<T, Node>,
       update: (text: string) => string,
       slots: Slots
-    ): Codec.Parsed<T>;
+    ): Misfit.Written<T>;
   }
 
   export interface Target<A> extends Grammar<A> {
@@ -189,9 +190,9 @@ export class Selection<
 
   set(value: A): T;
 
-  set(text: string): Codec.Parsed<T>;
+  set(text: string): Misfit.Written<T>;
 
-  set(value: A | string): T | Displacement.Parsed<T> {
+  set(value: A | string): T | Misfit.Written<T, Displacement> {
     const presets = Slots.fill.presetting(this.#grammar[preset](String(value)));
     const slots = this.#kept ? presets.keeping(this.#kept) : presets;
     const place = this.#path(slots);
@@ -215,7 +216,7 @@ export class Selection<
     return this.#focus.modify(update);
   }
 
-  edit(update: (text: string) => string): Codec.Parsed<T> {
+  edit(update: (text: string) => string): Misfit.Written<T> {
     return this.#grammar[write](this.#place, update, Slots.edit);
   }
 

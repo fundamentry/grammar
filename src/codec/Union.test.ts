@@ -20,6 +20,7 @@ import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Found } from './Found.js';
 import { Junction } from './Junction.js';
+import { Misfit } from './Misfit.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
@@ -173,13 +174,23 @@ describe('Union', () => {
       expect(String(result.value())).toBe('b');
     });
 
-    it('must report why the member taken refuses text that no member accepts', () => {
+    it('must report why no member accepts the text', () => {
       const result = written(among([first, second]), taken('a'), () => 'x');
 
       assert(!result.ok());
       expect(result.error()).toEqual(
-        new Mismatch(0, [new Named('first')], "'x'")
+        new Mismatch(0, [new Named('first'), new Named('second')], "'x'")
       );
+    });
+
+    it('must refuse text only a member it cannot take accepts as a misfit', () => {
+      const elsewhere = Route.to(SECOND)
+        .after(Move.sequence(0))
+        .after(choice(1));
+      const result = written(among([first, elsewhere]), taken('a'), () => 'b');
+
+      assert(!result.ok());
+      expect(result.error()).toEqual(new Misfit('second', 'b'));
     });
 
     it('must not take a member on a route that parts earlier', () => {

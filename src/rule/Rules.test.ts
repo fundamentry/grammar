@@ -13,6 +13,7 @@ import {
   alphabet,
   type Codec,
   members,
+  Misfit,
   preset,
   Slots,
   write,
@@ -340,14 +341,24 @@ describe('Rules', () => {
       expect(String(written.value())).toBe('z1');
     });
 
-    it('must report text the rule of a node does not accept', () => {
+    it('must report text none of its rules accepts', () => {
+      const written = Rule.any(DIGIT, ALPHA)[write](
+        place(Rule.any(DIGIT, ALPHA), parsed('a1')),
+        () => '!'
+      );
+
+      assert(!written.ok());
+      expect(String(written.error())).toBe("Expected DIGIT or ALPHA, got '!'");
+    });
+
+    it('must refuse text only another of its rules accepts as a misfit', () => {
       const written = Rule.any(DIGIT, ALPHA)[write](
         place(Rule.any(DIGIT, ALPHA), parsed('a1')),
         () => 'b'
       );
 
       assert(!written.ok());
-      expect(String(written.error())).toBe("Expected DIGIT, got 'b'");
+      expect(written.error()).toEqual(new Misfit('ALPHA', 'b'));
     });
 
     it('must leave a node of none of its rules as it is', () => {

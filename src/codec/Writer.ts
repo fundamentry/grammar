@@ -13,22 +13,22 @@ export namespace Writer {
   }
 }
 
-export class Writer<N = Node> {
-  readonly #rewrite: (node: N) => Result<N, Mismatch>;
+export class Writer<N = Node, E = Mismatch> {
+  readonly #rewrite: (node: N) => Result<N, E>;
 
-  constructor(rewrite: (node: N) => Result<N, Mismatch>) {
+  constructor(rewrite: (node: N) => Result<N, E>) {
     this.#rewrite = rewrite;
   }
 
-  write<T>(place: Writer.Place<T, N>): Result<T, Mismatch> {
-    const failures: Failure<Mismatch>[] = [];
+  write<T>(place: Writer.Place<T, N>): Result<T, E | Mismatch> {
+    const failures: Failure<E>[] = [];
 
     try {
       const written = place.modify(node =>
         this.#rewrite(node).match({
           onSuccess: rewritten => rewritten,
-          onFailure: mismatch => {
-            failures.push(new Failure(mismatch));
+          onFailure: refusal => {
+            failures.push(new Failure(refusal));
 
             return node;
           },

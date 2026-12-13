@@ -6,6 +6,7 @@ export { Displacement } from './Displacement.js';
 export { Forwarding } from './Forwarding.js';
 export { type Found } from './Found.js';
 export { Items } from './Items.js';
+export { Misfit } from './Misfit.js';
 export { Junction } from './Junction.js';
 export { Route } from './Route.js';
 export { Settlement } from './Settlement.js';

@@ -13,6 +13,7 @@ import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
 import { type Found } from './Found.js';
 import { Junction } from './Junction.js';
+import { Misfit } from './Misfit.js';
 import { Route } from './Route.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
@@ -104,28 +105,38 @@ export class Union<A extends Node> {
     place: Focus<T, Node>,
     update: (text: string) => string,
     slots: Slots
-  ): Result<T, Mismatch> {
-    return new Writer(node =>
+  ): Misfit.Written<T> {
+    return new Writer<Node, Mismatch | Misfit>(node =>
       this.#junction
         .along(node, (taken, value) =>
           this.#put(node, taken, update(String(value)), slots)
         )
         .orElse(() =>
           this.#junction.fitting(node, way =>
-            Union.#create(node, way, update, slots)
+            Union.#created(
+              node,
+              way,
+              value => this.#parsed(way, update(String(value))),
+              slots
+            )
           )
         )
         .orElse(() =>
           this.#junction
             .switching(node, slots, (way, switched) =>
-              Union.#create(node, way, update, switched).match({
+              Union.#created(
+                node,
+                way,
+                value => way.target().parse(update(String(value))),
+                switched
+              ).match({
                 onSuccess: created => created,
                 onFailure: mismatch => {
                   throw new Unbuilt(mismatch);
                 },
               })
             )
-            .map<Result<Node, Mismatch>>(switched => new Success(switched))
+            .map<Misfit.Written<Node>>(switched => new Success(switched))
         )
         .getOr(new Success(node))
     ).write(place);
@@ -136,43 +147,49 @@ export class Union<A extends Node> {
     taken: Route<Union.Member>,
     text: string,
     slots: Slots
-  ): Result<Node, Mismatch> {
+  ): Misfit.Written<Node> {
     return this.#junction
       .alternates(taken)
-      .reduce(
+      .reduce<Misfit.Written<Node>>(
         (result, alternate) =>
-          result.orElse(mismatch =>
-            Union.#take(node, alternate, text, slots).orElse(
-              () => new Failure(mismatch)
+          result.orElse(refusal =>
+            this.#take(node, alternate, text, slots).orElse(
+              () => new Failure(refusal)
             )
           ),
-        Union.#take(node, taken, text, slots)
+        this.#take(node, taken, text, slots)
       );
   }
 
-  static #create(
-    node: Node,
-    way: Route<Union.Member>,
-    update: (text: string) => string,
-    slots: Slots
-  ): Result<Node, Mismatch> {
-    return new Writer(value => way.target().parse(update(String(value)))).write(
-      {
-        modify: rewrite =>
-          way.optic(slots).modify(Morphism.of(rewrite)).apply(node),
-      }
-    );
+  #parsed(way: Route<Union.Member>, text: string): Misfit.Written<Node> {
+    return way
+      .target()
+      .parse(text)
+      .orElse(mismatch =>
+        Misfit.among(this.#junction.targets(), text, mismatch)
+      );
   }
 
-  static #take(
+  #take(
     node: Node,
     way: Route<Union.Member>,
     text: string,
     slots: Slots
-  ): Result<Node, Mismatch> {
-    return way
-      .target()
-      .parse(text)
-      .map(parsed => way.choose(slots).set(node, parsed));
+  ): Misfit.Written<Node> {
+    return this.#parsed(way, text).map(parsed =>
+      way.choose(slots).set(node, parsed)
+    );
+  }
+
+  static #created<E>(
+    node: Node,
+    way: Route<Union.Member>,
+    parsed: (value: Node) => Result<Node, E>,
+    slots: Slots
+  ): Result<Node, E | Mismatch> {
+    return new Writer<Node, E>(parsed).write({
+      modify: rewrite =>
+        way.optic(slots).modify(Morphism.of(rewrite)).apply(node),
+    });
   }
 }
