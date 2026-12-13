@@ -27,7 +27,10 @@ export namespace Defaults {
 
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
-  export type Presets = ReadonlyMap<Expression<CodePoint>, string>;
+  export type Presets = ReadonlyMap<
+    Expression<CodePoint> | Nonterminal.Rule<string>,
+    string
+  >;
 
   export interface Draft {
     readonly text: string;
@@ -184,14 +187,16 @@ export class Defaults implements Expression.Visitor<
   ): Defaults.Drafted {
     const named = new Named(rule.name());
 
-    return rules.has(rule)
-      ? new Failure(named)
-      : this.#visit(element, new Set(rules).add(rule))
-          .map(draft => ({
-            ...draft,
-            ambiguity: draft.ambiguity.slice(0, 1).map(() => named),
-          }))
-          .mapError(() => named);
+    return this.#preset(rule, () =>
+      rules.has(rule)
+        ? new Failure(named)
+        : this.#visit(element, new Set(rules).add(rule))
+            .map(draft => ({
+              ...draft,
+              ambiguity: draft.ambiguity.slice(0, 1).map(() => named),
+            }))
+            .mapError(() => named)
+    );
   }
 
   reference(
@@ -205,9 +210,16 @@ export class Defaults implements Expression.Visitor<
     expression: Expression<CodePoint>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
-    return Option.from(this.#presets.get(expression)).match<Defaults.Drafted>({
+    return this.#preset(expression, () => expression.accept(this, rules));
+  }
+
+  #preset(
+    key: Expression<CodePoint> | Nonterminal.Rule<string>,
+    otherwise: () => Defaults.Drafted
+  ): Defaults.Drafted {
+    return Option.from(this.#presets.get(key)).match<Defaults.Drafted>({
       onPresent: text => new Success({ text, presets: 1, ambiguity: [] }),
-      onAbsent: () => expression.accept(this, rules),
+      onAbsent: otherwise,
     });
   }
 

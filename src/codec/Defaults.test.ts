@@ -308,6 +308,20 @@ describe('Defaults', () => {
       expect(around(rule, [[rule, '7']])).toBe('7');
     });
 
+    it('must default each expression of a preset rule to its text', () => {
+      const DIGIT = { name: () => 'DIGIT' };
+      const defaults = new Defaults(new Map([[DIGIT, '7']]));
+
+      expect(defaults.text(new Rule(digit, () => DIGIT))).toEqual(
+        new Success('7')
+      );
+      expect(
+        defaults.text(
+          new Concatenation([letter('a'), new Rule(digit, () => DIGIT)])
+        )
+      ).toEqual(new Success('a7'));
+    });
+
     it('must default a preset expression within others to its text', () => {
       expect(
         around(new Concatenation([letter('a'), digit]), [[digit, '5']])

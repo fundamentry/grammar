@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Success } from '@fundamentry/coproduct';
 
-import { members } from '#project/codec';
+import { members, preset } from '#project/codec';
 
 import { Rule } from './Rule.js';
 import { enclose } from './Selection.js';
@@ -51,6 +51,14 @@ describe('Production', () => {
 
     it('must be itself where it does not occur', () => {
       expect(PAIR[enclose](DIGIT)).toBe(PAIR);
+    });
+  });
+
+  describe('preset', () => {
+    it('must preset its rule wherever a grammar has it', () => {
+      expect(DIGIT.restricted(['0', '5'])[preset]('3')).toEqual(
+        new Map([[DIGIT, '3']])
+      );
     });
   });
 

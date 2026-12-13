@@ -206,6 +206,38 @@ describe('Restricted', () => {
       expect(String(removed.value())).toBe('/p');
     });
 
+    it('must keep the parts it re-reads within its characters', () => {
+      const SEGMENT = new Rule('segment', codec =>
+        codec.character(['a', 'z']).many()
+      );
+      const ABEMPTY = new Rule('path-abempty', codec =>
+        codec.sequence(codec.literal('/'), SEGMENT).many()
+      );
+      const ABSOLUTE = new Rule('path-absolute', codec =>
+        codec.sequence(codec.literal('/'), SEGMENT)
+      );
+      const AUTHORITY = new Rule('authority', codec =>
+        codec.character(['a', 'z']).many()
+      );
+      const IRI = new Rule('iri', codec =>
+        codec.sequence(
+          codec.literal('a:'),
+          codec.choice(
+            codec.sequence(codec.literal('//'), AUTHORITY, ABEMPTY),
+            ABSOLUTE
+          )
+        )
+      );
+
+      const set = IRI.restricted(ASCII)
+        .in(parsed(IRI, 'a:/b'))
+        .to(AUTHORITY)
+        .keeping(Rule.any(ABEMPTY, ABSOLUTE))
+        .set('x');
+
+      expect(set.map(String)).toEqual(new Success('a://x/b'));
+    });
+
     it('must remove the place it reaches', () => {
       const tree = parsed(USER, 'bob@home');
       const removed = USER.in(tree).to(HOST.restricted(ASCII)).remove();

@@ -2,9 +2,11 @@ import { Option } from '@fundamentry/coproduct';
 
 import {
   Codec,
+  type Defaults,
   gaps,
   members,
   occurrences,
+  preset,
   route,
   type Routing,
   type Union,
@@ -25,6 +27,10 @@ export abstract class Production<
 
   in<T extends Node>(tree: T): Selection<T, Nonterminal<Name, Elements>> {
     return Selection[select](tree, this);
+  }
+
+  override [preset](text: string): Defaults.Presets {
+    return new Map([[this.rule(), text]]);
   }
 
   [members](): readonly Union.Member[] {
