@@ -1,3 +1,13 @@
+# 12.0.0
+
+### 🚀 Features
+
+- ⚠️  refuse text that does not fit its place as a misfit ([f0e1b16](https://github.com/fundamentry/grammar/commit/f0e1b16))
+
+### ⚠️  Breaking Changes
+
+- refuse text that does not fit its place as a misfit  ([f0e1b16](https://github.com/fundamentry/grammar/commit/f0e1b16))
+
 # 11.0.0
 
 ### 🚀 Features
