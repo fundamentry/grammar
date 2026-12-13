@@ -64,19 +64,26 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@fundamentry/category": "catalog:",
-    "@fundamentry/coproduct": "catalog:",
-    "@fundamentry/range": "catalog:",
-    "@fundamentry/scalar": "catalog:",
-    "@fundamentry/stream": "catalog:",
-    "@fundamentry/trait": "catalog:"
+    "@fundamentry/stream": "catalog:"
+  },
+  "peerDependencies": {
+    "@fundamentry/category": "^1.1.2",
+    "@fundamentry/coproduct": "^1.4.0",
+    "@fundamentry/range": "^3.5.0",
+    "@fundamentry/scalar": "^4.1.0",
+    "@fundamentry/trait": "^3.1.0"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
+    "@fundamentry/category": "catalog:",
+    "@fundamentry/coproduct": "catalog:",
     "@fundamentry/eslint-config-json": "catalog:",
     "@fundamentry/eslint-config-prettier": "catalog:",
     "@fundamentry/eslint-config-typescript": "catalog:",
+    "@fundamentry/range": "catalog:",
+    "@fundamentry/scalar": "catalog:",
+    "@fundamentry/trait": "catalog:",
     "@fundamentry/typescript-config": "catalog:",
     "@nx/js": "catalog:",
     "@typescript-eslint/eslint-plugin": "catalog:",
