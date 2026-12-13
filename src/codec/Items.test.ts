@@ -16,7 +16,7 @@ import {
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Junction } from './Junction.js';
-import { gaps, route, union } from './Routing.js';
+import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
 import { write } from './Writer.js';
@@ -50,6 +50,7 @@ const member = (name: string): Union.Member => {
     [gaps]: () => [],
     [preset]: () => new Map(),
     [union]: targets => new Union(new Junction([]), targets.optic()),
+    [occurrences]: () => [],
   };
 
   return target;
@@ -118,6 +119,29 @@ describe('Items', () => {
           .map(target => target.name())
       ).toEqual(['inner']);
       expect(items()[route](inner).targets()).toEqual([]);
+    });
+  });
+
+  describe('occurrences', () => {
+    it('must find a target within the head and the element', () => {
+      const inner = member('inner');
+      const within = build
+        .list(
+          Exposed.rule(HEAD, Exposed.rule(inner, build.character(['a', 'z']))),
+          build.literal('/'),
+          Exposed.rule(
+            ELEMENT,
+            Exposed.rule(inner, build.character(['0', '9']))
+          )
+        )
+        .many();
+
+      expect(
+        within
+          .items()
+          [occurrences](inner)
+          .map(found => found.grammar().parse('7').ok())
+      ).toEqual([false, true]);
     });
   });
 

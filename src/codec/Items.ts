@@ -6,7 +6,7 @@ import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Found } from './Found.js';
 import { type Junction } from './Junction.js';
-import { gaps, route, type Routing, union } from './Routing.js';
+import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { type members, type Union } from './Union.js';
 import { write, Writer } from './Writer.js';
 
@@ -50,6 +50,13 @@ export class Items<A extends Node> implements Routing {
 
   [union]<B extends Node>(targets: Union.Targets<B>): Union<B> {
     return this.#head[union](targets).or(this.#element[union](targets));
+  }
+
+  [occurrences](target: Routing.Target): readonly Found[] {
+    return [
+      ...this.#head[occurrences](target),
+      ...this.#element[occurrences](target),
+    ];
   }
 
   [write]<T extends Node>(

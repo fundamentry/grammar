@@ -7,7 +7,7 @@ import { type Node, Nonterminal } from '#project/tree';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Forwarding } from './Forwarding.js';
-import { gaps, route, type Routing, union } from './Routing.js';
+import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { members } from './Union.js';
 
 class Exposed extends Codec<Node> {
@@ -60,6 +60,14 @@ describe('Forwarding', () => {
     const targets = { [members]: () => [] };
 
     expect(new Forwarded(grammar)[gaps](targets)).toBe(grammar[gaps](targets));
+  });
+
+  it('must find occurrences as the grammar it forwards to', () => {
+    const grammar = Exposed.rule(DIGIT);
+
+    expect(new Forwarded(grammar)[occurrences](DIGIT)).toBe(
+      grammar[occurrences](DIGIT)
+    );
   });
 
   it('must unite as the grammar it forwards to', () => {

@@ -34,12 +34,15 @@ import {
   View,
 } from '#project/tree';
 
+import { type Production } from './Production.js';
 import { type Rule } from './Rule.js';
 import { type Rules } from './Rules.js';
 
 export const select: unique symbol = Symbol('select');
 
 export const reach: unique symbol = Symbol('reach');
+
+export const enclose: unique symbol = Symbol('enclose');
 
 export namespace Selection {
   export type Of<S> = [Rule.Selected<S>] extends [never]
@@ -107,6 +110,12 @@ export namespace Selection {
 
   export interface Destination<H> {
     [reach](routes: Routing): Reached<H>;
+  }
+
+  export interface Enclosed<B, H> {
+    is(node: Node): node is B & Node;
+
+    [enclose](routes: Routing): H;
   }
 }
 
@@ -415,22 +424,22 @@ export class Selection<
   }
 
   within<Name extends string, Elements extends Node>(
-    rule: Rule<Name, Elements>
+    rule: Production<Name, Elements>
   ): Selection<T, Nonterminal<Name, Elements>>;
 
   within<const R extends readonly Rule.Any[]>(
     rules: Rules<R>
-  ): Selection<T, Rule.Selected<R[number]>, Rules<R>>;
+  ): Selection<T, Rule.Selected<R[number]>, Union<Rule.Selected<R[number]>>>;
 
-  within<B extends Node, H extends Selection.Target<B>>(
-    target: H
+  within<B extends Node, H extends Selection.Grammar<B>>(
+    target: Selection.Enclosed<B, H>
   ): Selection<T, B, H> {
     return new Selection(
       slots =>
         this.#path(slots)
           .focus(this.#grammar.optic(slots))
           .within((node): node is Node => target.is(node)),
-      target,
+      target[enclose](this.#grammar),
       [...this.#gaps, '/within']
     );
   }

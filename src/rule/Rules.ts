@@ -5,7 +5,10 @@ import {
   type Codec,
   Forwarding,
   gaps,
+  Junction,
   members,
+  occurrences,
+  Route,
   type Routing,
   union,
   Union,
@@ -15,7 +18,7 @@ import {
 import { type Focus, type Node } from '#project/tree';
 
 import { type Rule } from './Rule.js';
-import { reach, select, Selection } from './Selection.js';
+import { enclose, reach, select, Selection } from './Selection.js';
 
 export namespace Rules {
   export type Of<R extends readonly Rule.Any[]> = R &
@@ -117,6 +120,20 @@ export class Rules<
       gaps: routes[gaps](this),
       removing: (node, slots) => grammar.removing(node, slots),
     };
+  }
+
+  [enclose](routes: Routing): Union<Rule.Selected<R[number]>> {
+    return new Union(
+      new Junction(
+        this[members]().map(member => {
+          const [found = member]: readonly Union.Member[] =
+            routes[occurrences](member);
+
+          return Route.to(found);
+        })
+      ),
+      this.optic()
+    );
   }
 
   protected forwarded(): Union<Rule.Selected<R[number]>> {

@@ -94,7 +94,10 @@ export class Junction<R extends Route.Target> {
       (found, route) =>
         found.orElse(() =>
           route.preview(node).match<Option<T>>({
-            onSuccess: value => new Present(visit(route, value)),
+            onSuccess: value =>
+              new Present(value)
+                .filter(admitted => route.admits(admitted))
+                .map(admitted => visit(route, admitted)),
             onFailure: () => new Absent(),
           })
         ),

@@ -4,13 +4,14 @@ import {
   Codec,
   gaps,
   members,
+  occurrences,
   route,
   type Routing,
   type Union,
 } from '#project/codec';
 import { type Node, type Nonterminal } from '#project/tree';
 
-import { reach, select, Selection } from './Selection.js';
+import { enclose, reach, select, Selection } from './Selection.js';
 
 export abstract class Production<
   const Name extends string,
@@ -32,15 +33,20 @@ export abstract class Production<
 
   [reach](routes: Routing): Selection.Reached<Codec<Node> | this> {
     const junction = routes[route](this).required([this]);
-    const [found] = junction.targets();
 
     return {
       step: slots => junction.optic(slots),
-      grammar: Option.from(found)
-        .map<Codec<Node> | this>(target => target.grammar())
-        .getOr(this),
+      grammar: this[enclose](routes),
       gaps: routes[gaps](this),
       removing: (node, slots) => junction.removing(node, slots),
     };
+  }
+
+  [enclose](routes: Routing): Codec<Node> | this {
+    const [found] = routes[occurrences](this);
+
+    return Option.from(found)
+      .map<Codec<Node> | this>(target => target.grammar())
+      .getOr(this);
   }
 }

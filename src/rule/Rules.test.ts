@@ -9,12 +9,12 @@ import {
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { type Codec, members, preset, write } from '#project/codec';
+import { type Codec, members, preset, Slots, write } from '#project/codec';
 import { Character, Focus, type Node, type Nonterminal } from '#project/tree';
 
 import { Rule } from './Rule.js';
 import { Rules } from './Rules.js';
-import { Selection } from './Selection.js';
+import { enclose, Selection } from './Selection.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 const ALPHA = new Rule('ALPHA', codec => codec.character(['a', 'z']));
@@ -153,6 +153,24 @@ describe('Rules', () => {
       expect(letter.set('z').ok()).toBe(false);
     });
 
+    it('must keep the nodes it selects within the characters it keeps', () => {
+      const LABEL = new Rule('label', codec =>
+        codec.sequence(WORD, codec.literal(':'), WORD)
+      );
+      const label = LABEL.parse('a1:b2');
+
+      assert(label.ok());
+
+      const characters = LABEL.restricted(['0', '9'], ['a', 'm'], ':')
+        .in(label.value())
+        .within(Rule.any(DIGIT, ALPHA));
+
+      expect(
+        characters.edit(text => (/\d/u.test(text) ? '9' : 'c')).map(String)
+      ).toEqual(new Success('c9:c9'));
+      expect(characters.set('z').ok()).toBe(false);
+    });
+
     it('must be reached within the characters it keeps', () => {
       const PAIR = new Rule('pair', codec => codec.sequence(ALPHA, DIGIT));
       const pair = PAIR.parse('a1');
@@ -165,6 +183,24 @@ describe('Rules', () => {
 
       expect(letter.set('b').map(String)).toEqual(new Success('b1'));
       expect(letter.set('z').ok()).toBe(false);
+    });
+  });
+
+  describe('enclose', () => {
+    it('must take each rule as the grammar has it where it occurs', () => {
+      const enclosed = Rule.any(DIGIT, ALPHA)[enclose](DIGIT.restricted('7'));
+      const node = (rule: typeof DIGIT | typeof ALPHA, text: string) =>
+        rule.node(new Character(CodePoint.of(text)));
+
+      expect(enclosed.optic(Slots.edit).preview(node(DIGIT, '7')).ok()).toBe(
+        true
+      );
+      expect(enclosed.optic(Slots.edit).preview(node(DIGIT, '8')).ok()).toBe(
+        false
+      );
+      expect(enclosed.optic(Slots.edit).preview(node(ALPHA, 'z')).ok()).toBe(
+        true
+      );
     });
   });
 

@@ -14,7 +14,7 @@ import { type Displacement } from './Displacement.js';
 import { type Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Route } from './Route.js';
-import { gaps, route, type Routing, union } from './Routing.js';
+import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
 import { Unbuilt } from './Unbuilt.js';
 import { write, Writer } from './Writer.js';
@@ -92,6 +92,12 @@ export class Union<A extends Node> {
       this.#junction.andThen(member => member[union](targets).#junction),
       targets.optic()
     );
+  }
+
+  [occurrences](target: Routing.Target): readonly Found[] {
+    return this.#junction
+      .targets()
+      .flatMap(member => member[occurrences](target));
   }
 
   [write]<T extends Node>(

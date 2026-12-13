@@ -5,7 +5,7 @@ import { Failure, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
-import { Concatenation, type Expression, Reference } from '#project/expression';
+import { type Expression, Reference } from '#project/expression';
 import { Mismatch } from '#project/mismatch';
 import {
   Character,
@@ -22,14 +22,22 @@ import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
-import { gaps, route, type Routing, union } from './Routing.js';
+import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
 class Exposed extends Codec<Node> {
   static found(target: Routing.Target): Found {
-    return new Found(target, new Exposed(new Concatenation([])));
+    return new Found(
+      target,
+      new Exposed(
+        Codec.named(
+          () => target,
+          () => Codec.builder.character(['a', 'z'])
+        )
+      )
+    );
   }
 }
 
@@ -55,6 +63,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
     [preset]: () => new Map(),
     [union]: targets =>
       new Union(new Junction(targets[members]().map(within)), targets.optic()),
+    [occurrences]: target => [Exposed.found(target)],
   };
 
   return rule;
@@ -367,6 +376,16 @@ describe('Union', () => {
           [members]: () => [NEXT],
         })
       ).toEqual(['/first', '/second']);
+    });
+  });
+
+  describe('occurrences', () => {
+    it('must find a target within each of its members', () => {
+      expect(
+        among([first, second])
+          [occurrences](NEXT)
+          .map(found => found.name())
+      ).toEqual(['next', 'next']);
     });
   });
 

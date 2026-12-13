@@ -66,6 +66,25 @@ describe('Junction', () => {
       expect(String(previewed.value())).toBe('b');
     });
 
+    it('must preview nothing its targets do not admit', () => {
+      expect(
+        among([Route.to(FIRST)])
+          .optic(Slots.edit)
+          .preview(new Nonterminal(SECOND, character('b')))
+          .ok()
+      ).toBe(false);
+    });
+
+    it('must take no route whose target does not admit the node', () => {
+      const replaced = new Nonterminal(SECOND, character('c'));
+
+      expect(
+        among([Route.to(FIRST), Route.to(SECOND)])
+          .optic(Slots.edit)
+          .set(new Nonterminal(SECOND, character('b')), replaced)
+      ).toBe(replaced);
+    });
+
     it('must preview nothing where the tree takes none of the routes', () => {
       expect(
         among([first]).optic(Slots.edit).preview(character('a')).ok()

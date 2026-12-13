@@ -51,11 +51,12 @@ import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
+import { Occurrences } from './Occurrences.js';
 import { Parts } from './Parts.js';
 import { Restriction } from './Restriction.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
-import { gaps, route, type Routing, union } from './Routing.js';
+import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { Separating } from './Separating.js';
 import { members, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
@@ -113,6 +114,10 @@ export class Codec<in out Value extends Node> {
   );
 
   readonly #gaps = new Cache<object, readonly string[]>(new WeakMap());
+
+  readonly #occurrences = new Cache<Routing.Target, readonly Found[]>(
+    new WeakMap()
+  );
 
   protected constructor(
     expression: Expression<CodePoint>,
@@ -327,6 +332,12 @@ export class Codec<in out Value extends Node> {
     );
   }
 
+  [occurrences](target: Routing.Target): readonly Found[] {
+    return this.#occurrences.get(target, () =>
+      new Occurrences(target, Codec.#finding).from(this.#expression)
+    );
+  }
+
   [write]<T extends Node>(
     place: Focus<T, Node>,
     update: (text: string) => string
@@ -520,14 +531,21 @@ export class Codec<in out Value extends Node> {
     return new Routes(
       targets,
       expression => new Codec(expression),
-      (target, expression) =>
-        Codec.#found
-          .get(target, () => new Cache(new WeakMap()))
-          .get(
-            expression,
-            () => new Found(target, target.restricting(new Codec(expression)))
-          )
+      Codec.#finding
     );
+  }
+
+  static #finding(
+    this: void,
+    target: Routing.Target,
+    expression: Expression<CodePoint>
+  ): Found {
+    return Codec.#found
+      .get(target, () => new Cache(new WeakMap()))
+      .get(
+        expression,
+        () => new Found(target, target.restricting(new Codec(expression)))
+      );
   }
 
   static #verified<Source, Value, Reason>(

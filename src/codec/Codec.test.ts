@@ -22,7 +22,7 @@ import {
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Junction } from './Junction.js';
-import { gaps, route, union } from './Routing.js';
+import { gaps, occurrences, route, union } from './Routing.js';
 import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
@@ -57,6 +57,7 @@ const member = (): Union.Member => {
     [gaps]: () => [],
     [preset]: () => new Map(),
     [union]: targets => new Union(new Junction([]), targets.optic()),
+    [occurrences]: () => [],
   };
 
   return target;
@@ -939,6 +940,34 @@ describe('Codec', () => {
 
       expect(codec[gaps](targets)).toEqual(['/choice[0]']);
       expect(codec[gaps](targets)).toBe(codec[gaps](targets));
+    });
+  });
+
+  describe('occurrences', () => {
+    it('must find a target wherever it occurs, once', () => {
+      const target = member();
+      const codec = build.sequence(digit, Exposed.rule(target, letter).many());
+      const [found, ...others] = codec[occurrences](target);
+
+      expect(others).toEqual([]);
+      expect(found?.name()).toBe('target');
+      expect(codec[occurrences](target)).toBe(codec[occurrences](target));
+    });
+
+    it('must find a target as the target restricts it', () => {
+      const target = member();
+      const restricting: Union.Member = {
+        ...target,
+        restricting: grammar => grammar.restricted('a'),
+      };
+      const codec = build.sequence(
+        digit,
+        Exposed.rule(target, build.character(['a', 'z']))
+      );
+      const [found] = codec[occurrences](restricting);
+
+      expect(found?.parse('a').ok()).toBe(true);
+      expect(found?.parse('b').ok()).toBe(false);
     });
   });
 

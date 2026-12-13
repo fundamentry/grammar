@@ -138,6 +138,36 @@ describe('Restricted', () => {
     });
   });
 
+  describe('within', () => {
+    const LIST = new Rule('list', codec =>
+      codec.sequence(codec.literal('['), USER.many(), codec.literal(']'))
+    );
+
+    it('must keep the nodes it selects within its characters', () => {
+      const tree = parsed(USER, 'bob@home');
+      const host = USER.restricted(ASCII).in(tree).within(HOST);
+
+      expect(host.set('@work').map(String)).toEqual(new Success('bob@work'));
+      expect(host.set('@été').ok()).toBe(false);
+    });
+
+    it('must keep the nodes of a repetition within its characters', () => {
+      const tree = parsed(LIST, '[bob@home]');
+      const user = LIST.restricted(ASCII).in(tree).within(USER);
+
+      expect(user.set('amy').map(String)).toEqual(new Success('[amy]'));
+      expect(user.set('zoé').ok()).toBe(false);
+    });
+
+    it('must keep the nodes it selects within the characters of a restricted rule', () => {
+      const tree = parsed(USER, 'bob@home');
+      const host = USER.in(tree).within(HOST.restricted(ASCII));
+
+      expect(host.set('@work').map(String)).toEqual(new Success('bob@work'));
+      expect(host.set('@été').ok()).toBe(false);
+    });
+  });
+
   describe('reach', () => {
     it('must keep the place it reaches within its characters', () => {
       const tree = parsed(USER, 'bob@home');

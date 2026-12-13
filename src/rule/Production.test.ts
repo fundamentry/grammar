@@ -5,6 +5,7 @@ import { Success } from '@fundamentry/coproduct';
 import { members } from '#project/codec';
 
 import { Rule } from './Rule.js';
+import { enclose } from './Selection.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
@@ -37,6 +38,19 @@ describe('Production', () => {
 
       expect(second.set('3').map(String)).toEqual(new Success('13'));
       expect(second.set('7').ok()).toBe(false);
+    });
+  });
+
+  describe('enclose', () => {
+    it('must be as the grammar has it where it occurs', () => {
+      const enclosed = DIGIT[enclose](PAIR.restricted(['0', '5']));
+
+      expect(enclosed.parse('3').ok()).toBe(true);
+      expect(enclosed.parse('7').ok()).toBe(false);
+    });
+
+    it('must be itself where it does not occur', () => {
+      expect(PAIR[enclose](DIGIT)).toBe(PAIR);
     });
   });
 

@@ -12,6 +12,8 @@ export const union: unique symbol = Symbol('union');
 
 export const gaps: unique symbol = Symbol('gaps');
 
+export const occurrences: unique symbol = Symbol('occurrences');
+
 export namespace Routing {
   export interface Target extends Routes.Target {
     restricting(grammar: Codec<Node>): Codec<Node>;
@@ -24,4 +26,6 @@ export interface Routing {
   [gaps](targets: Pick<Union.Targets<Node>, typeof members>): readonly string[];
 
   [union]<A extends Node>(targets: Union.Targets<A>): Union<A>;
+
+  [occurrences](target: Routing.Target): readonly Found[];
 }
