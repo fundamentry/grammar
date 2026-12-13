@@ -76,6 +76,21 @@ export class Rules<
     );
   }
 
+  restricted(
+    ...characters: readonly Codec.CharacterSet[]
+  ): Rules<Rules.Selecting<Rule.Selected<R[number]>>, Name> {
+    const [first, ...others]: Rules.Selecting<Rule.Selected<R[number]>> =
+      this.#rules;
+
+    return new Rules<Rules.Selecting<Rule.Selected<R[number]>>, Name>(
+      [
+        first.restricted(...characters),
+        ...others.map(other => other.restricted(...characters)),
+      ],
+      this.#name
+    );
+  }
+
   optic(): Prism<Node, Rule.Selected<R[number]>, undefined> {
     return Prism.fromPredicate(
       node => this.is(node),

@@ -12,8 +12,10 @@ import {
 } from '#project/codec';
 import { type Node, Nonterminal } from '#project/tree';
 
+import { Production } from './Production.js';
+import { Restricted } from './Restricted.js';
 import { Rules } from './Rules.js';
-import { reach, select, Selection } from './Selection.js';
+import { reach, type Selection } from './Selection.js';
 
 export namespace Rule {
   export interface Any<Name extends string = string, N extends Node = Node> {
@@ -22,6 +24,8 @@ export namespace Rule {
     is(node: Node): node is N;
 
     parse(input: string): Codec.Parsed<N>;
+
+    restricted(...characters: readonly Codec.CharacterSet[]): Rule.Any<Name, N>;
 
     in<T extends Node>(tree: T): Selection.Any<T>;
 
@@ -51,7 +55,7 @@ export namespace Rule {
 export class Rule<
   const Name extends string,
   Elements extends Node,
-> extends Codec<Nonterminal<Name, Elements>> {
+> extends Production<Name, Elements> {
   readonly #name: Name;
 
   constructor(
@@ -87,16 +91,14 @@ export class Rule<
     return new Nonterminal(this, elements);
   }
 
+  override restricted(
+    ...characters: readonly Codec.CharacterSet[]
+  ): Restricted<Name, Elements> {
+    return new Restricted(this, this.elements().restricted(...characters));
+  }
+
   is(node: Node): node is Nonterminal<Name, Elements> {
     return node instanceof Nonterminal && node.rule() === this;
-  }
-
-  in<T extends Node>(tree: T): Selection<T, Nonterminal<Name, Elements>> {
-    return Selection[select](tree, this);
-  }
-
-  [members](): readonly Union.Member[] {
-    return [this];
   }
 
   [reach](routes: Routing): Selection.Reached<Codec<Node> | this> {

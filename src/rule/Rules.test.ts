@@ -5,6 +5,7 @@ import {
   type Option,
   Present,
   type Result,
+  Success,
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
@@ -95,6 +96,61 @@ describe('Rules', () => {
 
       assert(edited.ok());
       expect(String(edited.value())).toBe('z9');
+    });
+  });
+
+  describe('restricted', () => {
+    it('must parse only the characters it keeps', () => {
+      const restricted = Rule.any(ALPHA, DIGIT).restricted(['a', 'm'], '7');
+
+      expect(restricted.parse('b').ok()).toBe(true);
+      expect(restricted.parse('7').ok()).toBe(true);
+      expect(restricted.parse('z').ok()).toBe(false);
+      expect(restricted.parse('8').ok()).toBe(false);
+    });
+
+    it('must restrict the rules of its unions', () => {
+      const restricted = Rule.any(Rule.any(ALPHA), DIGIT).restricted('7');
+
+      expect(restricted.parse('a').ok()).toBe(false);
+      expect(restricted.parse('7').ok()).toBe(true);
+    });
+
+    it('must keep its name and the nodes of its rules', () => {
+      const restricted = DIGIT.as('digit').restricted('7');
+      const seven = restricted.parse('7');
+
+      assert(seven.ok());
+      expect(restricted.name()).toBe('digit');
+      expect(DIGIT.is(seven.value())).toBe(true);
+    });
+
+    it('must edit each node only within the characters it keeps', () => {
+      const selection = Rule.any(DIGIT, ALPHA)
+        .restricted(['0', '9'], ['a', 'm'])
+        .in(parsed('a1'));
+
+      expect(
+        selection.edit(text => (/\d/u.test(text) ? '9' : 'b')).map(String)
+      ).toEqual(new Success('b9'));
+      expect(selection.edit(text => (/\d/u.test(text) ? '9' : 'z')).ok()).toBe(
+        false
+      );
+    });
+
+    it('must reach places within the characters it keeps', () => {
+      const PAIR = new Rule('pair', codec => codec.sequence(ALPHA, DIGIT));
+      const pair = PAIR.parse('a1');
+
+      assert(pair.ok());
+
+      const letter = PAIR.as('pair')
+        .restricted(['0', '9'], ['a', 'm'])
+        .in(pair.value())
+        .to(ALPHA);
+
+      expect(letter.set('b').map(String)).toEqual(new Success('b1'));
+      expect(letter.set('z').ok()).toBe(false);
     });
   });
 
