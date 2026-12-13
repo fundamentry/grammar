@@ -51,6 +51,7 @@ import { Gaps } from './Gaps.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
 import { Parts } from './Parts.js';
+import { Restriction } from './Restriction.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { gaps, route, union } from './Routing.js';
@@ -449,6 +450,17 @@ export class Codec<in out Value extends Node> {
 
   oneOrMore(): Codec<Repetition<Value>> {
     return this.repeat(Range.atLeast(Integer.of(1)));
+  }
+
+  restricted(...characters: readonly Codec.CharacterSet[]): Codec<Value> {
+    const restriction = new Restriction(new CharacterSet(characters).ranges());
+
+    const [first, ...others] = this.#alternatives;
+
+    return new Codec(restriction.rewrite(this.#expression), [
+      restriction.rewrite(first),
+      ...others.map(other => restriction.rewrite(other)),
+    ]);
   }
 
   caseless(): Codec<Value> {

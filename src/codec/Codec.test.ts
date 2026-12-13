@@ -1070,6 +1070,60 @@ describe('Codec', () => {
     });
   });
 
+  describe('restricted', () => {
+    const letters = build.character(['a', 'z']);
+
+    it('must parse only the characters it keeps', () => {
+      const codec = letters.many().restricted(['a', 'm']);
+
+      expect(parse(codec, 'am').ok()).toBe(true);
+
+      const outcome = parse(codec, 'az');
+
+      assert(!outcome.ok());
+      expect(outcome.error().offset()).toBe(1);
+      expect(String(outcome.error())).toBe(
+        "Expected %x61-6D or end of input, got 'z'"
+      );
+    });
+
+    it('must print only the characters it keeps', () => {
+      const codec = letters.restricted(['a', 'm']);
+
+      expect(print(codec, character('a'))).toEqual(new Success('a'));
+      expect(print(codec, character('z')).ok()).toBe(false);
+      expect(codec.is(character('z'))).toBe(false);
+    });
+
+    it('must keep the characters of each set it is given', () => {
+      const codec = letters.restricted('a', 0x7a);
+
+      expect(parse(codec, 'z').ok()).toBe(true);
+      expect(parse(codec, 'b').ok()).toBe(false);
+    });
+
+    it('must keep the alternatives of a choice for flattening', () => {
+      const codec = build
+        .literal('a')
+        .or(build.literal('b'))
+        .restricted(['a', 'z'])
+        .or(build.literal('c'));
+
+      expectTypeOf(codec).toEqualTypeOf<
+        Codec<Choice<[Literal, Literal, Literal]>>
+      >();
+      expect(parse(codec, 'c')).toEqual(
+        new Success(new Choice(2, new Sequence(characters('c'))))
+      );
+    });
+
+    it('must parse the alternatives it keeps into the choices they were', () => {
+      expect(parse(digit.or(letter).restricted(['a', 'z']), 'q')).toEqual(
+        new Success(new Choice(1, character('q')))
+      );
+    });
+  });
+
   describe('label', () => {
     it('must replace what was expected when nothing was consumed', () => {
       const outcome = parse(digit.or(letter).label('an alphanumeric'), '!');

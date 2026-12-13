@@ -1,6 +1,6 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { type Option as Maybe } from '@fundamentry/coproduct';
+import { type Option as Maybe, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { type Codec, members } from '#project/codec';
@@ -141,6 +141,33 @@ describe('Rule', () => {
 
       expect(BOTH.parse('Ax').ok()).toBe(true);
       expect(BOTH.parse('AX').ok()).toBe(false);
+    });
+  });
+
+  describe('restricted', () => {
+    const ALPHA = new Rule('ALPHA', codec => codec.character(['a', 'z']));
+    const UCS = new Rule('UCS', codec => codec.character([0xa0, 0xd7ff]));
+    const WORD = new Rule('word', codec =>
+      codec.choice(ALPHA, UCS).oneOrMore()
+    );
+
+    it('must parse nodes of the rules it restricts', () => {
+      const parsed = WORD.restricted([0x01, 0x7f]).parse('ab');
+
+      assert(parsed.ok());
+      expect(WORD.is(parsed.value())).toBe(true);
+      expect(WORD.print(parsed.value())).toEqual(new Success('ab'));
+    });
+
+    it('must reject the characters it does not keep', () => {
+      expect(WORD.parse('aé').ok()).toBe(true);
+      expect(WORD.restricted([0x01, 0x7f]).parse('aé').ok()).toBe(false);
+    });
+
+    it('must define only the rules that still match something', () => {
+      expect(
+        Array.from(WORD.restricted([0x01, 0x7f]).definitions(), String)
+      ).toEqual(['word = 1*ALPHA', 'ALPHA = %x61-7A']);
     });
   });
 
