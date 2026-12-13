@@ -2,10 +2,11 @@ import { assert, describe, expect, it, vi } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
+import { RangeSet } from '@fundamentry/range';
 import { CodePoint } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
-import { Named } from '#project/expectation';
+import { Characters, Named } from '#project/expectation';
 import {
   Alternation,
   Concatenation,
@@ -35,6 +36,14 @@ const character = (name: string, accepts: (codePoint: CodePoint) => boolean) =>
 const digit = character('a digit', token => /\d/u.test(token.toString()));
 
 const letter = character('a letter', token => /[a-z]/u.test(token.toString()));
+
+const none = new Terminal(
+  PartialIso.of<CodePoint, Character, string, string>(
+    () => new Failure('Expected nothing'),
+    value => new Success(value.codePoint())
+  ),
+  new Characters(RangeSet.empty())
+);
 
 const input = (text: string) => Point.of(Array.from(text, CodePoint.of));
 
@@ -92,6 +101,32 @@ describe('Parser', () => {
           name: () => 'PAIR',
         }))
       ).parse(input('ax'));
+
+      assert(!parsed.ok());
+      expect(String(parsed.error())).toBe("Expected a digit, got 'x'");
+    });
+
+    it('must not expect a rule that matches nothing', () => {
+      const parsed = new Parser(
+        new Alternation([
+          digit,
+          new Rule(new Concatenation([none, letter]), () => ({
+            name: () => 'NONE',
+          })),
+        ])
+      ).parse(input('x'));
+
+      assert(!parsed.ok());
+      expect(String(parsed.error())).toBe("Expected a digit, got 'x'");
+    });
+
+    it('must not expect a label of what matches nothing', () => {
+      const parsed = new Parser(
+        new Alternation([
+          digit,
+          new Label(new Concatenation([none, letter]), new Named('nothing')),
+        ])
+      ).parse(input('x'));
 
       assert(!parsed.ok());
       expect(String(parsed.error())).toBe("Expected a digit, got 'x'");

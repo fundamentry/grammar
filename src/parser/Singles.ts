@@ -90,9 +90,9 @@ export class Singles<in out Token> implements Fallback.Preferred<
     element: Expression<Token>,
     expectation: Expectation
   ): Option<Singles.Single<Token>> {
-    return this.of(element).map(({ match }) => ({
+    return this.of(element).map(({ match, expected }) => ({
       match,
-      expected: [expectation],
+      expected: [expectation].filter(() => expected.length > 0),
     }));
   }
 
@@ -101,9 +101,11 @@ export class Singles<in out Token> implements Fallback.Preferred<
     rule: Nonterminal.Rule<string>
   ): Option<Singles.Single<Token>> {
     return this.of(element).map(single =>
-      Singles.#wrapped(single, value => new Nonterminal(rule, value), [
-        new Named(rule.name()),
-      ])
+      Singles.#wrapped(
+        single,
+        value => new Nonterminal(rule, value),
+        [new Named(rule.name())].filter(() => single.expected.length > 0)
+      )
     );
   }
 

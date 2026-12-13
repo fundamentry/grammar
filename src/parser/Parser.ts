@@ -5,7 +5,7 @@ import { type Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
 import { EndOfInput, type Expectation, Named } from '#project/expectation';
-import { type Expression, Fallback } from '#project/expression';
+import { type Expression, Fallback, Productivity } from '#project/expression';
 import { type Mismatch } from '#project/mismatch';
 import {
   type Node,
@@ -61,10 +61,13 @@ export class Parser<in out Token> implements Expression.Composites<
 
   readonly #corners: LeftCorners<Token>;
 
+  readonly #productivity: Productivity<Token>;
+
   readonly #root: Parser.Compiled<Token>;
 
   constructor(expression: Expression<Token>) {
     this.#corners = new LeftCorners(expression);
+    this.#productivity = new Productivity(expression);
     this.#root = this.#compile(expression);
   }
 
@@ -206,7 +209,7 @@ export class Parser<in out Token> implements Expression.Composites<
         parse(point, context, continuation.labelled(point, expectation))
       ),
       starts,
-      expected: [expectation],
+      expected: this.#expected(element, expectation),
     };
   }
 
@@ -227,7 +230,7 @@ export class Parser<in out Token> implements Expression.Composites<
             .map((value: Node) => new Nonterminal(rule, value))
         ),
       starts,
-      expected: [expectation],
+      expected: this.#expected(element, expectation),
     };
   }
 
@@ -253,6 +256,13 @@ export class Parser<in out Token> implements Expression.Composites<
       ...expression.accept(this.#visitor, undefined),
       nullable: this.#corners.of(expression).nullable,
     }));
+  }
+
+  #expected(
+    element: Expression<Token>,
+    expectation: Expectation
+  ): readonly Expectation[] {
+    return [expectation].filter(() => this.#productivity.holds(element));
   }
 
   static #single<Token>({

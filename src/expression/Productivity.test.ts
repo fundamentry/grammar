@@ -118,6 +118,12 @@ describe('Productivity', () => {
       expect(holds(new Rule(NOTHING, named('NONE')))).toBe(false);
     });
 
+    it('must hold for a rule that names itself anew each time', () => {
+      const A = new Rule(letter('a'), () => ({ name: () => 'A' }));
+
+      expect(holds(new Concatenation([A, A]))).toBe(true);
+    });
+
     it('must find a rule wherever it is used', () => {
       const A = new Rule(letter('a'), named('A'));
       const root = new Optional(A);

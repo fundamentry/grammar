@@ -1,29 +1,28 @@
 import { type Range } from '@fundamentry/range';
-import { type CodePoint, Integer } from '@fundamentry/scalar';
+import { Integer } from '@fundamentry/scalar';
 
 import { type Expectation, Characters } from '#project/expectation';
-import { type Nonterminal } from '#project/tree';
 
 import { type Expression } from './Expression.js';
 
 export namespace Productivity {
-  export type Pending = ReadonlySet<Expression<CodePoint>>;
+  export type Pending<Token> = ReadonlySet<Expression<Token>>;
 }
 
-export class Productivity implements Expression.Visitor<
-  CodePoint,
-  Productivity.Pending,
+export class Productivity<in out Token> implements Expression.Visitor<
+  Token,
+  Productivity.Pending<Token>,
   boolean
 > {
-  readonly #productive = new Set<Nonterminal.Rule<string>>();
+  readonly #productive = new Set<Expression<Token>>();
 
-  readonly #bodies = new Map<Nonterminal.Rule<string>, Expression<CodePoint>>();
+  readonly #bodies = new Set<Expression<Token>>();
 
-  constructor(root: Expression<CodePoint>) {
+  constructor(root: Expression<Token>) {
     while (this.#grows(root));
   }
 
-  holds(expression: Expression<CodePoint>): boolean {
+  holds(expression: Expression<Token>): boolean {
     return expression.accept(this, new Set());
   }
 
@@ -32,8 +31,8 @@ export class Productivity implements Expression.Visitor<
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
-    pending: Productivity.Pending
+    elements: readonly Expression<Token>[],
+    pending: Productivity.Pending<Token>
   ): boolean {
     return elements
       .map(element => element.accept(this, pending))
@@ -41,8 +40,8 @@ export class Productivity implements Expression.Visitor<
   }
 
   alternation(
-    alternatives: Expression.Alternatives<CodePoint>,
-    pending: Productivity.Pending
+    alternatives: Expression.Alternatives<Token>,
+    pending: Productivity.Pending<Token>
   ): boolean {
     return alternatives
       .map(alternative => alternative.accept(this, pending))
@@ -50,8 +49,8 @@ export class Productivity implements Expression.Visitor<
   }
 
   optional(
-    element: Expression<CodePoint>,
-    pending: Productivity.Pending
+    element: Expression<Token>,
+    pending: Productivity.Pending<Token>
   ): boolean {
     element.accept(this, pending);
 
@@ -59,9 +58,9 @@ export class Productivity implements Expression.Visitor<
   }
 
   repetition(
-    element: Expression<CodePoint>,
+    element: Expression<Token>,
     bounds: Range<Integer>,
-    pending: Productivity.Pending
+    pending: Productivity.Pending<Token>
   ): boolean {
     const productive = element.accept(this, pending);
 
@@ -69,29 +68,29 @@ export class Productivity implements Expression.Visitor<
   }
 
   separated(
-    list: Expression.List<CodePoint>,
-    pending: Productivity.Pending
+    list: Expression.List<Token>,
+    pending: Productivity.Pending<Token>
   ): boolean {
     return list.expansion().accept(this, pending);
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<Token>,
     _: unknown,
-    pending: Productivity.Pending
+    pending: Productivity.Pending<Token>
   ): boolean {
     return element.accept(this, pending);
   }
 
-  rule(body: Expression<CodePoint>, rule: Nonterminal.Rule<string>): boolean {
-    this.#bodies.set(rule, body);
+  rule(body: Expression<Token>): boolean {
+    this.#bodies.add(body);
 
-    return this.#productive.has(rule);
+    return this.#productive.has(body);
   }
 
   reference(
-    target: () => Expression<CodePoint>,
-    pending: Productivity.Pending
+    target: () => Expression<Token>,
+    pending: Productivity.Pending<Token>
   ): boolean {
     const expression = target();
 
@@ -105,14 +104,14 @@ export class Productivity implements Expression.Visitor<
     return this.#productive.size + this.#bodies.size;
   }
 
-  #grows(root: Expression<CodePoint>): boolean {
+  #grows(root: Expression<Token>): boolean {
     const known = this.#known();
 
     this.holds(root);
 
     [...this.#bodies]
-      .filter(([, body]) => this.holds(body))
-      .forEach(([rule]) => this.#productive.add(rule));
+      .filter(body => this.holds(body))
+      .forEach(body => this.#productive.add(body));
 
     return this.#known() > known;
   }

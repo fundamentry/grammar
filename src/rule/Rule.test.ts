@@ -164,6 +164,15 @@ describe('Rule', () => {
       expect(WORD.restricted([0x01, 0x7f]).parse('aé').ok()).toBe(false);
     });
 
+    it('must expect only the rules that still match something', () => {
+      const parsed = WORD.restricted([0x01, 0x7f]).parse('a!');
+
+      assert(!parsed.ok());
+      expect(String(parsed.error())).toBe(
+        "Expected ALPHA or end of input, got '!'"
+      );
+    });
+
     it('must define only the rules that still match something', () => {
       expect(
         Array.from(WORD.restricted([0x01, 0x7f]).definitions(), String)

@@ -26,7 +26,7 @@ export class Definitions
 
   readonly #pending = new Set<Expression<CodePoint>>();
 
-  readonly #productivity: Productivity;
+  readonly #productivity: Productivity<CodePoint>;
 
   constructor(root: Expression<CodePoint>) {
     this.#root = root;

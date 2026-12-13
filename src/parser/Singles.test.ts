@@ -38,6 +38,14 @@ const digit = character('a digit', /\d/u);
 
 const letter = character('a letter', /[a-z]/u);
 
+const none = new Terminal(
+  PartialIso.of<CodePoint, Character, string, string>(
+    () => new Failure('Expected nothing'),
+    value => new Success(value.codePoint())
+  ),
+  new Characters(RangeSet.empty())
+);
+
 describe('Singles', () => {
   describe('of', () => {
     it('must match a token by a terminal', () => {
@@ -52,13 +60,6 @@ describe('Singles', () => {
     });
 
     it('must expect nothing of a terminal of no characters', () => {
-      const none = new Terminal(
-        PartialIso.of<CodePoint, Character, string, string>(
-          () => new Failure('Expected nothing'),
-          value => new Success(value.codePoint())
-        ),
-        new Characters(RangeSet.empty())
-      );
       const single = new Singles<CodePoint>().of(
         new Alternation([none, digit])
       );
@@ -148,6 +149,15 @@ describe('Singles', () => {
       expect(single.value().expected).toEqual([new Named('a number')]);
     });
 
+    it('must expect no label of what matches nothing', () => {
+      const single = new Singles<CodePoint>().of(
+        new Label(none, new Named('nothing'))
+      );
+
+      assert(single.present());
+      expect(single.value().expected).toEqual([]);
+    });
+
     it('must match a token into a nonterminal of a rule', () => {
       const rule = { name: () => 'DIGIT' };
       const single = new Singles<CodePoint>().of(new Rule(digit, () => rule));
@@ -158,6 +168,15 @@ describe('Singles', () => {
       );
       expect(single.value().match(CodePoint.of('x'))).toEqual(new Absent());
       expect(single.value().expected).toEqual([new Named('DIGIT')]);
+    });
+
+    it('must expect no rule that matches nothing', () => {
+      const single = new Singles<CodePoint>().of(
+        new Rule(none, () => ({ name: () => 'NONE' }))
+      );
+
+      assert(single.present());
+      expect(single.value().expected).toEqual([]);
     });
 
     it('must match a token through a reference', () => {
