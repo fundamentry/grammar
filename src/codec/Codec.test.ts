@@ -1122,6 +1122,13 @@ describe('Codec', () => {
       );
     });
 
+    it('must expect nothing where it keeps none of the characters', () => {
+      const outcome = parse(letters.restricted('0'), 'a');
+
+      assert(!outcome.ok());
+      expect(String(outcome.error())).toBe("Expected nothing, got 'a'");
+    });
+
     it('must print only the characters it keeps', () => {
       const codec = letters.restricted(['a', 'm']);
 

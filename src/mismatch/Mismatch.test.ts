@@ -54,6 +54,12 @@ describe('Mismatch', () => {
         String(new Mismatch(1, [digit, letter, new EndOfInput()], "'!'"))
       ).toBe("Expected a digit, a letter, or end of input, got '!'");
     });
+
+    it('must expect nothing where nothing can match', () => {
+      expect(String(new Mismatch(0, [], "'!'"))).toBe(
+        "Expected nothing, got '!'"
+      );
+    });
   });
 
   describe('equals', () => {

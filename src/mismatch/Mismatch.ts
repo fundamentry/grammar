@@ -58,6 +58,9 @@ export class Mismatch extends Data {
   }
 
   override toString(): string {
-    return `Expected ${Mismatch.#alternatives.format(this.#expected.map(String))}, got ${this.found()}`;
+    const expected =
+      Mismatch.#alternatives.format(this.#expected.map(String)) || 'nothing';
+
+    return `Expected ${expected}, got ${this.found()}`;
   }
 }
