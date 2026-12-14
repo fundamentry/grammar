@@ -1,3 +1,9 @@
+## 12.1.1
+
+### 🩹 Fixes
+
+- parse lists in linear time ([5afb6b6](https://github.com/fundamentry/grammar/commit/5afb6b6))
+
 ## 12.1.0
 
 ### 🚀 Features
