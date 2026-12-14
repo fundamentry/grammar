@@ -1,4 +1,6 @@
 import { Prism } from '@fundamentry/category';
+import { type RangeSet } from '@fundamentry/range';
+import { type CodePoint } from '@fundamentry/scalar';
 
 import { type Focus, type Node } from '#project/tree';
 
@@ -29,6 +31,10 @@ export class Items<A extends Node> implements Routing {
       node => this.is(node),
       () => undefined
     );
+  }
+
+  characters(): RangeSet<CodePoint> {
+    return this.#head.characters().union(this.#element.characters());
   }
 
   [preset](text: string): Defaults.Presets {

@@ -8,7 +8,7 @@ import {
 } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { type Codec, Displacement, Misfit } from '#project/codec';
+import { CharacterSet, type Codec, Displacement, Misfit } from '#project/codec';
 import {
   Character,
   Focus,
@@ -1844,6 +1844,50 @@ describe('Selection', () => {
           .where(() => true)
           .only()
       ).toThrow(new RangeError('Exactly one node is not guaranteed at /where'));
+    });
+  });
+
+  describe('characters', () => {
+    const KEY = new Rule('key', codec => codec.character(['a', 'z']).many());
+
+    const VALUE = new Rule('value', codec =>
+      codec.character(['a', 'z'], [0xe0, 0xff]).many()
+    );
+
+    const PAIR = new Rule('pair', codec =>
+      codec.sequence(KEY, codec.sequence(codec.literal('='), VALUE).optional())
+    );
+
+    it('must hold every character its place can contain', () => {
+      expect(PAIR.in(parsed(PAIR, 'a=b')).to(VALUE).characters()).toEqual(
+        new CharacterSet([
+          ['a', 'z'],
+          [0xe0, 0xff],
+        ]).ranges()
+      );
+    });
+
+    it('must hold the characters of a place that is missing', () => {
+      expect(PAIR.in(parsed(PAIR, 'a')).to(VALUE).characters()).toEqual(
+        new CharacterSet([
+          ['a', 'z'],
+          [0xe0, 0xff],
+        ]).ranges()
+      );
+    });
+
+    it('must hold only the characters a restricted root keeps', () => {
+      const root = PAIR.restricted([0x01, 0x7f]).in(parsed(PAIR, 'a=b'));
+
+      expect(root.to(VALUE).characters()).toEqual(
+        new CharacterSet([['a', 'z']]).ranges()
+      );
+      expect(root.to(Rule.any(VALUE)).characters()).toEqual(
+        new CharacterSet([['a', 'z']]).ranges()
+      );
+      expect(root.characters()).toEqual(
+        new CharacterSet(['=', ['a', 'z']]).ranges()
+      );
     });
   });
 

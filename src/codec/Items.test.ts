@@ -2,6 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
 import { Failure } from '@fundamentry/coproduct';
+import { Range, RangeSet } from '@fundamentry/range';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Mismatch } from '#project/mismatch';
@@ -42,6 +43,7 @@ const { build } = Exposed;
 const member = (name: string): Union.Member => {
   const target: Union.Member = {
     name: () => name,
+    characters: () => RangeSet.empty(),
     rule: () => target,
     restricting: grammar => grammar,
     is: () => false,
@@ -91,6 +93,27 @@ describe('Items', () => {
           .preview(node(member('other'), 'a'))
           .ok()
       ).toBe(false);
+    });
+  });
+
+  describe('characters', () => {
+    it('must join the characters of the head and the element', () => {
+      const characters = build
+        .list(
+          Exposed.rule(HEAD, build.character(['a', 'f'])),
+          build.literal('/'),
+          Exposed.rule(ELEMENT, build.character(['x', 'z']))
+        )
+        .many()
+        .items()
+        .characters();
+
+      expect(characters).toEqual(
+        RangeSet.of(
+          Range.closed(CodePoint.of('a'), CodePoint.of('f')),
+          Range.closed(CodePoint.of('x'), CodePoint.of('z'))
+        )
+      );
     });
   });
 

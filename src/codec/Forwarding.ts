@@ -1,3 +1,6 @@
+import { type RangeSet } from '@fundamentry/range';
+import { type CodePoint } from '@fundamentry/scalar';
+
 import { type Node } from '#project/tree';
 
 import { type Defaults, preset } from './Defaults.js';
@@ -8,11 +11,17 @@ import { type members, type Union } from './Union.js';
 
 export namespace Forwarding {
   export interface Grammar extends Routing {
+    characters(): RangeSet<CodePoint>;
+
     [preset](text: string): Defaults.Presets;
   }
 }
 
 export abstract class Forwarding implements Routing {
+  characters(): RangeSet<CodePoint> {
+    return this.forwarded().characters();
+  }
+
   [preset](text: string): Defaults.Presets {
     return this.forwarded()[preset](text);
   }

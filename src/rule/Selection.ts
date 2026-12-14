@@ -5,6 +5,8 @@ import {
   type Result,
   Success,
 } from '@fundamentry/coproduct';
+import { type RangeSet } from '@fundamentry/range';
+import { type CodePoint } from '@fundamentry/scalar';
 
 import {
   type Codec,
@@ -57,6 +59,8 @@ export namespace Selection {
   > extends View<A> {
     only(): A;
 
+    characters(): RangeSet<CodePoint>;
+
     set(text: string): Misfit.Written<T, D>;
 
     remove(): Codec.Removed<T, D>;
@@ -73,6 +77,8 @@ export namespace Selection {
   >;
 
   export interface Grammar<A> extends Routing {
+    characters(): RangeSet<CodePoint>;
+
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
 
     [preset](text: string): Defaults.Presets;
@@ -439,6 +445,10 @@ export class Selection<
       this.#grammar,
       [...this.#gaps, '/where']
     );
+  }
+
+  characters(): RangeSet<CodePoint> {
+    return this.#grammar.characters();
   }
 
   focus<B>(optic: Optic<Optic.Kind, A, B, unknown>): Focus<T, B> {

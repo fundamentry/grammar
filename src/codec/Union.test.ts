@@ -2,6 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
+import { RangeSet } from '@fundamentry/range';
 import { CodePoint } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
@@ -16,6 +17,7 @@ import {
   Option,
 } from '#project/tree';
 
+import { CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Found } from './Found.js';
@@ -52,6 +54,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
 
   const rule: Union.Member = {
     name: () => name,
+    characters: () => RangeSet.empty(),
     rule: () => rule,
     restricting: grammar => grammar,
     is: (node: Node) => node instanceof Nonterminal && node.rule() === rule,
@@ -259,6 +262,34 @@ describe('Union', () => {
       assert(!result.ok());
       expect(result.error()).toEqual(
         new Mismatch(0, [new Named('first')], "'x'")
+      );
+    });
+  });
+
+  describe('characters', () => {
+    it('must join the characters of its members', () => {
+      const holding = (name: string, from: string, to: string) => ({
+        ...member(name, /^$/u),
+        characters: () => new CharacterSet([[from, to]]).ranges(),
+      });
+
+      const characters = Union.of({
+        [members]: () => [
+          holding('first', 'a', 'c'),
+          holding('second', 'x', 'z'),
+        ],
+        optic: () =>
+          Prism.fromPredicate(
+            (node: Node): node is Node => node instanceof Nonterminal,
+            () => undefined
+          ),
+      }).characters();
+
+      expect(characters).toEqual(
+        new CharacterSet([
+          ['a', 'c'],
+          ['x', 'z'],
+        ]).ranges()
       );
     });
   });

@@ -28,6 +28,8 @@ export namespace Rule {
 
     restricted(...characters: readonly Codec.CharacterSet[]): Rule.Any<Name, N>;
 
+    characters(): RangeSet<CodePoint>;
+
     in<T extends Node>(tree: T): Selection.Any<T>;
 
     [members](): readonly Union.Member[];

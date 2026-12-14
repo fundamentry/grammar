@@ -54,6 +54,7 @@ import { Items } from './Items.js';
 import { Junction } from './Junction.js';
 import { Occurrences } from './Occurrences.js';
 import { Parts } from './Parts.js';
+import { Repertoire } from './Repertoire.js';
 import { Restriction } from './Restriction.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
@@ -331,6 +332,10 @@ export class Codec<in out Value extends Node> {
       ),
       targets.optic()
     );
+  }
+
+  characters(): RangeSet<CodePoint> {
+    return new Repertoire().of(this.#expression);
   }
 
   [alphabet](): RangeSet<CodePoint> {

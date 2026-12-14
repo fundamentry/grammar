@@ -50,6 +50,7 @@ const { build, terminal } = Exposed;
 const member = (): Union.Member => {
   const target: Union.Member = {
     name: () => 'target',
+    characters: () => RangeSet.empty(),
     rule: () => target,
     restricting: grammar => grammar,
     is: () => false,
@@ -941,6 +942,28 @@ describe('Codec', () => {
 
       expect(codec[gaps](targets)).toEqual(['/choice[0]']);
       expect(codec[gaps](targets)).toBe(codec[gaps](targets));
+    });
+  });
+
+  describe('characters', () => {
+    it('must hold every character a codec can contain', () => {
+      expect(
+        build
+          .sequence(build.literal('ab'), build.character(['0', '9']).many())
+          .characters()
+      ).toEqual(new CharacterSet(['a', 'b', ['0', '9']]).ranges());
+    });
+
+    it('must hold only the characters a restriction keeps', () => {
+      expect(
+        build.character(['a', 'z']).many().restricted(['a', 'm']).characters()
+      ).toEqual(new CharacterSet([['a', 'm']]).ranges());
+    });
+
+    it('must hold both cases of a caseless codec', () => {
+      expect(build.literal('a').caseless().characters()).toEqual(
+        new CharacterSet(['A', 'a']).ranges()
+      );
     });
   });
 

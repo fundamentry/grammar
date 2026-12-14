@@ -2,7 +2,7 @@ import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import { Success } from '@fundamentry/coproduct';
 
-import { type Codec, members } from '#project/codec';
+import { CharacterSet, type Codec, members } from '#project/codec';
 import { type Node } from '#project/tree';
 
 import { Rule } from './Rule.js';
@@ -71,6 +71,14 @@ describe('Restricted', () => {
       expect(restricted.is(parsed(USER, 'bob'))).toBe(true);
       expect(restricted.is(parsed(USER, 'bé'))).toBe(false);
       expect(restricted.is(parsed(NAME, 'bob'))).toBe(false);
+    });
+  });
+
+  describe('characters', () => {
+    it('must hold only the characters it keeps', () => {
+      expect(USER.restricted(ASCII).characters()).toEqual(
+        new CharacterSet(['@', ['a', 'z']]).ranges()
+      );
     });
   });
 

@@ -11,6 +11,7 @@ import { CodePoint } from '@fundamentry/scalar';
 
 import {
   alphabet,
+  CharacterSet,
   type Codec,
   members,
   Misfit,
@@ -191,6 +192,26 @@ describe('Rules', () => {
 
       expect(letter.set('b').map(String)).toEqual(new Success('b1'));
       expect(letter.set('z').ok()).toBe(false);
+    });
+  });
+
+  describe('characters', () => {
+    it('must join the characters of its rules', () => {
+      expect(Rule.any(WORD, DIGIT).characters()).toEqual(
+        new CharacterSet([
+          ['0', '9'],
+          ['a', 'z'],
+        ]).ranges()
+      );
+    });
+
+    it('must hold only the characters a restriction keeps', () => {
+      expect(Rule.any(WORD).restricted(['0', 'c']).characters()).toEqual(
+        new CharacterSet([
+          ['0', '9'],
+          ['a', 'c'],
+        ]).ranges()
+      );
     });
   });
 

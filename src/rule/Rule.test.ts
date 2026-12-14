@@ -3,7 +3,7 @@ import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 import { type Option as Maybe, Success } from '@fundamentry/coproduct';
 import { CodePoint } from '@fundamentry/scalar';
 
-import { type Codec, members } from '#project/codec';
+import { CharacterSet, type Codec, members } from '#project/codec';
 import {
   Choice,
   Character,
@@ -128,6 +128,14 @@ describe('Rule', () => {
 
       expect(() => Array.from(BOTH.definitions())).toThrow(
         "Two different rules are named 'DIGIT'"
+      );
+    });
+  });
+
+  describe('characters', () => {
+    it('must hold every character the rule and the rules it refers to can contain', () => {
+      expect(LIST.characters()).toEqual(
+        new CharacterSet([',', ['0', '9']]).ranges()
       );
     });
   });
