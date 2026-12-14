@@ -1,3 +1,10 @@
+## 12.1.0
+
+### 🚀 Features
+
+- expose the characters a rule or selection can contain ([ab98994](https://github.com/fundamentry/grammar/commit/ab98994))
+- offer every selection operation from any rule ([702c7b5](https://github.com/fundamentry/grammar/commit/702c7b5))
+
 ## 12.0.1
 
 ### 🩹 Fixes
