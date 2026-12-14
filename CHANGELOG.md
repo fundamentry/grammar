@@ -1,3 +1,10 @@
+## 12.2.1
+
+### 🩹 Fixes
+
+- keep parts when removing a place would also remove them ([f991379](https://github.com/fundamentry/grammar/commit/f991379))
+- keep parts when removing a place would also remove them ([c64262f](https://github.com/fundamentry/grammar/commit/c64262f))
+
 ## 12.2.0
 
 ### 🚀 Features
