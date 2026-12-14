@@ -3,12 +3,22 @@ import { Integer } from '@fundamentry/scalar';
 import { type Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
-import { type Node } from '#project/tree';
+import { type Node, type Repetition } from '#project/tree';
 
 import { type Context } from './Context.js';
 import { type Continuation } from './Continuation.js';
 import { type Parser } from './Parser.js';
 import { Spans } from './Spans.js';
+
+export namespace Repetitions {
+  export interface Path {
+    push(node: Node): void;
+
+    pop(): void;
+
+    value(): Repetition<Node, Node>;
+  }
+}
 
 export class Repetitions {
   readonly #bounds: Range<Integer>;
@@ -21,7 +31,8 @@ export class Repetitions {
     start: Point<Token>,
     context: Context<Token>,
     element: Parser.Parse<Token>,
-    continuation: Continuation<Token, readonly Node[]>
+    path: Repetitions.Path,
+    continuation: Continuation<Token>
   ): void {
     const states = new Cache<number, Spans<Token>>(new Map());
 
@@ -29,8 +40,6 @@ export class Repetitions {
       satisfied && this.#bounds.upper() instanceof AboveAll
         ? Infinity
         : count.value();
-
-    const path: Node[] = [];
 
     const frame = (
       rest: Point<Token>,
@@ -42,7 +51,7 @@ export class Repetitions {
       const spans = states.get(state(next, fits), () => new Spans(start));
 
       context.schedule(() => {
-        if (satisfied) continuation.succeed({ value: [...path], rest });
+        if (satisfied) continuation.succeed({ value: path.value(), rest });
 
         path.pop();
       });

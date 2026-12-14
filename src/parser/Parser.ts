@@ -20,8 +20,10 @@ import { Chain } from './Chain.js';
 import { type Column } from './Column.js';
 import { Context } from './Context.js';
 import { type Continuation } from './Continuation.js';
+import { Elements } from './Elements.js';
 import { Frontier } from './Frontier.js';
 import { LeftCorners } from './LeftCorners.js';
+import { Pairs } from './Pairs.js';
 import { Repetitions } from './Repetitions.js';
 import { Singles } from './Singles.js';
 import { Spans } from './Spans.js';
@@ -170,12 +172,7 @@ export class Parser<in out Token> implements Expression.Composites<
 
     return {
       parse: Parser.#preferred((point, context, continuation) =>
-        repetitions.from(
-          point,
-          context,
-          parse,
-          continuation.map((values: readonly Node[]) => new Repetition(values))
-        )
+        repetitions.from(point, context, parse, new Elements(), continuation)
       ),
       starts: token => iterates && starts(token),
       expected: iterates ? expected : [],
@@ -183,16 +180,34 @@ export class Parser<in out Token> implements Expression.Composites<
   }
 
   separated(list: Expression.List<Token>): Parser.Draft<Token> {
-    const { parse, starts, expected } = this.#compile(list.expansion());
+    const { starts, expected } = this.#compile(list.expansion());
+    const opening = this.#compile(list.opening());
+    const pair = this.#compile(list.pair());
+    const repetitions = new Repetitions(list.pairs());
+    const empty = [new Repetition([])].filter(() =>
+      list.bounds().contains(Integer.of(0))
+    );
 
     return {
-      parse: (point, context, continuation) => {
-        parse(
+      parse: Parser.#preferred((point, context, continuation) => {
+        context.succeed(
+          continuation,
+          empty.map(value => ({ value, rest: point }))
+        );
+        opening.parse(
           point,
           context,
-          continuation.map((value: Node) => list.collect(value))
+          continuation.with(({ value, rest }) =>
+            repetitions.from(
+              rest,
+              context,
+              pair.parse,
+              new Pairs(value.children()),
+              continuation
+            )
+          )
         );
-      },
+      }),
       starts,
       expected,
     };

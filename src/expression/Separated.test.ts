@@ -236,27 +236,25 @@ describe('Separated', () => {
     });
   });
 
-  describe('collect', () => {
-    it('must collect the elements and separators of an expanded list', () => {
-      expect(
-        separated(many).collect(
-          new Option(
-            new Sequence([A, new Repetition([new Sequence([COMMA, B])])])
-          )
-        )
-      ).toEqual(new Repetition([A, B], [COMMA]));
-    });
-
-    it('must collect nothing from an absent list', () => {
-      expect(separated(many).collect(new Option())).toEqual(
-        new Repetition([], [])
+  describe('opening', () => {
+    it('must open with the head', () => {
+      const head = new Terminal(
+        PartialIso.id<Character>(),
+        new Named('a head')
       );
-    });
+      const list = new Separated(element, separator, many, head);
 
-    it('must collect a list without the option', () => {
+      expect(list.opening()).toBe(list.opening());
+      expect(shape(list.opening())).toEqual(shape(new Concatenation([head])));
+    });
+  });
+
+  describe('pairs', () => {
+    it('must bound its pairs to one less than its elements', () => {
+      expect(separated(some).pairs()).toEqual(many);
       expect(
-        separated(many).collect(new Sequence([A, new Repetition([])]))
-      ).toEqual(new Repetition([A], []));
+        separated(Range.closed(Integer.of(2), Integer.of(3))).pairs()
+      ).toEqual(Range.closedOpen(Integer.of(1), Integer.of(3)));
     });
   });
 

@@ -9,6 +9,7 @@ import { type Node, Option } from '#project/tree';
 
 import { Context } from './Context.js';
 import { Continuation } from './Continuation.js';
+import { Elements } from './Elements.js';
 import { Frontier } from './Frontier.js';
 import { type Parser } from './Parser.js';
 import { Repetitions } from './Repetitions.js';
@@ -32,8 +33,9 @@ const repeat = (
       point,
       context,
       element,
-      Continuation.of(({ value }: Point.Step<string, readonly Node[]>) =>
-        counts.push(value.length)
+      new Elements(),
+      Continuation.of(({ value }: Point.Step<string, Node>) =>
+        counts.push(value.children().length)
       )
     )
   );

@@ -5,7 +5,7 @@ import { Range } from '@fundamentry/range';
 import { Integer } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
-import { type Character, type Node, Repetition } from '#project/tree';
+import { type Character, type Node, type Repetition } from '#project/tree';
 
 import { type Expression } from './Expression.js';
 import { List } from './List.js';
@@ -23,8 +23,12 @@ class Plain extends List<Character> {
     return count;
   }
 
-  override collect(): Repetition<Node, Node> {
-    return new Repetition([]);
+  override opening(): Expression<Character> {
+    return this.element();
+  }
+
+  override pairs(): Range<Integer> {
+    return this.bounds();
   }
 
   override spread(list: Repetition<Node, Node>): Node {
@@ -61,6 +65,24 @@ describe('List', () => {
     expect(list.separator()).toBe(separator);
     expect(list.bounds()).toBe(bounds);
     expect(list.expansion()).toBe(expansion);
+  });
+
+  it('must pair the separator with the element', () => {
+    const element = terminal('an element');
+    const separator = terminal('a separator');
+    const list = new Plain(
+      element,
+      separator,
+      Range.atLeast(Integer.of(0)),
+      element
+    );
+
+    expect(list.pair()).toBe(list.pair());
+    expect(list.pair().accept(visitor, 'input')).toEqual([
+      'concatenation',
+      [separator, element],
+      'input',
+    ]);
   });
 
   it('must visit as a list with the input', () => {

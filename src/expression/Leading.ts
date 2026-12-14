@@ -9,6 +9,8 @@ import { List } from './List.js';
 import { Repetition as Repeated } from './Repetition.js';
 
 export class Leading<Token> extends List<Token> {
+  readonly #opening: Expression<Token> = new Concatenation([]);
+
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
@@ -30,13 +32,12 @@ export class Leading<Token> extends List<Token> {
     return count;
   }
 
-  override collect(expanded: Node): Repetition<Node, Node> {
-    const pairs = expanded.children();
+  override opening(): Expression<Token> {
+    return this.#opening;
+  }
 
-    return new Repetition(
-      pairs.flatMap(pair => pair.children().slice(1)),
-      pairs.flatMap(pair => pair.children().slice(0, 1))
-    );
+  override pairs(): Range<Integer> {
+    return this.bounds();
   }
 
   override spread(list: Repetition<Node, Node>): Node {

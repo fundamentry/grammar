@@ -12,6 +12,8 @@ import { Repetition as Repeated } from './Repetition.js';
 export class Separated<Token> extends List<Token> {
   readonly #head: Expression<Token>;
 
+  readonly #opening: Expression<Token>;
+
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
@@ -26,6 +28,7 @@ export class Separated<Token> extends List<Token> {
     );
 
     this.#head = head;
+    this.#opening = new Concatenation([head]);
   }
 
   static expand<Token>(
@@ -78,18 +81,12 @@ export class Separated<Token> extends List<Token> {
     return Math.max(count - 1, 0);
   }
 
-  override collect(expanded: Node): Repetition<Node, Node> {
-    const lists = expanded instanceof Option ? expanded.children() : [expanded];
-    const parts = lists.flatMap(list => list.children());
-    const pairs = parts.slice(1).flatMap(rest => rest.children());
+  override opening(): Expression<Token> {
+    return this.#opening;
+  }
 
-    return new Repetition(
-      [
-        ...parts.slice(0, 1),
-        ...pairs.flatMap(pair => pair.children().slice(1)),
-      ],
-      pairs.flatMap(pair => pair.children().slice(0, 1))
-    );
+  override pairs(): Range<Integer> {
+    return Separated.rest(this.bounds());
   }
 
   override spread(list: Repetition<Node, Node>): Node {

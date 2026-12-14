@@ -3,6 +3,7 @@ import { type Integer } from '@fundamentry/scalar';
 
 import { type Node, type Repetition } from '#project/tree';
 
+import { Concatenation } from './Concatenation.js';
 import { type Expression } from './Expression.js';
 
 export abstract class List<Token> implements Expression<Token> {
@@ -14,6 +15,8 @@ export abstract class List<Token> implements Expression<Token> {
 
   readonly #expansion: Expression<Token>;
 
+  readonly #pair: Expression<Token>;
+
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
@@ -24,6 +27,7 @@ export abstract class List<Token> implements Expression<Token> {
     this.#separator = separator;
     this.#bounds = bounds;
     this.#expansion = expansion;
+    this.#pair = new Concatenation([separator, element]);
   }
 
   element(): Expression<Token> {
@@ -42,6 +46,10 @@ export abstract class List<Token> implements Expression<Token> {
     return this.#expansion;
   }
 
+  pair(): Expression<Token> {
+    return this.#pair;
+  }
+
   accept<Input, Output>(
     visitor: Expression.Visitor<Token, Input, Output>,
     input: Input
@@ -53,7 +61,9 @@ export abstract class List<Token> implements Expression<Token> {
 
   abstract separators(count: number): number;
 
-  abstract collect(expanded: Node): Repetition<Node, Node>;
+  abstract opening(): Expression<Token>;
+
+  abstract pairs(): Range<Integer>;
 
   abstract spread(list: Repetition<Node, Node>): Node;
 

@@ -81,13 +81,18 @@ describe('Leading', () => {
     });
   });
 
-  describe('collect', () => {
-    it('must collect the elements and the separators before them', () => {
-      expect(
-        new Leading(element, separator, many).collect(
-          new Repetition([new Sequence([SLASH, A]), new Sequence([SLASH, B])])
-        )
-      ).toEqual(new Repetition([A, B], [SLASH, SLASH]));
+  describe('opening', () => {
+    it('must open with nothing', () => {
+      const list = new Leading(element, separator, many);
+
+      expect(list.opening()).toBe(list.opening());
+      expect(shape(list.opening())).toEqual(shape(new Concatenation([])));
+    });
+  });
+
+  describe('pairs', () => {
+    it('must bound its pairs as it bounds its elements', () => {
+      expect(new Leading(element, separator, many).pairs()).toBe(many);
     });
   });
 
