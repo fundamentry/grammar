@@ -1718,6 +1718,61 @@ describe('Selection', () => {
     });
   });
 
+  describe('from any rule', () => {
+    const PARAM = new Rule('param', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const PARAMS = new Rule('params', codec =>
+      codec.list(PARAM, codec.literal('&'), PARAM).many()
+    );
+
+    const QUERY = new Rule('query', codec =>
+      codec.sequence(codec.literal('?'), PARAMS)
+    );
+
+    const params = (root: Rule.Any, input: string) =>
+      root.in(parsed(QUERY, input)).to(PARAMS).elements();
+
+    it('must offer the operations of a list', () => {
+      const appended = params(QUERY, '?a&b').append('c');
+      const set = params(QUERY, '?a&b').element(1).set('x');
+
+      assert(appended.ok());
+      assert(set.ok());
+      expect(String(appended.value())).toBe('?a&b&c');
+      expect(String(set.value())).toBe('?a&x');
+      expect(String(removed(params(QUERY, '?a&b').first().remove()))).toBe(
+        '?b'
+      );
+      expect(
+        params(QUERY, '?a&b').items().values().map(String).toArray()
+      ).toEqual(['a', 'b']);
+      expect(
+        params(QUERY, '?a&b')
+          .items()
+          .where(param => String(param) === 'b')
+          .values()
+          .map(String)
+          .toArray()
+      ).toEqual(['b']);
+    });
+
+    it('must offer the operations of a list from a restricted rule', () => {
+      const root: Rule.Any = QUERY.restricted([0x01, 0x7f]);
+      const appended = params(root, '?a').append('b');
+
+      assert(appended.ok());
+      expect(String(appended.value())).toBe('?a&b');
+    });
+
+    it('must type the operations by the nodes they reach', () => {
+      expectTypeOf(params(QUERY, '?a').element(0)).toEqualTypeOf<
+        Selection.Any<Rule.Value<typeof QUERY>, Rule.Value<typeof PARAM>>
+      >();
+    });
+  });
+
   describe('where', () => {
     it('must narrow to the values that pass', () => {
       expect(

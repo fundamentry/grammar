@@ -61,13 +61,100 @@ export namespace Selection {
 
     characters(): RangeSet<CodePoint>;
 
+    set(value: A): T;
+
     set(text: string): Misfit.Written<T, D>;
+
+    modify(update: (value: A) => A): T;
+
+    edit(update: (text: string) => string): Misfit.Written<T>;
 
     remove(): Codec.Removed<T, D>;
 
+    keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A>;
+
+    insert<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number,
+      element: E
+    ): T;
+
+    insert<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number,
+      text: string
+    ): Codec.Parsed<T>;
+
+    append<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      element: E
+    ): T;
+
+    append<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      text: string
+    ): Codec.Parsed<T>;
+
+    prepend<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      element: E
+    ): T;
+
+    prepend<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      text: string
+    ): Codec.Parsed<T>;
+
+    where(predicate: (value: A) => boolean): Selection.Any<T, A>;
+
     to<S extends Rule.Any>(rule: S): Selection.Any<T, Selection.Of<S>>;
 
-    keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A>;
+    within<Name extends string, Elements extends Node>(
+      rule: Production<Name, Elements>
+    ): Selection.Any<T, Nonterminal<Name, Elements>>;
+
+    within<const R extends readonly Rule.Any[]>(
+      rules: Rules<R>
+    ): Selection.Any<T, Rule.Selected<R[number]>>;
+
+    elements<Name extends string, Elements extends Node>(
+      this: Selection.Any<T, Nonterminal<Name, Elements>, D>
+    ): Selection.Any<T, Elements>;
+
+    at<U extends readonly Node[], const I extends Node.Index<U>>(
+      this: Selection.Any<T, Sequence<U>, D>,
+      index: I
+    ): Selection.Any<T, U[I]>;
+
+    element<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number
+    ): Selection.Any<T, E>;
+
+    items<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>
+    ): Selection.Any<T, E>;
+
+    first<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>
+    ): Selection.Any<T, E>;
+
+    last<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>
+    ): Selection.Any<T, E>;
+
+    list<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Option<Repetition<E, S>>, D>
+    ): Selection.Any<T, Repetition<E, S>>;
+
+    value<U extends Node>(
+      this: Selection.Any<T, Option<U>, D>
+    ): Selection.Any<T, U>;
+
+    alternative<U extends readonly Node[], const I extends Node.Index<U>>(
+      this: Selection.Any<T, Choice<U>, D>,
+      index: I
+    ): Selection.Any<T, U[I]>;
   }
 
   export type Keeping<T extends Node, A extends Node = Node> = Selection.Any<
@@ -132,7 +219,10 @@ export class Selection<
   T extends Node,
   A extends Node,
   G extends Selection.Grammar<A> = Codec<A>,
-> extends View<A> {
+>
+  extends View<A>
+  implements Selection.Any<T, A>
+{
   readonly #path: (slots: Slots) => Focus<T, Node>;
 
   readonly #place: Focus<T, Node>;
