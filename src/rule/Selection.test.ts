@@ -487,6 +487,19 @@ describe('Selection', () => {
       );
     });
 
+    it('must refuse to take another alternative to put a node in a missing place', () => {
+      const AMOUNT = new Rule('amount', codec =>
+        codec.choice(
+          codec.literal('+'),
+          codec.sequence(codec.literal('-'), NUMBER)
+        )
+      );
+
+      expect(() =>
+        AMOUNT.in(parsed(AMOUNT, '+')).to(NUMBER).set(parsed(NUMBER, '5'))
+      ).toThrow(new RangeError("Cannot place number '5'"));
+    });
+
     it('must leave a missing place it cannot create when edited', () => {
       const AMOUNT = new Rule('amount', codec =>
         codec.choice(
@@ -752,6 +765,23 @@ describe('Selection', () => {
 
       assert(!result.ok());
       expect(result.error()).toEqual(new Misfit('number', '5'));
+    });
+
+    it('must refuse to take another alternative to put a node in a missing place', () => {
+      const NUMBER = new Rule('number', () => DIGIT.many());
+
+      const AMOUNT = new Rule('amount', codec =>
+        codec.choice(
+          codec.literal('+'),
+          codec.sequence(codec.literal('-'), NUMBER)
+        )
+      );
+
+      expect(() =>
+        AMOUNT.in(parsed(AMOUNT, '+'))
+          .to(Rule.any(NUMBER))
+          .set(parsed(NUMBER, '5'))
+      ).toThrow(new RangeError("Cannot place number '5'"));
     });
 
     it('must remove whichever of the rules the tree has', () => {

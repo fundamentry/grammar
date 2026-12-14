@@ -201,7 +201,24 @@ export class Selection<
 
     return typeof value === 'string'
       ? this.#written(place, value, slots)
-      : place.focus(this.#grammar.optic(slots)).set(value);
+      : this.#put(place, value, slots);
+  }
+
+  #put(place: Focus<T, Node>, value: A, slots: Slots): T {
+    const placed: A[] = [];
+
+    const tree = place.focus(this.#grammar.optic(slots)).modify(() => {
+      placed.push(value);
+
+      return value;
+    });
+
+    return this.#refusal(placed, String(value)).match({
+      onPresent: refusal => {
+        throw new RangeError(String(refusal.error()));
+      },
+      onAbsent: () => tree,
+    });
   }
 
   #written(
@@ -220,13 +237,16 @@ export class Selection<
     return Displaced.caught(() =>
       this.#grammar[write](place, update, slots)
     ).flatMap(tree =>
-      Maybe.from(this.#source)
-        .filter(() => placed.length === 0)
-        .map<Misfit.Written<T, Displacement>>(({ target }) =>
-          Misfit.of(target, text)
-        )
+      this.#refusal(placed, text)
+        .map<Misfit.Written<T, Displacement>>(refusal => refusal)
         .getOr(new Success(tree))
     );
+  }
+
+  #refusal(placed: readonly unknown[], text: string) {
+    return Maybe.from(this.#source)
+      .filter(() => placed.length === 0)
+      .map(({ target }) => Misfit.of(target, text));
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A> {
