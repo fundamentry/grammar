@@ -1,3 +1,9 @@
+## 12.2.0
+
+### 🚀 Features
+
+- point to within when a rule is found only where repeated ([29c51d9](https://github.com/fundamentry/grammar/commit/29c51d9))
+
 ## 12.1.1
 
 ### 🩹 Fixes
