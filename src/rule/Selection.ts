@@ -1,5 +1,6 @@
 import { type Optic, Optional, Prism } from '@fundamentry/category';
 import {
+  Absent,
   Failure,
   Option as Maybe,
   type Result,
@@ -369,44 +370,74 @@ export class Selection<
 
   remove(): Codec.Removed<T, Displacement> {
     const settlement = new Settlement(this.#kept);
+    const switching = Maybe.from(this.#kept).flatMap(parts =>
+      Maybe.from(this.#source).map(source => ({
+        source,
+        slots: Slots.fill.keeping(parts),
+      }))
+    );
+    const sources = new Set<Node>(
+      switching
+        .map(({ source }) => source.path(Slots.edit).values().toArray())
+        .getOr([])
+    );
 
-    const switched = (
-      objection: Omission | Loss,
-      parts: readonly Rule.Any[],
-      { path, removing }: Selection.Source<T>
-    ): Result<T, Omission | Loss | Displacement> => {
-      const slots = Slots.fill.keeping(parts);
-      const blamed: Maybe<Displacement>[] = [];
+    const rescue = (node: Node) =>
+      switching.match<Result<Node, Maybe<Displacement>>>({
+        onPresent: ({ source, slots }) =>
+          Selection.#switched(
+            Focus.of(node, (inner): inner is Node => sources.has(inner)),
+            source.removing,
+            slots
+          ),
+        onAbsent: () => new Failure(new Absent()),
+      });
 
-      const written = path(Slots.edit).modify(node =>
-        removing(node, slots).match({
-          onSuccess: removed => removed,
-          onFailure: blame => {
-            blamed.push(blame);
-
-            return node;
-          },
-        })
-      );
-
-      const [displacement] = blamed.flatMap(blame =>
-        blame.map(found => [found]).getOr([])
-      );
-
-      return blamed.length > 0
-        ? new Failure(displacement ?? objection)
-        : new Success(written);
-    };
+    const switched = (objection: Omission | Loss) =>
+      switching.match<Codec.Removed<T, Displacement>>({
+        onPresent: ({ source, slots }) =>
+          Selection.#switched(
+            source.path(Slots.edit),
+            source.removing,
+            slots
+          ).mapError(blame => blame.getOr(objection)),
+        onAbsent: () => new Failure(objection),
+      });
 
     return this.#focus
-      .remove(node => settlement.settle(node))
+      .remove(node => settlement.settle(node), rescue)
       .match<Codec.Removed<T, Displacement>>({
         onSuccess: removed => new Success(removed),
         onFailure: reason =>
-          reason instanceof Objection && this.#kept && this.#source
-            ? switched(reason, this.#kept, this.#source)
-            : new Failure(reason),
+          reason instanceof Objection ? switched(reason) : new Failure(reason),
       });
+  }
+
+  static #switched<X extends Node>(
+    place: Focus<X, Node>,
+    removing: Selection.Removing,
+    slots: Slots
+  ): Result<X, Maybe<Displacement>> {
+    const blamed: Maybe<Displacement>[] = [new Absent()].filter(
+      () => !place.find().present()
+    );
+
+    const written = place.modify(node =>
+      removing(node, slots).match({
+        onSuccess: removed => removed,
+        onFailure: blame => {
+          blamed.push(blame);
+
+          return node;
+        },
+      })
+    );
+
+    const [blame] = [...blamed.filter(found => found.present()), ...blamed];
+
+    return Maybe.from(blame)
+      .map<Result<X, Maybe<Displacement>>>(found => new Failure(found))
+      .getOr(new Success(written));
   }
 
   insert<E extends Node, S extends Node = never>(

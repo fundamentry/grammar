@@ -1,5 +1,11 @@
 import { Morphism, type Optic, Optional } from '@fundamentry/category';
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Absent,
+  Failure,
+  type Option as Maybe,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 
 import { Loss } from './Loss.js';
 import { type Node } from './Node.js';
@@ -98,7 +104,9 @@ export class Focus<T extends Node, A> extends View<A> {
   }
 
   remove<E = never>(
-    settle: (node: Node) => Result<Node, E> = node => new Success(node)
+    settle: (node: Node) => Result<Node, E> = node => new Success(node),
+    rescue: (node: Node) => Result<Node, Maybe<E>> = () =>
+      new Failure(new Absent())
   ): Result<T, Omission | Loss | E> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
@@ -127,23 +135,39 @@ export class Focus<T extends Node, A> extends View<A> {
         : node.children().flatMap(loose);
     };
 
+    const rescued = new Map<Node, Node>();
+
+    const rescues = (node: Node): boolean => {
+      const loss = loose(node);
+
+      if (loss.length === 0) return false;
+
+      return rescue(node).match({
+        onSuccess: replacement => {
+          rescued.set(node, replacement);
+
+          return true;
+        },
+        onFailure: reason => {
+          reason.match({
+            onPresent: misfit => misfits.push(new Failure(misfit)),
+            onAbsent: () => lost.push(...loss),
+          });
+
+          return false;
+        },
+      });
+    };
+
     const option = (node: Option<Node>, rewrite: Node.Transform) => {
       if (targets.has(node)) return new Option();
 
       if (!node.children().some(holds)) return node.map(rewrite);
 
-      lost.push(...node.children().flatMap(loose));
-
-      return new Option();
+      return node.children().some(rescues) ? node.map(rewrite) : new Option();
     };
 
-    const kept = (element: Node) => {
-      if (!holds(element)) return true;
-
-      lost.push(...loose(element));
-
-      return false;
-    };
+    const kept = (element: Node) => !holds(element) || rescues(element);
 
     const repetition = (
       node: Repetition<Node, Node>,
@@ -183,10 +207,14 @@ export class Focus<T extends Node, A> extends View<A> {
         },
       });
 
-    const tree = Focus.#rewrite(this.#tree, (node, rewrite) =>
+    const rewritten = (node: Node, rewrite: Node.Transform) =>
       containing.has(node)
         ? settled(removed(node, rewrite))
-        : removed(node, rewrite)
+        : removed(node, rewrite);
+
+    const tree = Focus.#rewrite(
+      this.#tree,
+      (node, rewrite) => rescued.get(node) ?? rewritten(node, rewrite)
     );
 
     const [misfit] = misfits;

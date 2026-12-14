@@ -1425,6 +1425,73 @@ describe('Selection', () => {
         expect(String(every.value())).toBe('=1&=2');
       });
 
+      it('must switch where the place it selects from holds an option that would lose what it keeps', () => {
+        const NAME = new Rule('name', codec =>
+          codec.character(['a', 'z']).oneOrMore()
+        );
+
+        const VALUE = new Rule('value', codec =>
+          codec.character(['0', '9']).oneOrMore()
+        );
+
+        const PAIR = new Rule('pair', codec =>
+          codec.choice(
+            codec.sequence(NAME, codec.literal('='), VALUE).optional(),
+            codec.sequence(codec.literal('='), VALUE)
+          )
+        );
+
+        const result = PAIR.in(parsed(PAIR, 'a=1'))
+          .to(NAME)
+          .keeping(VALUE)
+          .remove();
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('=1');
+      });
+
+      it('must switch only the places whose removal would also remove what it keeps', () => {
+        const NAME = new Rule('name', codec =>
+          codec.character(['a', 'z']).oneOrMore()
+        );
+
+        const VALUE = new Rule('value', codec =>
+          codec.character(['0', '9']).oneOrMore()
+        );
+
+        const PAIR = new Rule('pair', codec =>
+          codec.choice(
+            codec.sequence(
+              NAME,
+              codec.sequence(codec.literal('='), VALUE).optional()
+            ),
+            codec.sequence(codec.literal('='), VALUE)
+          )
+        );
+
+        const FORM = new Rule('form', codec =>
+          codec
+            .list(PAIR.optional(), codec.literal('&'), PAIR.optional())
+            .many()
+        );
+
+        const unnamed = (input: string) =>
+          String(
+            removed(
+              FORM.in(parsed(FORM, input))
+                .elements()
+                .items()
+                .to(PAIR)
+                .to(NAME)
+                .keeping(VALUE)
+                .remove()
+            )
+          );
+
+        expect(unnamed('a=1&b')).toBe('=1&');
+        expect(unnamed('b&a=1&c')).toBe('&=1&');
+      });
+
       it('must remove a place it can remove without switching', () => {
         const result = URI.in(parsed(URI, 'a://h:80/p'))
           .to(PORT_NUMBER)

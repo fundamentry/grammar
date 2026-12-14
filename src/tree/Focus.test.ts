@@ -3,6 +3,7 @@ import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 import {
   Absent,
   Failure,
+  type Option as Maybe,
   Present,
   type Result,
   Success,
@@ -423,6 +424,71 @@ describe('Focus', () => {
           ).remove()
         )
       ).toEqual(new Option());
+    });
+
+    it('must keep an option whose content it rescues instead of losing another part', () => {
+      const rest = new Repetition([B]);
+      const rescued = new Sequence([rest]);
+      const offered: Node[] = [];
+
+      expect(
+        removed(
+          Focus.of(new Option(new Sequence([digit(A), rest])), isDigit).remove(
+            undefined,
+            node => {
+              offered.push(node);
+
+              return new Success(rescued);
+            }
+          )
+        )
+      ).toEqual(new Option(rescued));
+      expect(offered).toEqual([new Sequence([digit(A), rest])]);
+    });
+
+    it('must keep an element of a repetition it rescues instead of losing another part', () => {
+      const rest = new Option(B);
+      const rescued = new Sequence([rest]);
+
+      expect(
+        removed(
+          Focus.of(
+            new Repetition([new Sequence([digit(A), rest]), digit(A)]),
+            isDigit
+          ).remove(undefined, () => new Success(rescued))
+        )
+      ).toEqual(new Repetition([rescued]));
+    });
+
+    it('must offer to rescue only what would lose another part', () => {
+      const offered: Node[] = [];
+
+      removed(
+        Focus.of(new Option(new Sequence([digit(A)])), isDigit).remove(
+          undefined,
+          node => {
+            offered.push(node);
+
+            return new Failure(new Absent());
+          }
+        )
+      );
+
+      expect(offered).toEqual([]);
+    });
+
+    it('must refuse with why a rescue fails, over the part it would lose', () => {
+      const rest = new Repetition([B]);
+      const remove = (rescue: Maybe<string>) =>
+        Focus.of(
+          new Option(new Sequence([digit(A), rest])),
+          isDigit
+        ).remove<string>(undefined, () => new Failure(rescue));
+
+      expect(remove(new Present('displaced'))).toEqual(
+        new Failure('displaced')
+      );
+      expect(remove(new Absent())).toEqual(new Failure(new Loss([rest])));
     });
 
     it('must refuse to remove an element of a repetition that holds another part with content', () => {
