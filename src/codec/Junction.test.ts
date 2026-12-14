@@ -21,6 +21,7 @@ import { Junction } from './Junction.js';
 import { type Kept } from './Kept.js';
 import { Move } from './Move.js';
 import { Route } from './Route.js';
+import { occurrences } from './Routing.js';
 import { Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
@@ -42,6 +43,8 @@ const FIRST = ruleNamed('first');
 const SECOND = ruleNamed('second');
 
 const among = (routes: readonly Route[]) => new Junction(routes);
+
+const nowhere = { [occurrences]: () => [] };
 
 const choice = (index: number) =>
   Move.choice(index, fallback(new Failure(new Named('default'))));
@@ -417,12 +420,25 @@ describe('Junction', () => {
     it('must keep routes that lead somewhere', () => {
       const junction = among([first]);
 
-      expect(junction.required([FIRST])).toBe(junction);
+      expect(junction.required([FIRST], nowhere)).toBe(junction);
     });
 
     it('must refuse to lead nowhere, naming the targets', () => {
-      expect(() => among([]).required([FIRST, SECOND])).toThrow(
+      expect(() => among([]).required([FIRST, SECOND], nowhere)).toThrow(
         new RangeError('0 routes lead to first or second')
+      );
+    });
+
+    it('must point to within for targets found only where repeated', () => {
+      const repeating = {
+        [occurrences]: (target: Route.Target) =>
+          [target].filter(found => found === SECOND),
+      };
+
+      expect(() => among([]).required([FIRST, SECOND], repeating)).toThrow(
+        new RangeError(
+          '0 routes lead to first or second, found only where repeated; select with within instead'
+        )
       );
     });
   });

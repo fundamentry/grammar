@@ -354,7 +354,7 @@ describe('Union', () => {
     it('must keep a union that leads somewhere', () => {
       const tree = new Choice(1, new Nonterminal(SECOND, character('b')));
       const previewed = among([first, second])
-        .required([FIRST, SECOND])
+        .required([FIRST, SECOND], { [occurrences]: () => [] })
         .optic(Slots.edit)
         .preview(tree);
 
@@ -363,9 +363,9 @@ describe('Union', () => {
     });
 
     it('must refuse a union that leads nowhere, naming the targets', () => {
-      expect(() => among([]).required([FIRST])).toThrow(
-        new RangeError('0 routes lead to first')
-      );
+      expect(() =>
+        among([]).required([FIRST], { [occurrences]: () => [] })
+      ).toThrow(new RangeError('0 routes lead to first'));
     });
   });
 

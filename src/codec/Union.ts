@@ -67,8 +67,11 @@ export class Union<A extends Node> {
     return new Union(this.#junction.or(other.#junction), this.#witness);
   }
 
-  required(targets: readonly Nonterminal.Rule<string>[]): Union<A> {
-    return new Union(this.#junction.required(targets), this.#witness);
+  required<T extends Nonterminal.Rule<string>>(
+    targets: readonly T[],
+    routes: Junction.Occurring<T>
+  ): Union<A> {
+    return new Union(this.#junction.required(targets, routes), this.#witness);
   }
 
   removing(node: Node, slots: Slots): Result<Node, Option<Displacement>> {

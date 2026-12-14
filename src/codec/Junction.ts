@@ -14,6 +14,7 @@ import { type Node, type Nonterminal } from '#project/tree';
 import { Displacement } from './Displacement.js';
 import { Kept } from './Kept.js';
 import { type Route } from './Route.js';
+import { occurrences } from './Routing.js';
 import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
@@ -22,6 +23,10 @@ export namespace Junction {
   export type Reason = Unbuilt | Mismatch | Displacement;
 
   export type Attempt = Result<Node, Reason>;
+
+  export interface Occurring<T> {
+    [occurrences](target: T): readonly unknown[];
+  }
 }
 
 export class Junction<R extends Route.Target> {
@@ -232,13 +237,23 @@ export class Junction<R extends Route.Target> {
     return this.#routes.filter(route => taken.alternates(route));
   }
 
-  required(targets: readonly Nonterminal.Rule<string>[]): this {
+  required<T extends Nonterminal.Rule<string>>(
+    targets: readonly T[],
+    routes: Junction.Occurring<T>
+  ): this {
     if (this.#routes.length > 0) return this;
 
+    const names = Junction.#alternatives.format(
+      targets.map(target => target.name())
+    );
+    const repeated = targets.some(
+      target => routes[occurrences](target).length > 0
+    );
+
     throw new RangeError(
-      `0 routes lead to ${Junction.#alternatives.format(
-        targets.map(target => target.name())
-      )}`
+      repeated
+        ? `0 routes lead to ${names}, found only where repeated; select with within instead`
+        : `0 routes lead to ${names}`
     );
   }
 

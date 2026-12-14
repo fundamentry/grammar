@@ -38,7 +38,7 @@ export abstract class Production<
   }
 
   [reach](routes: Routing): Selection.Reached<Codec<Node> | this> {
-    const junction = routes[route](this).required([this]);
+    const junction = routes[route](this).required([this], routes);
 
     return {
       step: slots => junction.optic(slots),

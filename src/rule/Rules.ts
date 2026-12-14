@@ -126,7 +126,7 @@ export class Rules<
   }
 
   [reach](routes: Routing): Selection.Reached<Union<Rule.Selected<R[number]>>> {
-    const grammar = routes[union](this).required(this[members]());
+    const grammar = routes[union](this).required(this[members](), routes);
 
     return {
       step: () => Optional.id(),

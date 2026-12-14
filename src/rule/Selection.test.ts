@@ -575,9 +575,19 @@ describe('Selection', () => {
       );
     });
 
-    it('must refuse a rule found only within a repetition', () => {
+    it('must refuse a rule found only within a repetition, pointing to within', () => {
       expect(() => NUMBER.in(parsed(NUMBER, '12')).to(DIGIT)).toThrow(
-        new RangeError('0 routes lead to DIGIT')
+        new RangeError(
+          '0 routes lead to DIGIT, found only where repeated; select with within instead'
+        )
+      );
+    });
+
+    it('must refuse several rules found only within a repetition, pointing to within', () => {
+      expect(() => NUMBER.in(parsed(NUMBER, '12')).to(Rule.any(DIGIT))).toThrow(
+        new RangeError(
+          '0 routes lead to DIGIT, found only where repeated; select with within instead'
+        )
       );
     });
   });
