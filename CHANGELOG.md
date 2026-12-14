@@ -1,3 +1,12 @@
+## 12.0.1
+
+### 🩹 Fixes
+
+- report refused text over an alternative that cannot be built ([d4653f2](https://github.com/fundamentry/grammar/commit/d4653f2))
+- refuse to set a place that stays missing ([ffb15b4](https://github.com/fundamentry/grammar/commit/ffb15b4))
+- report refused text over a kept part it displaces ([751e041](https://github.com/fundamentry/grammar/commit/751e041))
+- refuse to put a node in a place that stays missing ([c1aba0c](https://github.com/fundamentry/grammar/commit/c1aba0c))
+
 # 12.0.0
 
 ### 🚀 Features
