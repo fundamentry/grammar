@@ -1124,6 +1124,18 @@ describe('Selection', () => {
       );
     });
 
+    it('must refuse to switch to set a rule from text it does not accept', () => {
+      const result = URI.in(parsed(URI, 'a:/p'))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .set('!');
+
+      assert(!result.ok());
+      expect(String(result.error())).toBe(
+        "Expected authority or end of input, got '!'"
+      );
+    });
+
     it('must refuse to switch to set any of several rules from text when a kept part cannot follow', () => {
       const result = URI.in(parsed(URI, 'a:b'))
         .to(HIER)

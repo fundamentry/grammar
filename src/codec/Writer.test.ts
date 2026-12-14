@@ -71,6 +71,18 @@ describe('Writer', () => {
       ).toEqual(new Failure(mismatch));
     });
 
+    it('must report the text it refused over an error that follows', () => {
+      expect(
+        digits(() => 'x').write({
+          modify: rewrite => {
+            rewrite(character('1'));
+
+            throw new Error('Oops!');
+          },
+        })
+      ).toEqual(new Failure(new Mismatch(0, [new Named('a digit')], "'x'")));
+    });
+
     it('must let any other error through', () => {
       const error = new Error('Oops!');
 

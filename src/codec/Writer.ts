@@ -21,9 +21,15 @@ export class Writer<N = Node, E = Mismatch> {
   }
 
   write<T>(place: Writer.Place<T, N>): Result<T, E | Mismatch> {
+    const failures: Failure<E>[] = [];
+
     try {
-      return this.rewrite(place);
+      return this.#rewritten(place, failures);
     } catch (error) {
+      const [failure] = failures;
+
+      if (failure) return failure;
+
       if (error instanceof Unbuilt) return new Failure(error.mismatch());
 
       throw error;
@@ -31,8 +37,13 @@ export class Writer<N = Node, E = Mismatch> {
   }
 
   rewrite<T>(place: Writer.Place<T, N>): Result<T, E> {
-    const failures: Failure<E>[] = [];
+    return this.#rewritten(place, []);
+  }
 
+  #rewritten<T>(
+    place: Writer.Place<T, N>,
+    failures: Failure<E>[]
+  ): Result<T, E> {
     const written = place.modify(node =>
       this.#rewrite(node).match({
         onSuccess: rewritten => rewritten,
@@ -44,8 +55,6 @@ export class Writer<N = Node, E = Mismatch> {
       })
     );
 
-    const [failure] = failures;
-
-    return failure ?? new Success(written);
+    return failures.at(0) ?? new Success(written);
   }
 }
