@@ -31,8 +31,10 @@ import {
   type Node,
   type Nonterminal,
   type Option,
+  type Loss,
+  Objection,
+  type Omission,
   type Repetition,
-  Omission,
   type Sequence,
   View,
 } from '#project/tree';
@@ -369,10 +371,10 @@ export class Selection<
     const settlement = new Settlement(this.#kept);
 
     const switched = (
-      omission: Omission,
+      objection: Omission | Loss,
       parts: readonly Rule.Any[],
       { path, removing }: Selection.Source<T>
-    ): Result<T, Omission | Displacement> => {
+    ): Result<T, Omission | Loss | Displacement> => {
       const slots = Slots.fill.keeping(parts);
       const blamed: Maybe<Displacement>[] = [];
 
@@ -392,7 +394,7 @@ export class Selection<
       );
 
       return blamed.length > 0
-        ? new Failure(displacement ?? omission)
+        ? new Failure(displacement ?? objection)
         : new Success(written);
     };
 
@@ -401,7 +403,7 @@ export class Selection<
       .match<Codec.Removed<T, Displacement>>({
         onSuccess: removed => new Success(removed),
         onFailure: reason =>
-          reason instanceof Omission && this.#kept && this.#source
+          reason instanceof Objection && this.#kept && this.#source
             ? switched(reason, this.#kept, this.#source)
             : new Failure(reason),
       });

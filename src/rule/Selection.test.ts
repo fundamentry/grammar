@@ -1381,6 +1381,50 @@ describe('Selection', () => {
         expect(unauthorized('a://h/p?q')).toBe('a:/p?q');
       });
 
+      it('must switch when removing the place would also remove what it keeps', () => {
+        const NAME = new Rule('name', codec =>
+          codec.character(['a', 'z']).oneOrMore()
+        );
+
+        const VALUE = new Rule('value', codec =>
+          codec.character(['0', '9']).oneOrMore()
+        );
+
+        const PAIR = new Rule('pair', codec =>
+          codec.choice(
+            codec.sequence(
+              NAME,
+              codec.sequence(codec.literal('='), VALUE).optional()
+            ),
+            codec.sequence(codec.literal('='), VALUE)
+          )
+        );
+
+        const FORM = new Rule('form', codec =>
+          codec
+            .list(PAIR.optional(), codec.literal('&'), PAIR.optional())
+            .many()
+        );
+
+        const first = FORM.in(parsed(FORM, 'a=1&b'))
+          .elements()
+          .first()
+          .value()
+          .to(NAME)
+          .keeping(VALUE)
+          .remove();
+        const every = FORM.in(parsed(FORM, 'a=1&c=2'))
+          .within(PAIR)
+          .to(NAME)
+          .keeping(VALUE)
+          .remove();
+
+        assert(first.ok());
+        assert(every.ok());
+        expect(String(first.value())).toBe('=1&b');
+        expect(String(every.value())).toBe('=1&=2');
+      });
+
       it('must remove a place it can remove without switching', () => {
         const result = URI.in(parsed(URI, 'a://h:80/p'))
           .to(PORT_NUMBER)
