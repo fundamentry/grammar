@@ -126,9 +126,7 @@ describe('Option', () => {
     });
 
     it('must not equal a different kind of node', () => {
-      expect(
-        new Option(A).equals(new Sequence([A]) as unknown as Option<Character>)
-      ).toBe(false);
+      expect(new Option(A).equals(new Sequence([A]))).toBe(false);
     });
   });
 

@@ -144,11 +144,7 @@ describe('Sequence', () => {
     });
 
     it('must not equal a different kind of node with the same elements', () => {
-      expect(
-        new Sequence([A]).equals(
-          new Repetition([A]) as unknown as Sequence<readonly Character[]>
-        )
-      ).toBe(false);
+      expect(new Sequence([A]).equals(new Repetition([A]))).toBe(false);
     });
   });
 
