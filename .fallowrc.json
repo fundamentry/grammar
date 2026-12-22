@@ -76,78 +76,117 @@
         "name": "cache",
         "patterns": [
           "src/cache/**"
+        ],
+        "publicFiles": [
+          "src/cache/index.ts"
         ]
       },
       {
         "name": "codec",
         "patterns": [
           "src/codec/**"
+        ],
+        "publicFiles": [
+          "src/codec/index.ts"
         ]
       },
       {
         "name": "data",
         "patterns": [
           "src/data/**"
+        ],
+        "publicFiles": [
+          "src/data/index.ts"
         ]
       },
       {
         "name": "definition",
         "patterns": [
           "src/definition/**"
+        ],
+        "publicFiles": [
+          "src/definition/index.ts"
         ]
       },
       {
         "name": "document",
         "patterns": [
           "src/document/**"
+        ],
+        "publicFiles": [
+          "src/document/index.ts"
         ]
       },
       {
         "name": "expectation",
         "patterns": [
           "src/expectation/**"
+        ],
+        "publicFiles": [
+          "src/expectation/index.ts"
         ]
       },
       {
         "name": "expression",
         "patterns": [
           "src/expression/**"
+        ],
+        "publicFiles": [
+          "src/expression/index.ts"
         ]
       },
       {
         "name": "mismatch",
         "patterns": [
           "src/mismatch/**"
+        ],
+        "publicFiles": [
+          "src/mismatch/index.ts"
         ]
       },
       {
         "name": "misprint",
         "patterns": [
           "src/misprint/**"
+        ],
+        "publicFiles": [
+          "src/misprint/index.ts"
         ]
       },
       {
         "name": "parser",
         "patterns": [
           "src/parser/**"
+        ],
+        "publicFiles": [
+          "src/parser/index.ts"
         ]
       },
       {
         "name": "printer",
         "patterns": [
           "src/printer/**"
+        ],
+        "publicFiles": [
+          "src/printer/index.ts"
         ]
       },
       {
         "name": "rule",
         "patterns": [
           "src/rule/**"
+        ],
+        "publicFiles": [
+          "src/rule/index.ts"
         ]
       },
       {
         "name": "tree",
         "patterns": [
           "src/tree/**"
+        ],
+        "publicFiles": [
+          "src/tree/index.ts"
         ]
       }
     ],
