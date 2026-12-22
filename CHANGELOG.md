@@ -1,3 +1,13 @@
+# 13.0.0
+
+### 🚀 Features
+
+- ⚠️  adopt @fundamentry/scalar 5 ([2274c19](https://github.com/fundamentry/grammar/commit/2274c19))
+
+### ⚠️  Breaking Changes
+
+- adopt @fundamentry/scalar 5  ([2274c19](https://github.com/fundamentry/grammar/commit/2274c19))
+
 ## 12.2.1
 
 ### 🩹 Fixes
