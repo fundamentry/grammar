@@ -1,4 +1,4 @@
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
@@ -8,7 +8,11 @@ import { type Routes } from './Routes.js';
 export class Occurrences<
   R extends Routes.Target,
   F,
-> implements Expression.Visitor<CodePoint, Routes.Visit, readonly F[]> {
+> implements Expression.Visitor<
+  UnicodeScalarValue,
+  Routes.Visit,
+  readonly F[]
+> {
   readonly #target: R;
 
   readonly #found: Routes.Finding<R, F>;
@@ -18,7 +22,7 @@ export class Occurrences<
     this.#found = found;
   }
 
-  from(expression: Expression<CodePoint>): readonly F[] {
+  from(expression: Expression<UnicodeScalarValue>): readonly F[] {
     return this.#visit(expression, new Set());
   }
 
@@ -27,28 +31,28 @@ export class Occurrences<
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
+    elements: readonly Expression<UnicodeScalarValue>[],
     { rules }: Routes.Visit
   ): readonly F[] {
     return elements.flatMap(element => this.#visit(element, rules));
   }
 
   alternation(
-    alternatives: Expression.Alternatives<CodePoint>,
+    alternatives: Expression.Alternatives<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly F[] {
     return alternatives.flatMap(alternative => this.#visit(alternative, rules));
   }
 
   optional(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly F[] {
     return this.#visit(element, rules);
   }
 
   repetition(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     { rules }: Routes.Visit
   ): readonly F[] {
@@ -56,14 +60,14 @@ export class Occurrences<
   }
 
   separated(
-    list: Expression.List<CodePoint>,
+    list: Expression.List<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly F[] {
     return this.#visit(list.expansion(), rules);
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     { rules }: Routes.Visit
   ): readonly F[] {
@@ -71,7 +75,7 @@ export class Occurrences<
   }
 
   rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>,
     { rules, at }: Routes.Visit
   ): readonly F[] {
@@ -83,13 +87,16 @@ export class Occurrences<
   }
 
   reference(
-    target: () => Expression<CodePoint>,
+    target: () => Expression<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly F[] {
     return this.#visit(target(), rules);
   }
 
-  #visit(expression: Expression<CodePoint>, rules: Routes.Rules): readonly F[] {
+  #visit(
+    expression: Expression<UnicodeScalarValue>,
+    rules: Routes.Rules
+  ): readonly F[] {
     return expression.accept(this, { rules, at: expression });
   }
 }

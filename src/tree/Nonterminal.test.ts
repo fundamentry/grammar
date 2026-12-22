@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { type Node } from './Node.js';
@@ -10,7 +10,7 @@ import { Option } from './Option.js';
 const DIGIT = { name: (): 'DIGIT' => 'DIGIT' };
 const ALPHA = { name: (): 'ALPHA' => 'ALPHA' };
 
-const seven = new Character(CodePoint.of('7'));
+const seven = new Character(UnicodeScalarValue.of('7'));
 
 describe('Nonterminal', () => {
   describe('instanceof', () => {
@@ -44,7 +44,7 @@ describe('Nonterminal', () => {
 
   describe('map', () => {
     it('must transform the elements, keeping the rule', () => {
-      const eight = new Character(CodePoint.of('8'));
+      const eight = new Character(UnicodeScalarValue.of('8'));
 
       function toEight<N extends Node>(node: N): N;
 
@@ -69,7 +69,7 @@ describe('Nonterminal', () => {
     });
 
     it('must set the elements, keeping the rule', () => {
-      const eight = new Character(CodePoint.of('8'));
+      const eight = new Character(UnicodeScalarValue.of('8'));
       const node = Nonterminal.elements<'DIGIT', Character>().set(
         new Nonterminal(DIGIT, seven),
         eight
@@ -92,7 +92,7 @@ describe('Nonterminal', () => {
     it('must equal a nonterminal of the same rule with equal elements', () => {
       expect(
         new Nonterminal(DIGIT, seven).equals(
-          new Nonterminal(DIGIT, new Character(CodePoint.of('7')))
+          new Nonterminal(DIGIT, new Character(UnicodeScalarValue.of('7')))
         )
       ).toBe(true);
     });
@@ -114,7 +114,7 @@ describe('Nonterminal', () => {
     it('must not equal a nonterminal with other elements', () => {
       expect(
         new Nonterminal(DIGIT, seven).equals(
-          new Nonterminal(DIGIT, new Character(CodePoint.of('8')))
+          new Nonterminal(DIGIT, new Character(UnicodeScalarValue.of('8')))
         )
       ).toBe(false);
     });

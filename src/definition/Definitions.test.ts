@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import {
   type Expectation,
@@ -26,16 +26,16 @@ import { Character } from '#project/tree';
 
 import { Definitions } from './Definitions.js';
 
-const terminal = (expectation: Expectation): Expression<CodePoint> =>
+const terminal = (expectation: Expectation): Expression<UnicodeScalarValue> =>
   new Terminal(
-    PartialIso.of<CodePoint, Character, string, string>(
+    PartialIso.of<UnicodeScalarValue, Character, string, string>(
       token => new Success(new Character(token)),
       value => new Success(value.codePoint())
     ),
     expectation
   );
 
-const within = (...ranges: readonly Range<CodePoint>[]) =>
+const within = (...ranges: readonly Range<UnicodeScalarValue>[]) =>
   terminal(new Characters(RangeSet.from(ranges)));
 
 const named = (name: string) => {
@@ -45,14 +45,15 @@ const named = (name: string) => {
 };
 
 const DIGIT = new Rule(
-  within(Range.closed(CodePoint.of('0'), CodePoint.of('9'))),
+  within(Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))),
   named('DIGIT')
 );
 
 const NONE = new Rule(within(), named('NONE'));
 
-const rendered = (expression: Expression<CodePoint>): readonly string[] =>
-  Array.from(new Definitions(expression), String);
+const rendered = (
+  expression: Expression<UnicodeScalarValue>
+): readonly string[] => Array.from(new Definitions(expression), String);
 
 describe('Definitions', () => {
   describe('root', () => {
@@ -64,7 +65,7 @@ describe('Definitions', () => {
       expect(
         String(
           new Definitions(
-            new Repetition(DIGIT, Range.atLeast(Integer.of(1)))
+            new Repetition(DIGIT, Range.atLeast(NonNegativeInteger.of(1)))
           ).root()
         )
       ).toBe('1*DIGIT');
@@ -74,7 +75,7 @@ describe('Definitions', () => {
   describe('iterator', () => {
     it('must define the root first, then every rule it uses, once, in the order it uses them', () => {
       const SP = new Rule(
-        within(Range.singleton(CodePoint.of(' '))),
+        within(Range.singleton(UnicodeScalarValue.of(' '))),
         named('SP')
       );
       const NUMBERS = new Rule(
@@ -99,7 +100,7 @@ describe('Definitions', () => {
 
     it('must reject two different rules of the same name', () => {
       const OTHER = new Rule(
-        within(Range.singleton(CodePoint.of('x'))),
+        within(Range.singleton(UnicodeScalarValue.of('x'))),
         named('DIGIT')
       );
 
@@ -109,7 +110,7 @@ describe('Definitions', () => {
     });
 
     it('must define a rule that refers to itself by its name', () => {
-      const grammar: { readonly digits: Expression<CodePoint> } = {
+      const grammar: { readonly digits: Expression<UnicodeScalarValue> } = {
         digits: new Rule(
           new Concatenation([
             DIGIT,
@@ -126,7 +127,7 @@ describe('Definitions', () => {
     });
 
     it('must reject a production that refers to itself outside a rule', () => {
-      const grammar: { readonly digits: Expression<CodePoint> } = {
+      const grammar: { readonly digits: Expression<UnicodeScalarValue> } = {
         digits: new Concatenation([
           DIGIT,
           new Optional(new Reference(() => grammar.digits)),
@@ -144,8 +145,11 @@ describe('Definitions', () => {
       expect(
         rendered(
           within(
-            Range.closed(CodePoint.of('A'), CodePoint.of('Z')),
-            Range.closed(CodePoint.of('a'), CodePoint.of('z'))
+            Range.closed(
+              UnicodeScalarValue.of('A'),
+              UnicodeScalarValue.of('Z')
+            ),
+            Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('z'))
           )
         )
       ).toEqual(['%x41-5A / %x61-7A']);
@@ -156,9 +160,9 @@ describe('Definitions', () => {
     });
 
     it('must bound an unbounded range by the last code point', () => {
-      expect(rendered(within(Range.atLeast(CodePoint.of('a'))))).toEqual([
-        '%x61-10FFFF',
-      ]);
+      expect(
+        rendered(within(Range.atLeast(UnicodeScalarValue.of('a'))))
+      ).toEqual(['%x61-10FFFF']);
     });
   });
 
@@ -205,14 +209,17 @@ describe('Definitions', () => {
     it('must render its element repeated within its bounds', () => {
       expect(
         rendered(
-          new Repetition(DIGIT, Range.closed(Integer.of(2), Integer.of(4)))
+          new Repetition(
+            DIGIT,
+            Range.closed(NonNegativeInteger.of(2), NonNegativeInteger.of(4))
+          )
         )[0]
       ).toBe('2*4DIGIT');
     });
 
     it('must render a repetition of nothing as the empty string', () => {
       expect(
-        rendered(new Repetition(NONE, Range.atLeast(Integer.of(0))))
+        rendered(new Repetition(NONE, Range.atLeast(NonNegativeInteger.of(0))))
       ).toEqual(['""']);
     });
   });
@@ -227,7 +234,7 @@ describe('Definitions', () => {
     it('must render a label of text as that text', () => {
       const http = new Concatenation(
         Array.from('http', character =>
-          within(Range.singleton(CodePoint.of(character)))
+          within(Range.singleton(UnicodeScalarValue.of(character)))
         )
       );
 
@@ -237,7 +244,7 @@ describe('Definitions', () => {
     });
 
     it('must render its element when the text cannot be quoted', () => {
-      const quote = within(Range.singleton(CodePoint.of('"')));
+      const quote = within(Range.singleton(UnicodeScalarValue.of('"')));
 
       expect(rendered(new Label(quote, Quoted.of('"')))).toEqual(['%x22']);
     });

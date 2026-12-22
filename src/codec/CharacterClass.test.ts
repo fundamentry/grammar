@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Absent, Present, Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import {
@@ -22,13 +22,15 @@ import { Character } from '#project/tree';
 
 import { CharacterClass } from './CharacterClass.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
 const between = (from: string, to: string) =>
-  RangeSet.of(Range.closed(CodePoint.of(from), CodePoint.of(to)));
+  RangeSet.of(
+    Range.closed(UnicodeScalarValue.of(from), UnicodeScalarValue.of(to))
+  );
 
 const characters = (from: string, to: string) =>
   new Terminal(conversion, new Characters(between(from, to)));
@@ -37,11 +39,11 @@ const letters = characters('a', 'z');
 
 const digits = characters('0', '9');
 
-const many = Range.atLeast(Integer.of(0));
+const many = Range.atLeast(NonNegativeInteger.of(0));
 
 const LETTER = { name: () => 'LETTER' };
 
-const of = (expression: Expression<CodePoint>) =>
+const of = (expression: Expression<UnicodeScalarValue>) =>
   new CharacterClass().of(expression);
 
 describe('CharacterClass', () => {
@@ -97,7 +99,7 @@ describe('CharacterClass', () => {
     });
 
     it('must hold nothing for a rule that refers to itself', () => {
-      const loop: Expression<CodePoint> = new Rule(
+      const loop: Expression<UnicodeScalarValue> = new Rule(
         new Alternation([letters, new Reference(() => loop)]),
         () => LETTER
       );

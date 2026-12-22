@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Option } from './Option.js';
 
-const A = CodePoint.of('a');
-const B = CodePoint.of('b');
+const A = UnicodeScalarValue.of('a');
+const B = UnicodeScalarValue.of('b');
 
 describe('Character', () => {
   describe('codePoint', () => {
@@ -31,9 +31,9 @@ describe('Character', () => {
 
   describe('equals', () => {
     it('must equal a character of an equal code point', () => {
-      expect(new Character(A).equals(new Character(CodePoint.of('a')))).toBe(
-        true
-      );
+      expect(
+        new Character(A).equals(new Character(UnicodeScalarValue.of('a')))
+      ).toBe(true);
     });
 
     it('must not equal a character of a different code point', () => {

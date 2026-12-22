@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { type Character } from '#project/tree';
@@ -19,8 +19,8 @@ const element = new Terminal(
 describe('Repetition', () => {
   describe('constructor', () => {
     it.each([
-      Range.open(Integer.of(1), Integer.of(2)),
-      Range.atMost(Integer.of(-1)),
+      Range.open(NonNegativeInteger.of(1), NonNegativeInteger.of(2)),
+      Range.lessThan(NonNegativeInteger.of(0)),
     ])("must reject bounds '%s' that contain no count", bounds => {
       expect(() => new Repetition(element, bounds)).toThrow(
         new RangeError(`Invalid repetition bounds: ${String(bounds)}`)
@@ -39,7 +39,7 @@ describe('Repetition', () => {
     );
 
     it('must visit as a repetition with its element, bounds and the input', () => {
-      const bounds = Range.atLeast(Integer.of(1));
+      const bounds = Range.atLeast(NonNegativeInteger.of(1));
       const input = 'input';
 
       expect(new Repetition(element, bounds).accept(visitor, input)).toEqual([

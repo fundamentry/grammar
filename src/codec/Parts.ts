@@ -1,19 +1,19 @@
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
 
 export class Parts implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   undefined,
-  readonly Expression<CodePoint>[]
+  readonly Expression<UnicodeScalarValue>[]
 > {
-  readonly #expression: Expression<CodePoint>;
+  readonly #expression: Expression<UnicodeScalarValue>;
 
-  constructor(expression: Expression<CodePoint>) {
+  constructor(expression: Expression<UnicodeScalarValue>) {
     this.#expression = expression;
   }
 
-  at(index: number): Expression<CodePoint> {
+  at(index: number): Expression<UnicodeScalarValue> {
     const part = this.#expression.accept(this, undefined)[index];
 
     if (!part) throw new RangeError(`No part at ${String(index)}`);
@@ -21,51 +21,59 @@ export class Parts implements Expression.Visitor<
     return part;
   }
 
-  from(index: number): readonly Expression<CodePoint>[] {
+  from(index: number): readonly Expression<UnicodeScalarValue>[] {
     return this.#expression.accept(this, undefined).slice(index);
   }
 
-  terminal(): readonly Expression<CodePoint>[] {
+  terminal(): readonly Expression<UnicodeScalarValue>[] {
     return [];
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[]
-  ): readonly Expression<CodePoint>[] {
+    elements: readonly Expression<UnicodeScalarValue>[]
+  ): readonly Expression<UnicodeScalarValue>[] {
     return elements;
   }
 
   alternation(
-    alternatives: Expression.Alternatives<CodePoint>
-  ): readonly Expression<CodePoint>[] {
+    alternatives: Expression.Alternatives<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return alternatives;
   }
 
-  optional(element: Expression<CodePoint>): readonly Expression<CodePoint>[] {
+  optional(
+    element: Expression<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return [element];
   }
 
-  repetition(element: Expression<CodePoint>): readonly Expression<CodePoint>[] {
+  repetition(
+    element: Expression<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return [element];
   }
 
   separated(
-    list: Expression.List<CodePoint>
-  ): readonly Expression<CodePoint>[] {
+    list: Expression.List<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return [list.element(), list.separator(), list.head()];
   }
 
-  label(element: Expression<CodePoint>): readonly Expression<CodePoint>[] {
+  label(
+    element: Expression<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return element.accept(this, undefined);
   }
 
-  rule(element: Expression<CodePoint>): readonly Expression<CodePoint>[] {
+  rule(
+    element: Expression<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return [element];
   }
 
   reference(
-    target: () => Expression<CodePoint>
-  ): readonly Expression<CodePoint>[] {
+    target: () => Expression<UnicodeScalarValue>
+  ): readonly Expression<UnicodeScalarValue>[] {
     return target().accept(this, undefined);
   }
 }

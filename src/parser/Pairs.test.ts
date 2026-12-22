@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character, Repetition, Sequence } from '#project/tree';
 
 import { Pairs } from './Pairs.js';
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 const pair = (separator: string, element: string) =>
   new Sequence([character(separator), character(element)]);

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character, Repetition } from '#project/tree';
 
 import { Elements } from './Elements.js';
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 describe('Elements', () => {
   it('must hold nothing at first', () => {

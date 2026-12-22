@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Absent, Present } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression, Reference } from '#project/expression';
 import { Character, type Node, Nonterminal, Sequence } from '#project/tree';
@@ -10,11 +10,13 @@ import { preset } from './Defaults.js';
 import { Displacement } from './Displacement.js';
 import { Kept } from './Kept.js';
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 const PATH = { name: () => 'path' };
 
-const expression: Expression<CodePoint> = new Reference(() => expression);
+const expression: Expression<UnicodeScalarValue> = new Reference(
+  () => expression
+);
 
 const path: Kept.Part = {
   name: () => 'path',

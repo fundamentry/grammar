@@ -208,8 +208,8 @@ catalogs:
       specifier: 3.5.0
       version: 3.5.0
     '@fundamentry/scalar':
-      specifier: 4.1.0
-      version: 4.1.0
+      specifier: 5.0.1
+      version: 5.0.1
     '@fundamentry/stream':
       specifier: 2.0.1
       version: 2.0.1
@@ -329,7 +329,7 @@ importers:
         version: 3.5.0
       '@fundamentry/scalar':
         specifier: 'catalog:'
-        version: 4.1.0
+        version: 5.0.1
       '@fundamentry/trait':
         specifier: 'catalog:'
         version: 3.1.0
@@ -1193,8 +1193,9 @@ packages:
   '@fundamentry/range@3.5.0':
     resolution: {integrity: sha512-7appTMI4XgPFEx8Q+WiHqFSFzOEXDG/A+ZQate3+fqoGRlLWAkwY2jHt8e4yMnBVNayWpy9XGeH5dE2uoMiwEQ==, tarball: https://npm.pkg.github.com/download/@fundamentry/range/3.5.0/b8b4bfd53ca21731b69d6a0f5273e824778bc2f9}
 
-  '@fundamentry/scalar@4.1.0':
-    resolution: {integrity: sha512-k0KIKSI1WcvfpxLisriUssEoSLGlFDp+RDe8SSwgHGA9Pk3QdYBhco+nXQoR6/sBpBwu/Zo3XAIcZ9rbj8xG9w==, tarball: https://npm.pkg.github.com/download/@fundamentry/scalar/4.1.0/50adbb7b3afa1f6f74b5ca5024789546d8367390}
+  '@fundamentry/scalar@5.0.1':
+    resolution: {integrity: sha512-H2y56Cy45n7GuYJ04b4k75rPEKnMnsR+EUToEaFXVg2lkVfOlD0V4njhqkaebItbi5ucdDuJ92gW4fYuBQZG1g==, tarball: https://npm.pkg.github.com/download/@fundamentry/scalar/5.0.1/c54917f67db6f616ef3a190a3c57b8cc0619e8d9}
+    engines: {node: '>=26'}
 
   '@fundamentry/stream@2.0.1':
     resolution: {integrity: sha512-1ZZOs1MN/dkOia3XkWz5WrgA+Lh6oQDATA9pWBqh4FuyU+2utvCpKaP2P0LNRBDHhqD1ckoLpsKjf6q18P2M5Q==, tarball: https://npm.pkg.github.com/download/@fundamentry/stream/2.0.1/ecec1aec5462d3cb33fe813f798b68495e864d5a}
@@ -5239,7 +5240,7 @@ snapshots:
       '@fundamentry/order': 1.0.2
       '@fundamentry/trait': 3.1.0
 
-  '@fundamentry/scalar@4.1.0':
+  '@fundamentry/scalar@5.0.1':
     dependencies:
       '@fundamentry/trait': 3.1.0
 

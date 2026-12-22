@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named, Quoted, Characters } from '#project/expectation';
 import {
@@ -21,7 +21,7 @@ import { Character } from '#project/tree';
 
 import { Caseless } from './Caseless.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   literal => new Success(literal.codePoint())
 );
@@ -29,15 +29,19 @@ const conversion = PartialIso.of<CodePoint, Character, string, string>(
 const letter = (character: string) =>
   new Terminal(
     conversion,
-    new Characters(RangeSet.of(Range.singleton(CodePoint.of(character))))
+    new Characters(
+      RangeSet.of(Range.singleton(UnicodeScalarValue.of(character)))
+    )
   );
 
-const rendered: (within: Characters) => Expression<CodePoint> = within =>
+const rendered: (
+  within: Characters
+) => Expression<UnicodeScalarValue> = within =>
   new Terminal(conversion, new Named(String(within)));
 
 const caseless = new Caseless(rendered);
 
-const visit = (expression: Expression<CodePoint>): unknown =>
+const visit = (expression: Expression<UnicodeScalarValue>): unknown =>
   expression.accept<undefined, unknown>(
     {
       terminal: (_, expectation) => [String(expectation)],
@@ -63,7 +67,7 @@ const visit = (expression: Expression<CodePoint>): unknown =>
       ],
       rule: () => ['rule'],
       reference: () => ['reference'],
-    } satisfies Expression.Visitor<CodePoint, undefined, unknown>,
+    } satisfies Expression.Visitor<UnicodeScalarValue, undefined, unknown>,
     undefined
   );
 
@@ -86,7 +90,10 @@ describe('Caseless', () => {
             new Concatenation([
               new Alternation([letter('a'), letter('b')]),
               new Optional(letter('c')),
-              new Repetition(letter('d'), Range.atLeast(Integer.of(0))),
+              new Repetition(
+                letter('d'),
+                Range.atLeast(NonNegativeInteger.of(0))
+              ),
             ])
           )
         )

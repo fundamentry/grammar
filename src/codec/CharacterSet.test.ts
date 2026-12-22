@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { alphabet, CharacterSet } from './CharacterSet.js';
 
@@ -11,7 +11,7 @@ describe('CharacterSet', () => {
       const set = new CharacterSet(['a']);
 
       expect(set.ranges()).toEqual(
-        RangeSet.of(Range.singleton(CodePoint.of('a')))
+        RangeSet.of(Range.singleton(UnicodeScalarValue.of('a')))
       );
     });
 
@@ -19,15 +19,15 @@ describe('CharacterSet', () => {
       const set = new CharacterSet([0x61]);
 
       expect(set.ranges()).toEqual(
-        RangeSet.of(Range.singleton(CodePoint.of('a')))
+        RangeSet.of(Range.singleton(UnicodeScalarValue.of('a')))
       );
     });
 
     it('must hold a character given as a code point', () => {
-      const set = new CharacterSet([CodePoint.of('a')]);
+      const set = new CharacterSet([UnicodeScalarValue.of('a')]);
 
       expect(set.ranges()).toEqual(
-        RangeSet.of(Range.singleton(CodePoint.of('a')))
+        RangeSet.of(Range.singleton(UnicodeScalarValue.of('a')))
       );
     });
 
@@ -35,14 +35,16 @@ describe('CharacterSet', () => {
       const set = new CharacterSet([['a', 0x7a]]);
 
       expect(set.ranges()).toEqual(
-        RangeSet.of(Range.closed(CodePoint.of('a'), CodePoint.of('z')))
+        RangeSet.of(
+          Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('z'))
+        )
       );
     });
 
     it('must hold the characters of a set', () => {
       const ranges = RangeSet.of(
-        Range.singleton(CodePoint.of('a')),
-        Range.singleton(CodePoint.of('z'))
+        Range.singleton(UnicodeScalarValue.of('a')),
+        Range.singleton(UnicodeScalarValue.of('z'))
       );
 
       const set = new CharacterSet([ranges]);
@@ -52,13 +54,13 @@ describe('CharacterSet', () => {
 
     it('must hold the characters of a class', () => {
       const ranges = RangeSet.of(
-        Range.closed(CodePoint.of('a'), CodePoint.of('z'))
+        Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('z'))
       );
 
       const set = new CharacterSet([{ [alphabet]: () => ranges }, 'é']);
 
       expect(set.ranges()).toEqual(
-        ranges.union(RangeSet.of(Range.singleton(CodePoint.of('é'))))
+        ranges.union(RangeSet.of(Range.singleton(UnicodeScalarValue.of('é'))))
       );
     });
 
@@ -67,8 +69,8 @@ describe('CharacterSet', () => {
 
       expect(set.ranges()).toEqual(
         RangeSet.of(
-          Range.closed(CodePoint.of('a'), CodePoint.of('c')),
-          Range.singleton(CodePoint.of('x'))
+          Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('c')),
+          Range.singleton(UnicodeScalarValue.of('x'))
         )
       );
     });

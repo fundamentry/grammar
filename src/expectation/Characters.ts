@@ -1,13 +1,13 @@
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Expectation } from './Expectation.js';
 import { HexValue } from './HexValue.js';
 
 export class Characters extends Expectation {
-  readonly #ranges: RangeSet<CodePoint>;
+  readonly #ranges: RangeSet<UnicodeScalarValue>;
 
-  constructor(ranges: RangeSet<CodePoint>) {
+  constructor(ranges: RangeSet<UnicodeScalarValue>) {
     super();
 
     this.#ranges = ranges;
@@ -17,7 +17,7 @@ export class Characters extends Expectation {
     return value instanceof Object && #ranges in value;
   }
 
-  ranges(): RangeSet<CodePoint> {
+  ranges(): RangeSet<UnicodeScalarValue> {
     return this.#ranges;
   }
 
@@ -32,11 +32,11 @@ export class Characters extends Expectation {
   caseless(): Characters {
     const swapped = (first: number, offset: number) =>
       Array.from({ length: 26 }, (_, index) => first + index)
-        .filter(code => this.#ranges.contains(CodePoint.of(code)))
+        .filter(code => this.#ranges.contains(UnicodeScalarValue.of(code)))
         .map(code =>
           Range.closedOpen(
-            CodePoint.of(code + offset),
-            CodePoint.of(code + offset + 1)
+            UnicodeScalarValue.of(code + offset),
+            UnicodeScalarValue.of(code + offset + 1)
           )
         );
 

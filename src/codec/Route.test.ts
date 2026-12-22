@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Morphism } from '@fundamentry/category';
 import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import {
@@ -29,7 +29,7 @@ const ruleNamed = (name: string): Route.Target => {
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
-const A = new Character(CodePoint.of('a'));
+const A = new Character(UnicodeScalarValue.of('a'));
 
 const TARGET = ruleNamed('target');
 
@@ -230,9 +230,9 @@ describe('Route', () => {
       };
 
       expect(Route.to(vowels).admits(A)).toBe(true);
-      expect(Route.to(vowels).admits(new Character(CodePoint.of('b')))).toBe(
-        false
-      );
+      expect(
+        Route.to(vowels).admits(new Character(UnicodeScalarValue.of('b')))
+      ).toBe(false);
     });
   });
 

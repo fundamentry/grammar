@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Absent, Present } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Codec } from '#project/codec';
 import { Rule } from '#project/rule';
@@ -82,7 +82,7 @@ describe('Divergence', () => {
           Divergence.within(
             parsed(NAME, '12'),
             parsed(PAIR, 'a=12'),
-            Range.closedOpen(Integer.of(3), Integer.of(4))
+            Range.closedOpen(NonNegativeInteger.of(3), NonNegativeInteger.of(4))
           )
         )
       ).toBe('Reads back as DIGIT instead of name at [3..4)');
@@ -94,7 +94,7 @@ describe('Divergence', () => {
           Divergence.within(
             parsed(NAME, '12'),
             parsed(HOST, '12'),
-            Range.closedOpen(Integer.of(0), Integer.of(5))
+            Range.closedOpen(NonNegativeInteger.of(0), NonNegativeInteger.of(5))
           )
         )
       ).toBe('Reads back differently at [0..5)');
@@ -108,7 +108,11 @@ describe('Divergence', () => {
           HOST.node(new Choice(1, parsed(NAME, '12'))),
           parsed(HOST, '12')
         ).map(divergence => divergence.range())
-      ).toEqual(new Present(Range.closedOpen(Integer.of(0), Integer.of(2))));
+      ).toEqual(
+        new Present(
+          Range.closedOpen(NonNegativeInteger.of(0), NonNegativeInteger.of(2))
+        )
+      );
     });
   });
 
@@ -152,7 +156,7 @@ describe('Divergence', () => {
         Divergence.within(
           parsed(NAME, '12'),
           parsed(HOST, '12'),
-          Range.closedOpen(Integer.of(0), Integer.of(5))
+          Range.closedOpen(NonNegativeInteger.of(0), NonNegativeInteger.of(5))
         ).read()
       ).toEqual(new Absent());
     });

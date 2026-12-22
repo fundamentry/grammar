@@ -1,6 +1,6 @@
 import { Option } from '@fundamentry/coproduct';
 import { type Range } from '@fundamentry/range';
-import { type Integer } from '@fundamentry/scalar';
+import { type NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Data } from '#project/data';
 import { Choice, type Node, Nonterminal } from '#project/tree';
@@ -8,13 +8,17 @@ import { Choice, type Node, Nonterminal } from '#project/tree';
 import { Layout } from './Layout.js';
 
 export class Divergence extends Data {
-  readonly #range: Range<Integer>;
+  readonly #range: Range<NonNegativeInteger>;
 
   readonly #written?: string;
 
   readonly #read?: string;
 
-  private constructor(range: Range<Integer>, written: Node, read?: Node) {
+  private constructor(
+    range: Range<NonNegativeInteger>,
+    written: Node,
+    read?: Node
+  ) {
     super();
 
     const name = (node?: Node) =>
@@ -56,7 +60,11 @@ export class Divergence extends Data {
     );
   }
 
-  static within(written: Node, read: Node, range: Range<Integer>): Divergence {
+  static within(
+    written: Node,
+    read: Node,
+    range: Range<NonNegativeInteger>
+  ): Divergence {
     const layout = new Layout(read);
 
     const holder = read
@@ -69,7 +77,7 @@ export class Divergence extends Data {
     return new Divergence(range, written, holder);
   }
 
-  range(): Range<Integer> {
+  range(): Range<NonNegativeInteger> {
     return this.#range;
   }
 

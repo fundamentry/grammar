@@ -1,4 +1,4 @@
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
@@ -6,7 +6,7 @@ import { type Nonterminal } from '#project/tree';
 import { type Routes } from './Routes.js';
 
 export class Gaps implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   Routes.Rules,
   readonly string[]
 > {
@@ -18,7 +18,7 @@ export class Gaps implements Expression.Visitor<
     this.#targets = targets;
   }
 
-  from(expression: Expression<CodePoint>): readonly string[] {
+  from(expression: Expression<UnicodeScalarValue>): readonly string[] {
     return expression.accept(this, new Set()).map(gap => gap || '/');
   }
 
@@ -27,7 +27,7 @@ export class Gaps implements Expression.Visitor<
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
+    elements: readonly Expression<UnicodeScalarValue>[],
     rules: Routes.Rules
   ): readonly string[] {
     return elements.some(element => element.accept(this, rules).length === 0)
@@ -36,7 +36,7 @@ export class Gaps implements Expression.Visitor<
   }
 
   alternation(
-    alternatives: Expression.Alternatives<CodePoint>,
+    alternatives: Expression.Alternatives<UnicodeScalarValue>,
     rules: Routes.Rules
   ): readonly string[] {
     return alternatives.flatMap((alternative, index) =>
@@ -59,7 +59,7 @@ export class Gaps implements Expression.Visitor<
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     rules: Routes.Rules
   ): readonly string[] {
@@ -67,7 +67,7 @@ export class Gaps implements Expression.Visitor<
   }
 
   rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>,
     rules: Routes.Rules
   ): readonly string[] {
@@ -81,7 +81,7 @@ export class Gaps implements Expression.Visitor<
   }
 
   reference(
-    target: () => Expression<CodePoint>,
+    target: () => Expression<UnicodeScalarValue>,
     rules: Routes.Rules
   ): readonly string[] {
     return target().accept(this, rules);

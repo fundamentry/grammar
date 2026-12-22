@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Term } from './Term.js';
 
@@ -78,13 +78,16 @@ describe('Term', () => {
 
   describe('repeated', () => {
     it.each([
-      ['*a', Range.atLeast(Integer.of(0))],
-      ['1*a', Range.atLeast(Integer.of(1))],
-      ['*3a', Range.atMost(Integer.of(3))],
-      ['2*3a', Range.closed(Integer.of(2), Integer.of(3))],
-      ['3a', Range.singleton(Integer.of(3))],
-      ['0a', Range.singleton(Integer.of(0))],
-      ['2*4a', Range.open(Integer.of(1), Integer.of(5))],
+      ['*a', Range.atLeast(NonNegativeInteger.of(0))],
+      ['1*a', Range.atLeast(NonNegativeInteger.of(1))],
+      ['*3a', Range.atMost(NonNegativeInteger.of(3))],
+      [
+        '2*3a',
+        Range.closed(NonNegativeInteger.of(2), NonNegativeInteger.of(3)),
+      ],
+      ['3a', Range.singleton(NonNegativeInteger.of(3))],
+      ['0a', Range.singleton(NonNegativeInteger.of(0))],
+      ['2*4a', Range.open(NonNegativeInteger.of(1), NonNegativeInteger.of(5))],
     ])('must prefix the repetition with %s for %s', (rendered, bounds) => {
       expect(String(Term.element('a').repeated(bounds))).toBe(rendered);
     });
@@ -93,7 +96,7 @@ describe('Term', () => {
       expect(
         String(
           Term.concatenation(Term.element('a'), Term.element('b')).repeated(
-            Range.atLeast(Integer.of(0))
+            Range.atLeast(NonNegativeInteger.of(0))
           )
         )
       ).toBe('*(a b)');

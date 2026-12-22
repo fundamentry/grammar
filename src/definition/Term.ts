@@ -1,5 +1,5 @@
 import { BelowValue, type Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Data } from '#project/data';
 
@@ -57,15 +57,17 @@ export class Term extends Data {
     return Term.element(`[${this.#text}]`);
   }
 
-  repeated(bounds: Range<Integer>): Term {
+  repeated(bounds: Range<NonNegativeInteger>): Term {
     const canonical = bounds.canonical();
 
-    const count = (value?: Integer) => (value?.value() ? value.toString() : '');
+    const count = (value?: NonNegativeInteger) =>
+      value?.value() ? value.toString() : '';
 
     const lower = canonical.lower();
     const upper = canonical.upper();
 
-    const minimum = lower instanceof BelowValue ? lower.value() : Integer.of(0);
+    const minimum =
+      lower instanceof BelowValue ? lower.value() : NonNegativeInteger.of(0);
     const maximum =
       upper instanceof BelowValue ? upper.value().decrement() : undefined;
 

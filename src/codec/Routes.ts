@@ -1,4 +1,4 @@
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
@@ -14,24 +14,30 @@ export namespace Routes {
 
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
-  export type Fallbacks = (expression: Expression<CodePoint>) => Steps.Fallback;
+  export type Fallbacks = (
+    expression: Expression<UnicodeScalarValue>
+  ) => Steps.Fallback;
 
   export type Finding<in R, out F> = (
     target: R,
-    expression: Expression<CodePoint>
+    expression: Expression<UnicodeScalarValue>
   ) => F;
 
   export interface Visit {
     readonly rules: Rules;
 
-    readonly at: Expression<CodePoint>;
+    readonly at: Expression<UnicodeScalarValue>;
   }
 }
 
 export class Routes<
   R extends Routes.Target = Routes.Target,
   F extends Route.Target = R,
-> implements Expression.Visitor<CodePoint, Routes.Visit, readonly Route<F>[]> {
+> implements Expression.Visitor<
+  UnicodeScalarValue,
+  Routes.Visit,
+  readonly Route<F>[]
+> {
   readonly #targets: readonly R[];
 
   readonly #fallbacks: Routes.Fallbacks;
@@ -48,11 +54,11 @@ export class Routes<
     this.#found = found;
   }
 
-  from(expression: Expression<CodePoint>): readonly Route<F>[] {
+  from(expression: Expression<UnicodeScalarValue>): readonly Route<F>[] {
     return this.#visit(expression, new Set());
   }
 
-  exclusive(expression: Expression<CodePoint>): readonly Route<F>[] {
+  exclusive(expression: Expression<UnicodeScalarValue>): readonly Route<F>[] {
     const routes = this.from(expression);
     const [clash] = routes.flatMap((route: Route<F>, index) =>
       routes
@@ -71,7 +77,7 @@ export class Routes<
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
+    elements: readonly Expression<UnicodeScalarValue>[],
     { rules }: Routes.Visit
   ): readonly Route<F>[] {
     return elements.flatMap((element, index) =>
@@ -82,7 +88,7 @@ export class Routes<
   }
 
   alternation(
-    alternatives: Expression.Alternatives<CodePoint>,
+    alternatives: Expression.Alternatives<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly Route<F>[] {
     return alternatives.flatMap((alternative, index) =>
@@ -99,7 +105,7 @@ export class Routes<
   }
 
   optional(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly Route<F>[] {
     return this.#visit(element, rules).map(route =>
@@ -116,7 +122,7 @@ export class Routes<
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     { rules }: Routes.Visit
   ): readonly Route<F>[] {
@@ -124,7 +130,7 @@ export class Routes<
   }
 
   rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>,
     { rules, at }: Routes.Visit
   ): readonly Route<F>[] {
@@ -140,14 +146,14 @@ export class Routes<
   }
 
   reference(
-    target: () => Expression<CodePoint>,
+    target: () => Expression<UnicodeScalarValue>,
     { rules }: Routes.Visit
   ): readonly Route<F>[] {
     return this.#visit(target(), rules);
   }
 
   #visit(
-    expression: Expression<CodePoint>,
+    expression: Expression<UnicodeScalarValue>,
     rules: Routes.Rules
   ): readonly Route<F>[] {
     return expression.accept(this, { rules, at: expression });

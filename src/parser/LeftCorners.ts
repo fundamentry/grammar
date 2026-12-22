@@ -1,5 +1,5 @@
 import { type Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
 
@@ -78,14 +78,15 @@ export class LeftCorners<in out Token> implements Expression.Visitor<
 
   repetition(
     element: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<NonNegativeInteger>
   ): LeftCorners.Facts<Token> {
     const { nullable, corners } = this.of(element);
     const iterates =
-      !bounds.contains(Integer.of(0)) || bounds.contains(Integer.of(1));
+      !bounds.contains(NonNegativeInteger.of(0)) ||
+      bounds.contains(NonNegativeInteger.of(1));
 
     return {
-      nullable: bounds.contains(Integer.of(0)) || nullable,
+      nullable: bounds.contains(NonNegativeInteger.of(0)) || nullable,
       corners: iterates ? corners : new Set(),
     };
   }

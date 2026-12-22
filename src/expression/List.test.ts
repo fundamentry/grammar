@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { type Character, type Node, type Repetition } from '#project/tree';
@@ -27,7 +27,7 @@ class Plain extends List<Character> {
     return this.element();
   }
 
-  override pairs(): Range<Integer> {
+  override pairs(): Range<NonNegativeInteger> {
     return this.bounds();
   }
 
@@ -57,7 +57,7 @@ describe('List', () => {
   it('must have the element, separator, bounds and expansion it is given', () => {
     const element = terminal('an element');
     const separator = terminal('a separator');
-    const bounds = Range.atLeast(Integer.of(0));
+    const bounds = Range.atLeast(NonNegativeInteger.of(0));
     const expansion = terminal('an expansion');
     const list = new Plain(element, separator, bounds, expansion);
 
@@ -73,7 +73,7 @@ describe('List', () => {
     const list = new Plain(
       element,
       separator,
-      Range.atLeast(Integer.of(0)),
+      Range.atLeast(NonNegativeInteger.of(0)),
       element
     );
 
@@ -90,7 +90,7 @@ describe('List', () => {
     const list = new Plain(
       element,
       element,
-      Range.atLeast(Integer.of(0)),
+      Range.atLeast(NonNegativeInteger.of(0)),
       element
     );
 

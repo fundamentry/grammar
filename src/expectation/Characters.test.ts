@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters } from './Characters.js';
 import { Named } from './Named.js';
 
-const DIGITS = RangeSet.of(Range.closed(CodePoint.of('0'), CodePoint.of('9')));
+const DIGITS = RangeSet.of(
+  Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))
+);
 
-const LETTERS = RangeSet.of(Range.closed(CodePoint.of('a'), CodePoint.of('z')));
+const LETTERS = RangeSet.of(
+  Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('z'))
+);
 
 describe('Characters', () => {
   describe('instanceof', () => {
@@ -27,8 +31,8 @@ describe('Characters', () => {
 
   it('must render each of its ranges as an element', () => {
     const ranges = RangeSet.of(
-      Range.closed(CodePoint.of('0'), CodePoint.of('9')),
-      Range.singleton(CodePoint.of('t'))
+      Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9')),
+      Range.singleton(UnicodeScalarValue.of('t'))
     );
 
     expect(new Characters(ranges).elements()).toEqual(['%x30-39', '%x74']);
@@ -36,8 +40,8 @@ describe('Characters', () => {
 
   it('must render as the alternation of its elements', () => {
     const ranges = RangeSet.of(
-      Range.closed(CodePoint.of('0'), CodePoint.of('9')),
-      Range.singleton(CodePoint.of('t'))
+      Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9')),
+      Range.singleton(UnicodeScalarValue.of('t'))
     );
 
     expect(String(new Characters(ranges))).toBe('%x30-39 / %x74');
@@ -59,13 +63,15 @@ describe('Characters', () => {
   });
 
   describe('caseless', () => {
-    const within = (...ranges: readonly Range<CodePoint>[]) =>
+    const within = (...ranges: readonly Range<UnicodeScalarValue>[]) =>
       new Characters(RangeSet.from(ranges));
 
     it('must add the other case of the letters it expects', () => {
       expect(
         String(
-          within(Range.closed(CodePoint.of('a'), CodePoint.of('f'))).caseless()
+          within(
+            Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('f'))
+          ).caseless()
         )
       ).toBe('%x41-46 / %x61-66');
     });
@@ -73,7 +79,9 @@ describe('Characters', () => {
     it('must add only the other case of the letters within a wider range', () => {
       expect(
         String(
-          within(Range.closed(CodePoint.of('0'), CodePoint.of('C'))).caseless()
+          within(
+            Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('C'))
+          ).caseless()
         )
       ).toBe('%x30-43 / %x61-63');
     });
@@ -81,20 +89,28 @@ describe('Characters', () => {
     it('must leave out the endpoints of an open range of letters', () => {
       expect(
         String(
-          within(Range.open(CodePoint.of('A'), CodePoint.of('D'))).caseless()
+          within(
+            Range.open(UnicodeScalarValue.of('A'), UnicodeScalarValue.of('D'))
+          ).caseless()
         )
       ).toBe('%x42-43 / %x62-63');
     });
 
     it('must leave characters without case as they are', () => {
       expect(
-        within(Range.closed(CodePoint.of('0'), CodePoint.of('9'))).caseless()
-      ).toEqual(within(Range.closed(CodePoint.of('0'), CodePoint.of('9'))));
+        within(
+          Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))
+        ).caseless()
+      ).toEqual(
+        within(
+          Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))
+        )
+      );
     });
 
     it('must fold only ASCII letters', () => {
       expect(
-        String(within(Range.singleton(CodePoint.of('é'))).caseless())
+        String(within(Range.singleton(UnicodeScalarValue.of('é'))).caseless())
       ).toBe('%xE9');
     });
   });

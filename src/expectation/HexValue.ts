@@ -1,12 +1,12 @@
 import { Range } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Data } from '#project/data';
 
 export class HexValue extends Data {
   static readonly #codePoints = Range.closed(
-    CodePoint.of(0),
-    CodePoint.of(0x10ffff)
+    UnicodeScalarValue.of(0),
+    UnicodeScalarValue.of(0x10ffff)
   );
 
   readonly #values: readonly number[];
@@ -20,19 +20,22 @@ export class HexValue extends Data {
     this.#separator = separator;
   }
 
-  static range(range: Range<CodePoint>): HexValue {
+  static range(range: Range<UnicodeScalarValue>): HexValue {
     const bounded = range.clamp(HexValue.#codePoints);
+    const lower = bounded.lower().value();
+    const upper = bounded.upper().value();
     const first =
-      bounded.lower().value().value() +
-      Number(bounded.lowerBoundType() === 'OPEN');
+      bounded.lowerBoundType() === 'OPEN' ? lower.increment() : lower;
     const last =
-      bounded.upper().value().value() -
-      Number(bounded.upperBoundType() === 'OPEN');
+      bounded.upperBoundType() === 'OPEN' ? upper.decrement() : upper;
 
-    return new HexValue(first === last ? [first] : [first, last], '-');
+    return new HexValue(
+      first.equals(last) ? [first.value()] : [first.value(), last.value()],
+      '-'
+    );
   }
 
-  static sequence(codePoints: readonly CodePoint[]): HexValue {
+  static sequence(codePoints: readonly UnicodeScalarValue[]): HexValue {
     return new HexValue(
       codePoints.map(codePoint => codePoint.value()),
       '.'

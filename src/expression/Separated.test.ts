@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Range } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Character, Option, Repetition, Sequence } from '#project/tree';
@@ -23,9 +23,9 @@ const separator = new Terminal(
   new Named('a separator')
 );
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
-const COMMA = new Character(CodePoint.of(','));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
+const COMMA = new Character(UnicodeScalarValue.of(','));
 
 const visitor = new Proxy(
   {} as Expression.Visitor<Character, string, readonly unknown[]>,
@@ -36,10 +36,10 @@ const visitor = new Proxy(
   }
 );
 
-const many = Range.atLeast(Integer.of(0));
-const some = Range.atLeast(Integer.of(1));
+const many = Range.atLeast(NonNegativeInteger.of(0));
+const some = Range.atLeast(NonNegativeInteger.of(1));
 
-const separated = (bounds: Range<Integer>) =>
+const separated = (bounds: Range<NonNegativeInteger>) =>
   new Separated(element, separator, bounds);
 
 const shape = (expression: Expression<Character>): unknown =>
@@ -48,9 +48,9 @@ const shape = (expression: Expression<Character>): unknown =>
 describe('Separated', () => {
   describe('constructor', () => {
     it.each([
-      Range.open(Integer.of(1), Integer.of(2)),
-      Range.atMost(Integer.of(-1)),
-      Range.singleton(Integer.of(0)),
+      Range.open(NonNegativeInteger.of(1), NonNegativeInteger.of(2)),
+      Range.lessThan(NonNegativeInteger.of(0)),
+      Range.singleton(NonNegativeInteger.of(0)),
     ])("must reject bounds '%s' that allow no element", bounds => {
       expect(() => new Separated(element, separator, bounds)).toThrow(
         new RangeError(`Invalid list bounds: ${String(bounds)}`)
@@ -62,13 +62,17 @@ describe('Separated', () => {
     it('must count the head before the separated elements', () => {
       expect(Separated.items(many)).toEqual(some);
       expect(
-        Separated.items(Range.closed(Integer.of(1), Integer.of(2)))
-      ).toEqual(Range.closedOpen(Integer.of(2), Integer.of(4)));
+        Separated.items(
+          Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+        )
+      ).toEqual(
+        Range.closedOpen(NonNegativeInteger.of(2), NonNegativeInteger.of(4))
+      );
     });
 
     it.each([
-      Range.open(Integer.of(1), Integer.of(2)),
-      Range.atMost(Integer.of(-1)),
+      Range.open(NonNegativeInteger.of(1), NonNegativeInteger.of(2)),
+      Range.lessThan(NonNegativeInteger.of(0)),
     ])("must reject bounds '%s' that allow no group", groups => {
       expect(() => Separated.items(groups)).toThrow(
         new RangeError(`Invalid list bounds: ${String(groups)}`)
@@ -166,7 +170,11 @@ describe('Separated', () => {
     it('must expand a list that may be empty to an optional first element and separated rest', () => {
       expect(
         shape(
-          Separated.expand(element, separator, Range.atLeast(Integer.of(0)))
+          Separated.expand(
+            element,
+            separator,
+            Range.atLeast(NonNegativeInteger.of(0))
+          )
         )
       ).toEqual(
         shape(
@@ -175,7 +183,7 @@ describe('Separated', () => {
               element,
               new Repeated(
                 new Concatenation([separator, element]),
-                Range.atLeast(Integer.of(0))
+                Range.atLeast(NonNegativeInteger.of(0))
               ),
             ])
           )
@@ -189,7 +197,7 @@ describe('Separated', () => {
           Separated.expand(
             element,
             separator,
-            Range.closed(Integer.of(2), Integer.of(3))
+            Range.closed(NonNegativeInteger.of(2), NonNegativeInteger.of(3))
           )
         )
       ).toEqual(
@@ -198,7 +206,10 @@ describe('Separated', () => {
             element,
             new Repeated(
               new Concatenation([separator, element]),
-              Range.closedOpen(Integer.of(1), Integer.of(3))
+              Range.closedOpen(
+                NonNegativeInteger.of(1),
+                NonNegativeInteger.of(3)
+              )
             ),
           ])
         )
@@ -218,7 +229,7 @@ describe('Separated', () => {
           Separated.expand(
             element,
             separator,
-            Range.atLeast(Integer.of(1)),
+            Range.atLeast(NonNegativeInteger.of(1)),
             head
           )
         )
@@ -228,7 +239,7 @@ describe('Separated', () => {
             head,
             new Repeated(
               new Concatenation([separator, element]),
-              Range.atLeast(Integer.of(0))
+              Range.atLeast(NonNegativeInteger.of(0))
             ),
           ])
         )
@@ -253,8 +264,12 @@ describe('Separated', () => {
     it('must bound its pairs to one less than its elements', () => {
       expect(separated(some).pairs()).toEqual(many);
       expect(
-        separated(Range.closed(Integer.of(2), Integer.of(3))).pairs()
-      ).toEqual(Range.closedOpen(Integer.of(1), Integer.of(3)));
+        separated(
+          Range.closed(NonNegativeInteger.of(2), NonNegativeInteger.of(3))
+        ).pairs()
+      ).toEqual(
+        Range.closedOpen(NonNegativeInteger.of(1), NonNegativeInteger.of(3))
+      );
     });
   });
 

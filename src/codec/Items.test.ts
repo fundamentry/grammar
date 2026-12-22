@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { Prism } from '@fundamentry/category';
 import { Failure } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Mismatch } from '#project/mismatch';
 import {
@@ -64,13 +64,13 @@ const ELEMENT = member('element');
 const head = Exposed.rule(HEAD, build.character(['a', 'z']));
 const element = Exposed.rule(ELEMENT, build.character(['a', 'z']));
 
-const SLASH = new Character(CodePoint.of('/'));
+const SLASH = new Character(UnicodeScalarValue.of('/'));
 
 const items = () =>
   build.list(head, build.literal('/'), element).many().items();
 
 const node = (rule: Union.Member, text: string) =>
-  new Nonterminal(rule, new Character(CodePoint.of(text)));
+  new Nonterminal(rule, new Character(UnicodeScalarValue.of(text)));
 
 describe('Items', () => {
   describe('is', () => {
@@ -110,8 +110,8 @@ describe('Items', () => {
 
       expect(characters).toEqual(
         RangeSet.of(
-          Range.closed(CodePoint.of('a'), CodePoint.of('f')),
-          Range.closed(CodePoint.of('x'), CodePoint.of('z'))
+          Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('f')),
+          Range.closed(UnicodeScalarValue.of('x'), UnicodeScalarValue.of('z'))
         )
       );
     });

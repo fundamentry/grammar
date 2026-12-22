@@ -3,7 +3,7 @@ import { assert, describe, expect, it, vi } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
 import { Characters, Named } from '#project/expectation';
@@ -21,9 +21,12 @@ import { Choice, Character, Nonterminal, Sequence } from '#project/tree';
 
 import { Parser } from './Parser.js';
 
-const character = (name: string, accepts: (codePoint: CodePoint) => boolean) =>
+const character = (
+  name: string,
+  accepts: (codePoint: UnicodeScalarValue) => boolean
+) =>
   new Terminal(
-    PartialIso.of<CodePoint, Character, string, string>(
+    PartialIso.of<UnicodeScalarValue, Character, string, string>(
       token =>
         accepts(token)
           ? new Success(new Character(token))
@@ -38,14 +41,15 @@ const digit = character('a digit', token => /\d/u.test(token.toString()));
 const letter = character('a letter', token => /[a-z]/u.test(token.toString()));
 
 const none = new Terminal(
-  PartialIso.of<CodePoint, Character, string, string>(
+  PartialIso.of<UnicodeScalarValue, Character, string, string>(
     () => new Failure('Expected nothing'),
     value => new Success(value.codePoint())
   ),
   new Characters(RangeSet.empty())
 );
 
-const input = (text: string) => Point.of(Array.from(text, CodePoint.of));
+const input = (text: string) =>
+  Point.of(Array.from(text, UnicodeScalarValue.of));
 
 describe('Parser', () => {
   describe('parse', () => {
@@ -54,11 +58,13 @@ describe('Parser', () => {
         new Parser(new Alternation([digit, new Concatenation([digit])])).parse(
           input('1')
         )
-      ).toEqual(new Success(new Choice(0, new Character(CodePoint.of('1')))));
+      ).toEqual(
+        new Success(new Choice(0, new Character(UnicodeScalarValue.of('1'))))
+      );
     });
 
     it('must explore no further once a candidate consumes the whole input', () => {
-      const accepts = vi.fn<(token: CodePoint) => boolean>(() => true);
+      const accepts = vi.fn<(token: UnicodeScalarValue) => boolean>(() => true);
 
       new Parser(new Alternation([digit, character('a mock', accepts)])).parse(
         input('1')
@@ -68,7 +74,7 @@ describe('Parser', () => {
     });
 
     it('must parse an expression that refers to itself', () => {
-      const digits: Expression<CodePoint> = new Optional(
+      const digits: Expression<UnicodeScalarValue> = new Optional(
         new Concatenation([digit, new Reference(() => digits)])
       );
 
@@ -79,7 +85,9 @@ describe('Parser', () => {
       const rule = { name: () => 'DIGIT' };
 
       expect(new Parser(new Rule(digit, () => rule)).parse(input('1'))).toEqual(
-        new Success(new Nonterminal(rule, new Character(CodePoint.of('1'))))
+        new Success(
+          new Nonterminal(rule, new Character(UnicodeScalarValue.of('1')))
+        )
       );
     });
 
@@ -165,15 +173,15 @@ describe('Parser', () => {
       ).toEqual(
         new Success(
           new Sequence([
-            new Character(CodePoint.of('1')),
-            new Character(CodePoint.of('a')),
+            new Character(UnicodeScalarValue.of('1')),
+            new Character(UnicodeScalarValue.of('a')),
           ])
         )
       );
     });
 
     it('must parse a referenced expression once per point', () => {
-      const accepts = vi.fn<(token: CodePoint) => boolean>(() => true);
+      const accepts = vi.fn<(token: UnicodeScalarValue) => boolean>(() => true);
       const counted = new Optional(character('a counted token', accepts));
 
       new Parser(
@@ -187,7 +195,9 @@ describe('Parser', () => {
     });
 
     it('must continue from a span that several candidates reach once', () => {
-      const accepts = vi.fn<(token: CodePoint) => boolean>(() => false);
+      const accepts = vi.fn<(token: UnicodeScalarValue) => boolean>(
+        () => false
+      );
 
       new Parser(
         new Concatenation([
@@ -209,7 +219,10 @@ describe('Parser', () => {
         ).parse(input('1'))
       ).toEqual(
         new Success(
-          new Choice(1, new Choice(0, new Character(CodePoint.of('1'))))
+          new Choice(
+            1,
+            new Choice(0, new Character(UnicodeScalarValue.of('1')))
+          )
         )
       );
     });
@@ -227,7 +240,7 @@ describe('Parser', () => {
 
     it('must parse a single token through a sequence of it', () => {
       expect(new Parser(new Concatenation([digit])).parse(input('1'))).toEqual(
-        new Success(new Sequence([new Character(CodePoint.of('1'))]))
+        new Success(new Sequence([new Character(UnicodeScalarValue.of('1'))]))
       );
     });
 
@@ -249,11 +262,15 @@ describe('Parser', () => {
 
     it('must grow a left-recursive expression once per point', () => {
       const calls = (
-        root: (chain: Expression<CodePoint>) => Expression<CodePoint>
+        root: (
+          chain: Expression<UnicodeScalarValue>
+        ) => Expression<UnicodeScalarValue>
       ) => {
-        const accepts = vi.fn<(token: CodePoint) => boolean>(() => true);
+        const accepts = vi.fn<(token: UnicodeScalarValue) => boolean>(
+          () => true
+        );
         const counted = character('a counted token', accepts);
-        const chain: Expression<CodePoint> = new Alternation([
+        const chain: Expression<UnicodeScalarValue> = new Alternation([
           new Concatenation([new Reference(() => chain), counted]),
           counted,
         ]);
@@ -289,7 +306,9 @@ describe('Parser', () => {
         new Success(
           new Choice(
             0,
-            new Sequence([new Choice(1, new Character(CodePoint.of('1')))])
+            new Sequence([
+              new Choice(1, new Character(UnicodeScalarValue.of('1'))),
+            ])
           )
         )
       );

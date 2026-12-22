@@ -1,5 +1,5 @@
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { CharacterSet, Codec } from '#project/codec';
 import { type Node, type Nonterminal } from '#project/tree';
@@ -13,9 +13,12 @@ export class Restricted<const Name extends string, Elements extends Node>
 {
   readonly #rule: Rule<Name, Elements>;
 
-  readonly #characters: RangeSet<CodePoint>;
+  readonly #characters: RangeSet<UnicodeScalarValue>;
 
-  constructor(rule: Rule<Name, Elements>, characters: RangeSet<CodePoint>) {
+  constructor(
+    rule: Rule<Name, Elements>,
+    characters: RangeSet<UnicodeScalarValue>
+  ) {
     super(
       Codec.named(
         () => rule,

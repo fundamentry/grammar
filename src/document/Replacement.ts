@@ -1,6 +1,6 @@
 import { Option } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Rule } from '#project/rule';
 import { type Node } from '#project/tree';
@@ -13,7 +13,7 @@ export namespace Replacement {
   export interface Target {
     readonly node: Node;
     readonly edit: Edit;
-    readonly range: Range<Integer>;
+    readonly range: Range<NonNegativeInteger>;
   }
 }
 
@@ -38,7 +38,10 @@ export class Replacement {
       return {
         node,
         edit: new Edit(range, text),
-        range: Range.closedOpen(Integer.of(start), Integer.of(start + length)),
+        range: Range.closedOpen(
+          NonNegativeInteger.of(start),
+          NonNegativeInteger.of(start + length)
+        ),
       };
     });
   }

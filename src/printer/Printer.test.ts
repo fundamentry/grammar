@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FallibleMorphism, PartialIso } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import {
@@ -31,11 +31,12 @@ import {
 
 import { Printer } from './Printer.js';
 
-const isDigit = (codePoint: CodePoint) => /\d/u.test(codePoint.toString());
+const isDigit = (codePoint: UnicodeScalarValue) =>
+  /\d/u.test(codePoint.toString());
 
 const digit = new Terminal(
   PartialIso.of(
-    FallibleMorphism.of((token: CodePoint) =>
+    FallibleMorphism.of((token: UnicodeScalarValue) =>
       isDigit(token)
         ? new Success(new Character(token))
         : new Failure(`'${token.toString()}' is not a digit`)
@@ -49,14 +50,15 @@ const digit = new Terminal(
   new Named('a digit')
 );
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 const characters = (text: string) => Array.from(text, character);
 
-const print = (expression: Expression<CodePoint>, value: Node) =>
+const print = (expression: Expression<UnicodeScalarValue>, value: Node) =>
   new Printer(expression).print(value).map(rope => [...rope]);
 
-const printed = (text: string) => new Success(Array.from(text, CodePoint.of));
+const printed = (text: string) =>
+  new Success(Array.from(text, UnicodeScalarValue.of));
 
 const misprint = (message: string, ...path: readonly Misprint.Step[]) =>
   new Failure(new Misprint(path, message));
@@ -65,7 +67,7 @@ describe('Printer', () => {
   describe('constructor', () => {
     it('must compile a subexpression shared by several nodes once, however often it prints', () => {
       const compilations = vi.fn();
-      const shared: Expression<CodePoint> = {
+      const shared: Expression<UnicodeScalarValue> = {
         accept: (visitor, input) => {
           compilations();
 
@@ -132,7 +134,7 @@ describe('Printer', () => {
     const letter = new Terminal(
       PartialIso.of(
         FallibleMorphism.of(
-          (token: CodePoint) => new Success(new Character(token))
+          (token: UnicodeScalarValue) => new Success(new Character(token))
         ),
         FallibleMorphism.of(
           (value: Character) => new Success(value.codePoint())
@@ -200,7 +202,7 @@ describe('Printer', () => {
   describe('repetition', () => {
     const digits = new Repeated(
       digit,
-      Range.open(Integer.of(0), Integer.of(3))
+      Range.open(NonNegativeInteger.of(0), NonNegativeInteger.of(3))
     );
 
     it('must print each of its values in order', () => {
@@ -229,7 +231,11 @@ describe('Printer', () => {
   });
 
   describe('separated', () => {
-    const digits = new Separated(digit, digit, Range.atLeast(Integer.of(1)));
+    const digits = new Separated(
+      digit,
+      digit,
+      Range.atLeast(NonNegativeInteger.of(1))
+    );
 
     it('must print its elements with the separators between them', () => {
       expect(
@@ -309,7 +315,7 @@ describe('Printer', () => {
     });
 
     it('must print an expression that refers to itself', () => {
-      const digits: Expression<CodePoint> = new Optional(
+      const digits: Expression<UnicodeScalarValue> = new Optional(
         new Concatenation([digit, new Reference(() => digits)])
       );
 
@@ -331,7 +337,7 @@ describe('Printer', () => {
     it('must place a nested misprint under every enclosing node, outermost first', () => {
       const expression = new Concatenation([
         digit,
-        new Repeated(digit, Range.atLeast(Integer.of(0))),
+        new Repeated(digit, Range.atLeast(NonNegativeInteger.of(0))),
       ]);
 
       expect(

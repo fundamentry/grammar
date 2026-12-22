@@ -1,6 +1,6 @@
 import { Absent, Option, Present } from '@fundamentry/coproduct';
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, type Expectation } from '#project/expectation';
 import { type Expression } from '#project/expression';
@@ -9,24 +9,29 @@ import { type Nonterminal } from '#project/tree';
 import { type Routes } from './Routes.js';
 
 export class CharacterClass implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   Routes.Rules,
-  Option<RangeSet<CodePoint>>
+  Option<RangeSet<UnicodeScalarValue>>
 > {
-  of(expression: Expression<CodePoint>): Option<RangeSet<CodePoint>> {
+  of(
+    expression: Expression<UnicodeScalarValue>
+  ): Option<RangeSet<UnicodeScalarValue>> {
     return expression.accept(this, new Set());
   }
 
-  terminal(_: unknown, expectation: Expectation): Option<RangeSet<CodePoint>> {
+  terminal(
+    _: unknown,
+    expectation: Expectation
+  ): Option<RangeSet<UnicodeScalarValue>> {
     return new Present(expectation)
       .filter(candidate => candidate instanceof Characters)
       .map(characters => characters.ranges());
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
+    elements: readonly Expression<UnicodeScalarValue>[],
     rules: Routes.Rules
-  ): Option<RangeSet<CodePoint>> {
+  ): Option<RangeSet<UnicodeScalarValue>> {
     const [only, ...others] = elements;
 
     return Option.from(only)
@@ -35,9 +40,9 @@ export class CharacterClass implements Expression.Visitor<
   }
 
   alternation(
-    [first, ...others]: Expression.Alternatives<CodePoint>,
+    [first, ...others]: Expression.Alternatives<UnicodeScalarValue>,
     rules: Routes.Rules
-  ): Option<RangeSet<CodePoint>> {
+  ): Option<RangeSet<UnicodeScalarValue>> {
     return others.reduce(
       (united, other) =>
         united.flatMap(ranges =>
@@ -47,40 +52,40 @@ export class CharacterClass implements Expression.Visitor<
     );
   }
 
-  optional(): Option<RangeSet<CodePoint>> {
+  optional(): Option<RangeSet<UnicodeScalarValue>> {
     return new Absent();
   }
 
-  repetition(): Option<RangeSet<CodePoint>> {
+  repetition(): Option<RangeSet<UnicodeScalarValue>> {
     return new Absent();
   }
 
-  separated(): Option<RangeSet<CodePoint>> {
+  separated(): Option<RangeSet<UnicodeScalarValue>> {
     return new Absent();
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     rules: Routes.Rules
-  ): Option<RangeSet<CodePoint>> {
+  ): Option<RangeSet<UnicodeScalarValue>> {
     return element.accept(this, rules);
   }
 
   rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>,
     rules: Routes.Rules
-  ): Option<RangeSet<CodePoint>> {
+  ): Option<RangeSet<UnicodeScalarValue>> {
     return rules.has(rule)
       ? new Absent()
       : element.accept(this, new Set(rules).add(rule));
   }
 
   reference(
-    target: () => Expression<CodePoint>,
+    target: () => Expression<UnicodeScalarValue>,
     rules: Routes.Rules
-  ): Option<RangeSet<CodePoint>> {
+  ): Option<RangeSet<UnicodeScalarValue>> {
     return target().accept(this, rules);
   }
 }

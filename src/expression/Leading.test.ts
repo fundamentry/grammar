@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Range } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Character, Repetition, Sequence } from '#project/tree';
@@ -22,9 +22,9 @@ const separator = new Terminal(
   new Named('a separator')
 );
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
-const SLASH = new Character(CodePoint.of('/'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
+const SLASH = new Character(UnicodeScalarValue.of('/'));
 
 const visitor = new Proxy(
   {} as Expression.Visitor<Character, string, readonly unknown[]>,
@@ -35,7 +35,7 @@ const visitor = new Proxy(
   }
 );
 
-const many = Range.atLeast(Integer.of(0));
+const many = Range.atLeast(NonNegativeInteger.of(0));
 
 const shape = (expression: Expression<Character>): unknown =>
   expression.accept(visitor, '');
@@ -110,7 +110,7 @@ describe('Leading', () => {
 
   describe('bounded', () => {
     it('must keep its element and separator within other bounds', () => {
-      const some = Range.atLeast(Integer.of(1));
+      const some = Range.atLeast(NonNegativeInteger.of(1));
       const bounded = new Leading(element, separator, many).bounded(some);
 
       expect(bounded.element()).toBe(element);

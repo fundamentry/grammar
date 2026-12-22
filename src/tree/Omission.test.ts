@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Omission } from './Omission.js';
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
 
 describe('Omission', () => {
   describe('nodes', () => {

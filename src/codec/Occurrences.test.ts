@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import {
@@ -23,14 +23,14 @@ import { Character } from '#project/tree';
 import { Occurrences } from './Occurrences.js';
 import { type Routes } from './Routes.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
 const letter = new Terminal(
   conversion,
-  new Characters(RangeSet.of(Range.singleton(CodePoint.of('a'))))
+  new Characters(RangeSet.of(Range.singleton(UnicodeScalarValue.of('a'))))
 );
 
 const TARGET: Routes.Target = {
@@ -43,10 +43,10 @@ const OTHER = { name: () => 'other' };
 
 const target = new Rule(letter, () => TARGET);
 
-const occurrences = (expression: Expression<CodePoint>) =>
+const occurrences = (expression: Expression<UnicodeScalarValue>) =>
   new Occurrences(TARGET, (_, at) => at).from(expression);
 
-const many = Range.atLeast(Integer.of(0));
+const many = Range.atLeast(NonNegativeInteger.of(0));
 
 describe('Occurrences', () => {
   describe('from', () => {
@@ -109,7 +109,7 @@ describe('Occurrences', () => {
     });
 
     it('must pass each rule once', () => {
-      const loop: Expression<CodePoint> = new Rule(
+      const loop: Expression<UnicodeScalarValue> = new Rule(
         new Alternation([new Reference(() => loop), target]),
         () => OTHER
       );

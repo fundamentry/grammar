@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Failure, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Mismatch } from '#project/mismatch';
@@ -13,7 +13,7 @@ const candidate = (name: string, accepts: RegExp): Misfit.Candidate => ({
   name: () => name,
   parse: text =>
     accepts.test(text)
-      ? new Success(new Character(CodePoint.of(text)))
+      ? new Success(new Character(UnicodeScalarValue.of(text)))
       : new Failure(new Mismatch(0, [new Named(name)], `'${text}'`)),
 });
 

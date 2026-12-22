@@ -1,5 +1,5 @@
 import { type Range } from '@fundamentry/range';
-import { type Integer } from '@fundamentry/scalar';
+import { type NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Node, type Repetition } from '#project/tree';
 
@@ -11,7 +11,7 @@ export abstract class List<Token> implements Expression<Token> {
 
   readonly #separator: Expression<Token>;
 
-  readonly #bounds: Range<Integer>;
+  readonly #bounds: Range<NonNegativeInteger>;
 
   readonly #expansion: Expression<Token>;
 
@@ -20,7 +20,7 @@ export abstract class List<Token> implements Expression<Token> {
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
-    bounds: Range<Integer>,
+    bounds: Range<NonNegativeInteger>,
     expansion: Expression<Token>
   ) {
     this.#element = element;
@@ -38,7 +38,7 @@ export abstract class List<Token> implements Expression<Token> {
     return this.#separator;
   }
 
-  bounds(): Range<Integer> {
+  bounds(): Range<NonNegativeInteger> {
     return this.#bounds;
   }
 
@@ -63,11 +63,11 @@ export abstract class List<Token> implements Expression<Token> {
 
   abstract opening(): Expression<Token>;
 
-  abstract pairs(): Range<Integer>;
+  abstract pairs(): Range<NonNegativeInteger>;
 
   abstract spread(list: Repetition<Node, Node>): Node;
 
-  abstract bounded(bounds: Range<Integer>): List<Token>;
+  abstract bounded(bounds: Range<NonNegativeInteger>): List<Token>;
 
   abstract rewrite(
     rewrite: (expression: Expression<Token>) => Expression<Token>

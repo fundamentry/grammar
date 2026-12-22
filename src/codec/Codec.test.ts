@@ -3,7 +3,7 @@ import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { PartialIso, Prism } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Mismatch } from '#project/mismatch';
@@ -66,7 +66,7 @@ const member = (): Union.Member => {
 };
 
 const character = (value: string): Character =>
-  new Character(CodePoint.of(value));
+  new Character(UnicodeScalarValue.of(value));
 
 const characters = (text: string): readonly Character[] =>
   Array.from(text, character);
@@ -80,7 +80,7 @@ const print = <A extends Node>(codec: Codec<A>, value: A) => codec.print(value);
 
 const matching = (pattern: RegExp, name: string) =>
   terminal(
-    PartialIso.of<CodePoint, Character, string, string>(
+    PartialIso.of<UnicodeScalarValue, Character, string, string>(
       candidate =>
         pattern.test(candidate.toString())
           ? new Success(new Character(candidate))
@@ -96,8 +96,9 @@ const letter = matching(/^[a-z]$/u, 'a letter');
 const error = new Error('Oops!');
 
 const mockedCodec = () => {
-  const to = vi.fn<(token: CodePoint) => Result<Character, string>>();
-  const from = vi.fn<(value: Character) => Result<CodePoint, string>>();
+  const to = vi.fn<(token: UnicodeScalarValue) => Result<Character, string>>();
+  const from =
+    vi.fn<(value: Character) => Result<UnicodeScalarValue, string>>();
 
   return {
     codec: terminal(PartialIso.of(to, from), new Named('a mock')),
@@ -161,7 +162,7 @@ describe('Codec', () => {
 
   describe('character', () => {
     const digits = RangeSet.of(
-      Range.closed(CodePoint.of('0'), CodePoint.of('9'))
+      Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))
     );
     const numeral = build.character(digits);
 
@@ -230,8 +231,10 @@ describe('Codec', () => {
 
     it('must accept code points and sets of code points as they are', () => {
       const codec = build.character(
-        CodePoint.of('x'),
-        RangeSet.of(Range.closed(CodePoint.of('a'), CodePoint.of('c')))
+        UnicodeScalarValue.of('x'),
+        RangeSet.of(
+          Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('c'))
+        )
       );
 
       expect(accepts(codec, 'xbd')).toEqual([true, true, false]);
@@ -396,7 +399,7 @@ describe('Codec', () => {
         const { codec: one, to } = mockedCodec();
 
         to.mockImplementation(token =>
-          token.equals(CodePoint.of('1'))
+          token.equals(UnicodeScalarValue.of('1'))
             ? new Success(new Character(token))
             : new Failure("Expected '1'")
         );
@@ -528,7 +531,9 @@ describe('Codec', () => {
       const outcome = parse(
         build
           .sequence(
-            digit.repeat(Range.closed(Integer.of(0), Integer.of(0))),
+            digit.repeat(
+              Range.closed(NonNegativeInteger.of(0), NonNegativeInteger.of(0))
+            ),
             letter
           )
           .or(digit),
@@ -640,7 +645,7 @@ describe('Codec', () => {
 
   describe('parse', () => {
     it('must read no further into its input than it needs', () => {
-      const of = vi.spyOn(CodePoint, 'of');
+      const of = vi.spyOn(UnicodeScalarValue, 'of');
 
       try {
         expect(parse(digit, `x${'1'.repeat(1_000)}`).ok()).toBe(false);
@@ -1294,13 +1299,20 @@ describe('Codec', () => {
   describe('repeat', () => {
     it('must reject bounds that contain no count when built', () => {
       expect(() =>
-        digit.repeat(Range.open(Integer.of(1), Integer.of(2)))
+        digit.repeat(
+          Range.open(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+        )
       ).toThrow(RangeError);
     });
 
     it('must succeed with exactly the minimum when it equals the maximum', () => {
       expect(
-        parse(digit.repeat(Range.closed(Integer.of(2), Integer.of(2))), '12')
+        parse(
+          digit.repeat(
+            Range.closed(NonNegativeInteger.of(2), NonNegativeInteger.of(2))
+          ),
+          '12'
+        )
       ).toEqual(new Success(new Repetition(characters('12'))));
     });
 
@@ -1314,7 +1326,9 @@ describe('Codec', () => {
       expect(
         parse(
           build.sequence(
-            digit.repeat(Range.closed(Integer.of(1), Integer.of(2))),
+            digit.repeat(
+              Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+            ),
             digit
           ),
           '123'
@@ -1328,7 +1342,9 @@ describe('Codec', () => {
 
     it('must not match beyond the maximum', () => {
       const outcome = parse(
-        digit.repeat(Range.closed(Integer.of(1), Integer.of(2))),
+        digit.repeat(
+          Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+        ),
         '123'
       );
 
@@ -1366,7 +1382,10 @@ describe('Codec', () => {
     });
 
     it('must fail when fewer than the minimum match', () => {
-      const outcome = parse(digit.repeat(Range.atLeast(Integer.of(2))), '1a');
+      const outcome = parse(
+        digit.repeat(Range.atLeast(NonNegativeInteger.of(2))),
+        '1a'
+      );
 
       assert(!outcome.ok());
       expect(String(outcome.error())).toBe("Expected a digit, got 'a'");
@@ -1374,7 +1393,10 @@ describe('Codec', () => {
 
     it('must collect zero-width matches up to the minimum', () => {
       expect(
-        parse(digit.optional().repeat(Range.atLeast(Integer.of(2))), '')
+        parse(
+          digit.optional().repeat(Range.atLeast(NonNegativeInteger.of(2))),
+          ''
+        )
       ).toEqual(
         new Success(
           new Repetition([new Option<Character>(), new Option<Character>()])
@@ -1385,7 +1407,9 @@ describe('Codec', () => {
     it('must reject printing a count outside its bounds', () => {
       expect(
         digit
-          .repeat(Range.closed(Integer.of(1), Integer.of(3)))
+          .repeat(
+            Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(3))
+          )
           .print(new Repetition(characters('1234')))
       ).toEqual(
         new Failure(new Misprint([], 'Expected a count in [1..3], got 4'))
@@ -1485,7 +1509,9 @@ describe('Codec', () => {
     it('must default to as few elements as its bounds allow', () => {
       const defaulted = build
         .list(build.literal('a'), build.literal('&'), build.literal('a'))
-        .repeat(Range.closed(Integer.of(1), Integer.of(2)))
+        .repeat(
+          Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+        )
         .default();
 
       assert(defaulted.ok());
@@ -1495,7 +1521,7 @@ describe('Codec', () => {
     it('must hold exactly the number of elements its bounds allow', () => {
       const pairs = build
         .list(digit, build.literal('&'), digit)
-        .repeat(Range.singleton(Integer.of(1)));
+        .repeat(Range.singleton(NonNegativeInteger.of(1)));
 
       expect(parse(pairs, '1&2').ok()).toBe(true);
       expect(parse(pairs, '1').ok()).toBe(false);
@@ -1503,7 +1529,7 @@ describe('Codec', () => {
     });
 
     it('must refuse bounds that allow no group', () => {
-      const none = Range.atMost(Integer.of(-1));
+      const none = Range.lessThan(NonNegativeInteger.of(0));
 
       expect(() =>
         build.list(digit, build.literal('&'), digit).repeat(none)
@@ -1670,7 +1696,9 @@ describe('Codec', () => {
       expect(parse(list.oneOrMore(), 'a&1').ok()).toBe(true);
       expect(
         parse(
-          list.repeat(Range.closed(Integer.of(1), Integer.of(2))),
+          list.repeat(
+            Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+          ),
           'a&1&2&3'
         ).ok()
       ).toBe(false);

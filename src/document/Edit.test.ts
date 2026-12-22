@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 import { Comparable } from '@fundamentry/trait';
 
 import { Edit } from './Edit.js';
 
-const at = (value: number): Integer => Integer.of(value);
+const at = (value: number): NonNegativeInteger => NonNegativeInteger.of(value);
 
 describe('Edit', () => {
   describe('apply', () => {
@@ -48,16 +48,12 @@ describe('Edit', () => {
       );
     });
 
-    it('must replace only the code points within the text when its range starts before the start', () => {
-      expect(new Edit(Range.closedOpen(at(-1), at(1)), 'x').apply('1234')).toBe(
-        'x234'
-      );
+    it('must replace from the start when its range has no lower bound', () => {
+      expect(new Edit(Range.lessThan(at(1)), 'x').apply('1234')).toBe('x234');
     });
 
-    it('must prepend its text when its range ends before the start', () => {
-      expect(
-        new Edit(Range.closedOpen(at(-3), at(-1)), 'x').apply('1234')
-      ).toBe('x1234');
+    it('must prepend its text when its range ends at the start', () => {
+      expect(new Edit(Range.lessThan(at(0)), 'x').apply('1234')).toBe('x1234');
     });
 
     it('must count code points rather than code units', () => {
@@ -75,9 +71,9 @@ describe('Edit', () => {
     });
 
     it('must narrow a range to the code points of the text', () => {
-      expect(
-        new Edit(Range.closedOpen(at(-1), at(8)), 'x').within('1234')
-      ).toEqual(new Edit(Range.closedOpen(at(0), at(4)), 'x'));
+      expect(new Edit(Range.lessThan(at(8)), 'x').within('1234')).toEqual(
+        new Edit(Range.closedOpen(at(0), at(4)), 'x')
+      );
     });
 
     it('must move a range past the end to an insertion at the end', () => {

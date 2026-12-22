@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Edit } from './Edit.js';
 import { Patch } from './Patch.js';
 
 const edit = (lower: number, upper: number, text: string): Edit =>
-  new Edit(Range.closedOpen(Integer.of(lower), Integer.of(upper)), text);
+  new Edit(
+    Range.closedOpen(
+      NonNegativeInteger.of(lower),
+      NonNegativeInteger.of(upper)
+    ),
+    text
+  );
 
 describe('Patch', () => {
   describe('constructor', () => {

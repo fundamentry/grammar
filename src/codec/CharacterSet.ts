@@ -1,28 +1,29 @@
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 export const alphabet: unique symbol = Symbol('alphabet');
 
 export namespace CharacterSet {
-  export type CodePointLike = string | number | CodePoint;
+  export type CodePointLike = string | number | UnicodeScalarValue;
 
   export type Bounds = readonly [from: CodePointLike, to: CodePointLike];
 
   export interface Class {
-    [alphabet](): RangeSet<CodePoint>;
+    [alphabet](): RangeSet<UnicodeScalarValue>;
   }
 
-  export type Member = CodePointLike | Bounds | RangeSet<CodePoint> | Class;
+  export type Member =
+    CodePointLike | Bounds | RangeSet<UnicodeScalarValue> | Class;
 }
 
 export class CharacterSet {
-  readonly #ranges: RangeSet<CodePoint>;
+  readonly #ranges: RangeSet<UnicodeScalarValue>;
 
   constructor(members: readonly CharacterSet.Member[]) {
     const point = (character: CharacterSet.CodePointLike) =>
       typeof character === 'number'
-        ? CodePoint.of(character)
-        : CodePoint.of(String(character));
+        ? UnicodeScalarValue.of(character)
+        : UnicodeScalarValue.of(String(character));
 
     const bounded = (
       member: CharacterSet.CodePointLike | CharacterSet.Bounds
@@ -41,7 +42,9 @@ export class CharacterSet {
     ): member is CharacterSet.Class =>
       typeof member === 'object' && alphabet in member;
 
-    const ranges = (member: CharacterSet.Member): RangeSet<CodePoint> => {
+    const ranges = (
+      member: CharacterSet.Member
+    ): RangeSet<UnicodeScalarValue> => {
       if (member instanceof RangeSet) return member;
 
       return classed(member) ? member[alphabet]() : closed(member);
@@ -52,7 +55,7 @@ export class CharacterSet {
     );
   }
 
-  ranges(): RangeSet<CodePoint> {
+  ranges(): RangeSet<UnicodeScalarValue> {
     return this.#ranges;
   }
 }

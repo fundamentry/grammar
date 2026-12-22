@@ -2,7 +2,7 @@ import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { Failure, Present, type Result, Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Mismatch } from '#project/mismatch';
 import { Rule } from '#project/rule';
@@ -37,7 +37,7 @@ const tree = (text: string): Number => {
 };
 
 const replace = (index: number, text: string): Edit =>
-  new Edit(Range.singleton(Integer.of(index)), text);
+  new Edit(Range.singleton(NonNegativeInteger.of(index)), text);
 
 describe('Sentence', () => {
   describe('read', () => {

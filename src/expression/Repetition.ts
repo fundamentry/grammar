@@ -1,17 +1,17 @@
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Expression } from './Expression.js';
 
 export class Repetition<Token> implements Expression<Token> {
   readonly #element: Expression<Token>;
 
-  readonly #bounds: Range<Integer>;
+  readonly #bounds: Range<NonNegativeInteger>;
 
-  constructor(element: Expression<Token>, bounds: Range<Integer>) {
-    const counts = bounds.intersection(Range.atLeast(Integer.of(0)));
+  constructor(element: Expression<Token>, bounds: Range<NonNegativeInteger>) {
+    const counts = bounds.clamp(Range.atLeast(NonNegativeInteger.of(0)));
 
-    if (!counts || counts.canonical().isEmpty())
+    if (counts.canonical().isEmpty())
       throw new RangeError(`Invalid repetition bounds: ${String(bounds)}`);
 
     this.#element = element;

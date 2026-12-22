@@ -1,7 +1,7 @@
 import { type PartialIso } from '@fundamentry/category';
 import { type Option, type Present } from '@fundamentry/coproduct';
 import { type Range } from '@fundamentry/range';
-import { type Integer } from '@fundamentry/scalar';
+import { type NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Expectation } from '#project/expectation';
 import { type Node, type Nonterminal } from '#project/tree';
@@ -77,7 +77,7 @@ export class Fallback<
 
   repetition(
     element: Expression<Token>,
-    bounds: Range<Integer>,
+    bounds: Range<NonNegativeInteger>,
     input: Input
   ): Output {
     return this.#prefer(

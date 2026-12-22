@@ -6,7 +6,10 @@ import {
   Success,
 } from '@fundamentry/coproduct';
 import { BelowValue, Range, RangeSet, ValueCut } from '@fundamentry/range';
-import { type CodePoint, type Integer } from '@fundamentry/scalar';
+import {
+  type NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import {
   Characters,
@@ -28,7 +31,7 @@ export namespace Defaults {
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
   export type Presets = ReadonlyMap<
-    Expression<CodePoint> | Nonterminal.Rule<string>,
+    Expression<UnicodeScalarValue> | Nonterminal.Rule<string>,
     string
   >;
 
@@ -44,7 +47,7 @@ export namespace Defaults {
 }
 
 export class Defaults implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   Defaults.Rules,
   Defaults.Drafted
 > {
@@ -60,7 +63,7 @@ export class Defaults implements Expression.Visitor<
     this.#presets = presets;
   }
 
-  text(expression: Expression<CodePoint>): Defaults.Text {
+  text(expression: Expression<UnicodeScalarValue>): Defaults.Text {
     return this.#visit(expression, new Set()).flatMap(({ text, ambiguity }) =>
       ambiguity.length > 0
         ? new Failure(new Mismatch(0, ambiguity, 'nothing'))
@@ -68,7 +71,7 @@ export class Defaults implements Expression.Visitor<
     );
   }
 
-  shortest(expression: Expression<CodePoint>): Defaults.Shortest {
+  shortest(expression: Expression<UnicodeScalarValue>): Defaults.Shortest {
     return this.#visit(expression, new Set()).map(({ text }) => text);
   }
 
@@ -87,7 +90,7 @@ export class Defaults implements Expression.Visitor<
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
+    elements: readonly Expression<UnicodeScalarValue>[],
     rules: Defaults.Rules
   ): Defaults.Drafted {
     return elements.reduce<Defaults.Drafted>(
@@ -102,7 +105,7 @@ export class Defaults implements Expression.Visitor<
   }
 
   alternation(
-    [first, ...others]: Expression.Alternatives<CodePoint>,
+    [first, ...others]: Expression.Alternatives<UnicodeScalarValue>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
     const ranked = (draft: Defaults.Draft, other: Defaults.Draft) =>
@@ -138,7 +141,7 @@ export class Defaults implements Expression.Visitor<
   }
 
   optional(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
     const drafted = this.#visit(element, rules);
@@ -147,8 +150,8 @@ export class Defaults implements Expression.Visitor<
   }
 
   repetition(
-    element: Expression<CodePoint>,
-    bounds: Range<Integer>,
+    element: Expression<UnicodeScalarValue>,
+    bounds: Range<NonNegativeInteger>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
     const lower = bounds.canonical().lower();
@@ -166,14 +169,14 @@ export class Defaults implements Expression.Visitor<
   }
 
   separated(
-    list: Expression.List<CodePoint>,
+    list: Expression.List<UnicodeScalarValue>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
     return this.#visit(list.expansion(), rules);
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     rules: Defaults.Rules
   ): Defaults.Drafted {
@@ -181,7 +184,7 @@ export class Defaults implements Expression.Visitor<
   }
 
   rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
@@ -200,21 +203,21 @@ export class Defaults implements Expression.Visitor<
   }
 
   reference(
-    target: () => Expression<CodePoint>,
+    target: () => Expression<UnicodeScalarValue>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
     return this.#visit(target(), rules);
   }
 
   #visit(
-    expression: Expression<CodePoint>,
+    expression: Expression<UnicodeScalarValue>,
     rules: Defaults.Rules
   ): Defaults.Drafted {
     return this.#preset(expression, () => expression.accept(this, rules));
   }
 
   #preset(
-    key: Expression<CodePoint> | Nonterminal.Rule<string>,
+    key: Expression<UnicodeScalarValue> | Nonterminal.Rule<string>,
     otherwise: () => Defaults.Drafted
   ): Defaults.Drafted {
     return Option.from(this.#presets.get(key)).match<Defaults.Drafted>({

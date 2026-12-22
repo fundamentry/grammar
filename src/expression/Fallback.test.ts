@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Absent, Present } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { type Character } from '#project/tree';
@@ -68,8 +68,15 @@ const composite = (kind: string): Expression<Character> => {
     concatenation: new Concatenation([element]),
     alternation: new Alternation([element]),
     optional: new Optional(element),
-    repetition: new Repetition(element, Range.singleton(Integer.of(1))),
-    separated: new Separated(element, element, Range.singleton(Integer.of(1))),
+    repetition: new Repetition(
+      element,
+      Range.singleton(NonNegativeInteger.of(1))
+    ),
+    separated: new Separated(
+      element,
+      element,
+      Range.singleton(NonNegativeInteger.of(1))
+    ),
     label: new Label(element, new Named('a label')),
     rule: new Rule(element, () => rule),
     reference: new Reference(() => element),

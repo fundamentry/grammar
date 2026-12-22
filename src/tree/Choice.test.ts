@@ -1,14 +1,14 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Choice } from './Choice.js';
 import { type Node } from './Node.js';
 import { Option } from './Option.js';
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
 
 class SpecificChoice extends Choice<[Character, Character]> {}
 
@@ -139,7 +139,9 @@ describe('Choice', () => {
   describe('equals', () => {
     it('must equal a choice of the same alternative with an equal value', () => {
       expect(
-        new Choice(0, A).equals(new Choice(0, new Character(CodePoint.of('a'))))
+        new Choice(0, A).equals(
+          new Choice(0, new Character(UnicodeScalarValue.of('a')))
+        )
       ).toBe(true);
     });
 

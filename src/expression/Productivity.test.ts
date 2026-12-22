@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import { Character } from '#project/tree';
@@ -20,16 +20,16 @@ import { Rule } from './Rule.js';
 import { Separated } from './Separated.js';
 import { Terminal } from './Terminal.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   token => new Success(new Character(token)),
   value => new Success(value.codePoint())
 );
 
-const characters = (...ranges: readonly Range<CodePoint>[]) =>
+const characters = (...ranges: readonly Range<UnicodeScalarValue>[]) =>
   new Terminal(conversion, new Characters(RangeSet.from(ranges)));
 
 const letter = (character: string) =>
-  characters(Range.singleton(CodePoint.of(character)));
+  characters(Range.singleton(UnicodeScalarValue.of(character)));
 
 const NOTHING = characters();
 
@@ -39,7 +39,7 @@ const named = (name: string) => {
   return () => identity;
 };
 
-const holds = (expression: Expression<CodePoint>) =>
+const holds = (expression: Expression<UnicodeScalarValue>) =>
   new Productivity(expression).holds(expression);
 
 describe('Productivity', () => {
@@ -80,23 +80,25 @@ describe('Productivity', () => {
   describe('repetition', () => {
     it('must hold when its element holds', () => {
       expect(
-        holds(new Repetition(letter('a'), Range.atLeast(Integer.of(1))))
+        holds(
+          new Repetition(letter('a'), Range.atLeast(NonNegativeInteger.of(1)))
+        )
       ).toBe(true);
     });
 
     it('must hold for an element that does not only when it may repeat no times', () => {
-      expect(holds(new Repetition(NOTHING, Range.atLeast(Integer.of(0))))).toBe(
-        true
-      );
-      expect(holds(new Repetition(NOTHING, Range.atLeast(Integer.of(1))))).toBe(
-        false
-      );
+      expect(
+        holds(new Repetition(NOTHING, Range.atLeast(NonNegativeInteger.of(0))))
+      ).toBe(true);
+      expect(
+        holds(new Repetition(NOTHING, Range.atLeast(NonNegativeInteger.of(1))))
+      ).toBe(false);
     });
   });
 
   describe('separated', () => {
     it('must hold as its expansion does', () => {
-      const once = Range.singleton(Integer.of(1));
+      const once = Range.singleton(NonNegativeInteger.of(1));
 
       expect(holds(new Separated(letter('a'), letter(','), once))).toBe(true);
       expect(holds(new Separated(NOTHING, letter(','), once))).toBe(false);
@@ -139,7 +141,7 @@ describe('Productivity', () => {
     });
 
     it('must hold for a rule that recurs and can also stop', () => {
-      const grammar: { readonly digits: Expression<CodePoint> } = {
+      const grammar: { readonly digits: Expression<UnicodeScalarValue> } = {
         digits: new Rule(
           new Alternation([
             new Concatenation([
@@ -156,7 +158,7 @@ describe('Productivity', () => {
     });
 
     it('must not hold for a rule that can only recur', () => {
-      const grammar: { readonly endless: Expression<CodePoint> } = {
+      const grammar: { readonly endless: Expression<UnicodeScalarValue> } = {
         endless: new Rule(
           new Concatenation([
             letter('0'),
@@ -171,8 +173,8 @@ describe('Productivity', () => {
 
     it('must hold for a rule that holds only through a rule using it', () => {
       const grammar: {
-        readonly first: Expression<CodePoint>;
-        readonly second: Expression<CodePoint>;
+        readonly first: Expression<UnicodeScalarValue>;
+        readonly second: Expression<UnicodeScalarValue>;
       } = {
         first: new Rule(
           new Concatenation([new Reference(() => grammar.second), letter('y')]),
@@ -194,7 +196,7 @@ describe('Productivity', () => {
     });
 
     it('must not hold for a production that refers to itself outside a rule', () => {
-      const grammar: { readonly endless: Expression<CodePoint> } = {
+      const grammar: { readonly endless: Expression<UnicodeScalarValue> } = {
         endless: new Concatenation([
           letter('0'),
           new Reference(() => grammar.endless),

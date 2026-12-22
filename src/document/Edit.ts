@@ -1,15 +1,15 @@
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 import { Comparable } from '@fundamentry/trait';
 
 import { Data } from '#project/data';
 
 export class Edit extends Data implements Comparable<Edit> {
-  readonly #range: Range<Integer>;
+  readonly #range: Range<NonNegativeInteger>;
 
   readonly #text: string;
 
-  constructor(range: Range<Integer>, text: string) {
+  constructor(range: Range<NonNegativeInteger>, text: string) {
     super();
 
     this.#range = range.canonical();
@@ -56,9 +56,14 @@ export class Edit extends Data implements Comparable<Edit> {
     return `${String(this.#range)} ${JSON.stringify(this.#text)}`;
   }
 
-  #span(codePoints: readonly string[]): Range.ClosedOpen<Integer> {
+  #span(codePoints: readonly string[]): Range.ClosedOpen<NonNegativeInteger> {
     return this.#range
-      .clamp(Range.closedOpen(Integer.of(0), Integer.of(codePoints.length)))
+      .clamp(
+        Range.closedOpen(
+          NonNegativeInteger.of(0),
+          NonNegativeInteger.of(codePoints.length)
+        )
+      )
       .canonical();
   }
 }

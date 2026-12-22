@@ -7,7 +7,7 @@ import {
   Success,
 } from '@fundamentry/coproduct';
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import {
   type Codec,
@@ -62,7 +62,7 @@ export namespace Selection {
   > extends View<A> {
     only(): A;
 
-    characters(): RangeSet<CodePoint>;
+    characters(): RangeSet<UnicodeScalarValue>;
 
     set(value: A): T;
 
@@ -167,7 +167,7 @@ export namespace Selection {
   >;
 
   export interface Grammar<A> extends Routing {
-    characters(): RangeSet<CodePoint>;
+    characters(): RangeSet<UnicodeScalarValue>;
 
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
 
@@ -570,7 +570,7 @@ export class Selection<
     );
   }
 
-  characters(): RangeSet<CodePoint> {
+  characters(): RangeSet<UnicodeScalarValue> {
     return this.#grammar.characters();
   }
 

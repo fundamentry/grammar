@@ -1,5 +1,5 @@
 import { BelowValue, Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Node, Option, Repetition, Sequence } from '#project/tree';
 
@@ -17,7 +17,7 @@ export class Separated<Token> extends List<Token> {
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
-    bounds: Range<Integer>,
+    bounds: Range<NonNegativeInteger>,
     head: Expression<Token> = element
   ) {
     super(
@@ -34,7 +34,7 @@ export class Separated<Token> extends List<Token> {
   static expand<Token>(
     element: Expression<Token>,
     separator: Expression<Token>,
-    bounds: Range<Integer>,
+    bounds: Range<NonNegativeInteger>,
     head: Expression<Token> = element
   ): Expression<Token> {
     const list = new Concatenation([
@@ -45,22 +45,28 @@ export class Separated<Token> extends List<Token> {
       ),
     ]);
 
-    return bounds.contains(Integer.of(0)) ? new Optional(list) : list;
+    return bounds.contains(NonNegativeInteger.of(0))
+      ? new Optional(list)
+      : list;
   }
 
-  static rest(bounds: Range<Integer>): Range<Integer> {
-    return Separated.shift(bounds, Integer.of(1), count => count.decrement());
+  static rest(bounds: Range<NonNegativeInteger>): Range<NonNegativeInteger> {
+    return Separated.shift(bounds, NonNegativeInteger.of(1), count =>
+      count.decrement()
+    );
   }
 
-  static items(groups: Range<Integer>): Range<Integer> {
-    return Separated.shift(groups, Integer.of(0), count => count.increment());
+  static items(groups: Range<NonNegativeInteger>): Range<NonNegativeInteger> {
+    return Separated.shift(groups, NonNegativeInteger.of(0), count =>
+      count.increment()
+    );
   }
 
   static shift(
-    bounds: Range<Integer>,
-    least: Integer,
-    shift: (count: Integer) => Integer
-  ): Range<Integer> {
+    bounds: Range<NonNegativeInteger>,
+    least: NonNegativeInteger,
+    shift: (count: NonNegativeInteger) => NonNegativeInteger
+  ): Range<NonNegativeInteger> {
     const counts = bounds.clamp(Range.atLeast(least)).canonical();
     const lower = counts.lower();
     const upper = counts.upper();
@@ -85,7 +91,7 @@ export class Separated<Token> extends List<Token> {
     return this.#opening;
   }
 
-  override pairs(): Range<Integer> {
+  override pairs(): Range<NonNegativeInteger> {
     return Separated.rest(this.bounds());
   }
 
@@ -99,12 +105,12 @@ export class Separated<Token> extends List<Token> {
     );
     const spread = first && new Sequence([first, new Repetition(pairs)]);
 
-    return this.bounds().contains(Integer.of(0))
+    return this.bounds().contains(NonNegativeInteger.of(0))
       ? new Option(spread)
       : (spread ?? new Sequence([]));
   }
 
-  override bounded(bounds: Range<Integer>): Separated<Token> {
+  override bounded(bounds: Range<NonNegativeInteger>): Separated<Token> {
     return new Separated(this.element(), this.separator(), bounds, this.#head);
   }
 

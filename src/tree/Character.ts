@@ -1,17 +1,17 @@
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Node } from './Node.js';
 
 export class Character extends Node {
-  readonly #codePoint: CodePoint;
+  readonly #codePoint: UnicodeScalarValue;
 
-  constructor(codePoint: CodePoint) {
+  constructor(codePoint: UnicodeScalarValue) {
     super();
 
     this.#codePoint = codePoint;
   }
 
-  codePoint(): CodePoint {
+  codePoint(): UnicodeScalarValue {
     return this.#codePoint;
   }
 

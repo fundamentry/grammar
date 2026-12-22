@@ -1,6 +1,6 @@
 import { assert, describe, expect, it, vi } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
 import { Named } from '#project/expectation';
@@ -12,13 +12,14 @@ import { Continuation } from './Continuation.js';
 import { Frontier } from './Frontier.js';
 import { type Parser } from './Parser.js';
 
-const input = (text: string) => Point.of(Array.from(text, CodePoint.of));
+const input = (text: string) =>
+  Point.of(Array.from(text, UnicodeScalarValue.of));
 
 const explore = (
-  alternatives: Alternatives<CodePoint>,
-  point: Point<CodePoint>
+  alternatives: Alternatives<UnicodeScalarValue>,
+  point: Point<UnicodeScalarValue>
 ) => {
-  const steps: Point.Step<CodePoint, Node>[] = [];
+  const steps: Point.Step<UnicodeScalarValue, Node>[] = [];
   const parsed = Context.run(point, (start, context) =>
     alternatives.from(
       start,
@@ -32,14 +33,14 @@ const explore = (
   return { steps, mismatch: parsed.error() };
 };
 
-const terminal = (text: string): Parser.Compiled<CodePoint> => {
+const terminal = (text: string): Parser.Compiled<UnicodeScalarValue> => {
   const expected = new Named(`'${text}'`);
 
   return {
     parse: (point, context, continuation) => {
       const step = point.step();
 
-      if (step?.value.equals(CodePoint.of(text)))
+      if (step?.value.equals(UnicodeScalarValue.of(text)))
         context.succeed(continuation, [
           {
             value: new Character(step.value),
@@ -49,17 +50,17 @@ const terminal = (text: string): Parser.Compiled<CodePoint> => {
       else
         context.fail(continuation.relabel(Frontier.expected(point, expected)));
     },
-    starts: token => token?.equals(CodePoint.of(text)) ?? false,
+    starts: token => token?.equals(UnicodeScalarValue.of(text)) ?? false,
     nullable: false,
     expected: [expected],
   };
 };
 
-const empty: Parser.Compiled<CodePoint> = {
+const empty: Parser.Compiled<UnicodeScalarValue> = {
   parse: (point, context, continuation) =>
     context.succeed(continuation, [
       {
-        value: new Character(CodePoint.of('_')),
+        value: new Character(UnicodeScalarValue.of('_')),
         rest: point,
       },
     ]),
@@ -68,7 +69,7 @@ const empty: Parser.Compiled<CodePoint> = {
   expected: [],
 };
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 describe('Alternatives', () => {
   describe('of', () => {
@@ -112,8 +113,8 @@ describe('Alternatives', () => {
     it('must start with a token any alternative starts with', () => {
       const alternatives = Alternatives.of([terminal('a'), terminal('b')]);
 
-      expect(alternatives.starts(CodePoint.of('b'))).toBe(true);
-      expect(alternatives.starts(CodePoint.of('c'))).toBe(false);
+      expect(alternatives.starts(UnicodeScalarValue.of('b'))).toBe(true);
+      expect(alternatives.starts(UnicodeScalarValue.of('c'))).toBe(false);
       expect(alternatives.starts(undefined)).toBe(false);
     });
   });
@@ -171,7 +172,7 @@ describe('Alternatives', () => {
 
     it('must finish with an alternative before looking at the next one', () => {
       const events: string[] = [];
-      const starts = vi.fn((token?: CodePoint) => {
+      const starts = vi.fn((token?: UnicodeScalarValue) => {
         events.push('looked at b');
 
         return terminal('b').starts(token);

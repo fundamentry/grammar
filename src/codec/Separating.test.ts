@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Range } from '@fundamentry/range';
-import { type CodePoint, Integer } from '@fundamentry/scalar';
+import {
+  NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import {
@@ -22,7 +25,7 @@ import { type Character } from '#project/tree';
 
 import { Separating } from './Separating.js';
 
-const terminal = new Terminal<CodePoint, Character>(
+const terminal = new Terminal<UnicodeScalarValue, Character>(
   PartialIso.of(
     () => {
       throw new Error('Unused');
@@ -34,10 +37,12 @@ const terminal = new Terminal<CodePoint, Character>(
   new Named('a terminal')
 );
 
-const many = Range.atLeast(Integer.of(0));
+const many = Range.atLeast(NonNegativeInteger.of(0));
 
-const separators = (expression: Expression<CodePoint>, count: number) =>
-  expression.accept(new Separating(), count);
+const separators = (
+  expression: Expression<UnicodeScalarValue>,
+  count: number
+) => expression.accept(new Separating(), count);
 
 describe('Separating', () => {
   it('must count a separator between each two elements of a list', () => {

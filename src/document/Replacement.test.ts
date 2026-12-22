@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Absent } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Codec } from '#project/codec';
 import { Rule } from '#project/rule';
@@ -69,7 +69,10 @@ describe('Replacement', () => {
           text.toUpperCase()
         ).edits()
       ).toEqual([
-        new Edit(Range.closedOpen(Integer.of(5), Integer.of(7)), '/A'),
+        new Edit(
+          Range.closedOpen(NonNegativeInteger.of(5), NonNegativeInteger.of(7)),
+          '/A'
+        ),
       ]);
     });
   });

@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Codec } from '#project/codec';
 import { Rule } from '#project/rule';
@@ -12,7 +12,7 @@ import { Layout } from './Layout.js';
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
 const span = (lower: number, upper: number) =>
-  Range.closedOpen(Integer.of(lower), Integer.of(upper));
+  Range.closedOpen(NonNegativeInteger.of(lower), NonNegativeInteger.of(upper));
 
 const parsed = <T extends Node>(codec: Codec<T>, input: string): T => {
   const result = codec.parse(input);

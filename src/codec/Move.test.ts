@@ -2,7 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 
 import { Morphism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import {
@@ -18,7 +18,7 @@ import { Slots } from './Slots.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
-const A = new Character(CodePoint.of('a'));
+const A = new Character(UnicodeScalarValue.of('a'));
 
 const RULE = { name: () => 'rule' };
 
@@ -67,7 +67,7 @@ describe('Move', () => {
     });
 
     it('must take the step of any other move', () => {
-      const B = new Character(CodePoint.of('b'));
+      const B = new Character(UnicodeScalarValue.of('b'));
 
       expect(
         Move.sequence(1)
@@ -79,7 +79,7 @@ describe('Move', () => {
 
   describe('option', () => {
     it('must move to the value of an option, creating it from the fallback', () => {
-      const B = new Character(CodePoint.of('b'));
+      const B = new Character(UnicodeScalarValue.of('b'));
       const move = Move.option(fallback(new Success(A)));
 
       expect(move.step(Slots.edit).set(new Option(), B)).toEqual(new Option(B));

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { type CodePoint, Integer } from '@fundamentry/scalar';
+import {
+  NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import {
@@ -23,7 +26,7 @@ import { Character } from '#project/tree';
 import { LeftCorners } from './LeftCorners.js';
 
 const digit = new Terminal(
-  PartialIso.of<CodePoint, Character, string, string>(
+  PartialIso.of<UnicodeScalarValue, Character, string, string>(
     token => new Success(new Character(token)),
     value => new Failure(`'${value.toString()}' is unprintable`)
   ),
@@ -54,15 +57,26 @@ describe('LeftCorners', () => {
     });
 
     it('must let a list match empty input only when it allows no elements', () => {
-      const empty = new Separated(digit, digit, Range.atLeast(Integer.of(0)));
-      const full = new Separated(digit, digit, Range.atLeast(Integer.of(1)));
+      const empty = new Separated(
+        digit,
+        digit,
+        Range.atLeast(NonNegativeInteger.of(0))
+      );
+      const full = new Separated(
+        digit,
+        digit,
+        Range.atLeast(NonNegativeInteger.of(1))
+      );
 
       expect(new LeftCorners(empty).of(empty).nullable).toBe(true);
       expect(new LeftCorners(full).of(full).nullable).toBe(false);
     });
 
     it('must let a repetition that allows no iterations match empty input', () => {
-      const repetition = new Repetition(digit, Range.atLeast(Integer.of(0)));
+      const repetition = new Repetition(
+        digit,
+        Range.atLeast(NonNegativeInteger.of(0))
+      );
 
       expect(new LeftCorners(repetition).of(repetition).nullable).toBe(true);
     });
@@ -78,7 +92,7 @@ describe('LeftCorners', () => {
     });
 
     it('must find a rule that starts with itself left-recursive', () => {
-      const sum: Expression<CodePoint> = new Alternation([
+      const sum: Expression<UnicodeScalarValue> = new Alternation([
         new Concatenation([new Reference(() => sum), digit]),
         digit,
       ]);
@@ -87,7 +101,7 @@ describe('LeftCorners', () => {
     });
 
     it('must not find a rule that ends with itself left-recursive', () => {
-      const list: Expression<CodePoint> = new Optional(
+      const list: Expression<UnicodeScalarValue> = new Optional(
         new Concatenation([digit, new Reference(() => list)])
       );
 
@@ -95,7 +109,7 @@ describe('LeftCorners', () => {
     });
 
     it('must find a rule that refers to itself after what can match empty input left-recursive', () => {
-      const rule: Expression<CodePoint> = new Alternation([
+      const rule: Expression<UnicodeScalarValue> = new Alternation([
         new Concatenation([new Optional(digit), new Reference(() => rule)]),
         digit,
       ]);
@@ -105,8 +119,8 @@ describe('LeftCorners', () => {
 
     it('must find rules that start with each other left-recursive', () => {
       const grammar: {
-        readonly term: Expression<CodePoint>;
-        readonly factor: Expression<CodePoint>;
+        readonly term: Expression<UnicodeScalarValue>;
+        readonly factor: Expression<UnicodeScalarValue>;
       } = {
         term: new Alternation([
           new Concatenation([new Reference(() => grammar.factor), digit]),
@@ -124,7 +138,7 @@ describe('LeftCorners', () => {
     });
 
     it('must look through labels and rules', () => {
-      const rule: Expression<CodePoint> = new Alternation([
+      const rule: Expression<UnicodeScalarValue> = new Alternation([
         new Rule(
           new Label(
             new Concatenation([new Reference(() => rule), digit]),
@@ -139,11 +153,11 @@ describe('LeftCorners', () => {
     });
 
     it('must not look into a repetition that never iterates', () => {
-      const rule: Expression<CodePoint> = new Alternation([
+      const rule: Expression<UnicodeScalarValue> = new Alternation([
         new Concatenation([
           new Repetition(
             new Reference(() => rule),
-            Range.singleton(Integer.of(0))
+            Range.singleton(NonNegativeInteger.of(0))
           ),
           digit,
         ]),

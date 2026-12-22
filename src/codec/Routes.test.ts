@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import {
@@ -45,17 +45,17 @@ const fallback = <T>(result: T) => ({ default: () => result });
 
 const itself = (target: Route.Target) => target;
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
 const letter = new Terminal(
   conversion,
-  new Characters(RangeSet.of(Range.singleton(CodePoint.of('a'))))
+  new Characters(RangeSet.of(Range.singleton(UnicodeScalarValue.of('a'))))
 );
 
-const A = new Character(CodePoint.of('a'));
+const A = new Character(UnicodeScalarValue.of('a'));
 
 const TARGET = ruleNamed('target');
 const OTHER = ruleNamed('other');
@@ -63,7 +63,7 @@ const OTHER = ruleNamed('other');
 const target = new Rule(letter, () => TARGET);
 const found = new Nonterminal(TARGET, A);
 
-const routes = (expression: Expression<CodePoint>) =>
+const routes = (expression: Expression<UnicodeScalarValue>) =>
   new Routes(
     [TARGET],
     () => fallback(new Failure(new Named('default'))),
@@ -133,7 +133,10 @@ describe('Routes', () => {
 
       assert(route);
 
-      const other = new Nonterminal(TARGET, new Character(CodePoint.of('b')));
+      const other = new Nonterminal(
+        TARGET,
+        new Character(UnicodeScalarValue.of('b'))
+      );
 
       expect(route.optic(Slots.edit).preview(new Choice(0, A)).ok()).toBe(
         false
@@ -153,7 +156,10 @@ describe('Routes', () => {
       assert(route);
 
       const previewed = route.optic(Slots.edit).preview(new Option(found));
-      const other = new Nonterminal(TARGET, new Character(CodePoint.of('b')));
+      const other = new Nonterminal(
+        TARGET,
+        new Character(UnicodeScalarValue.of('b'))
+      );
 
       assert(previewed.ok());
       expect(previewed.value()).toBe(found);
@@ -212,18 +218,20 @@ describe('Routes', () => {
 
     it('must not lead through a repetition', () => {
       expect(
-        routes(new Repetition(target, Range.atLeast(Integer.of(0))))
+        routes(new Repetition(target, Range.atLeast(NonNegativeInteger.of(0))))
       ).toEqual([]);
     });
 
     it('must not lead through a list', () => {
       expect(
-        routes(new Separated(target, letter, Range.atLeast(Integer.of(0))))
+        routes(
+          new Separated(target, letter, Range.atLeast(NonNegativeInteger.of(0)))
+        )
       ).toEqual([]);
     });
 
     it('must not lead through a rule a second time', () => {
-      const loop: Expression<CodePoint> = new Rule(
+      const loop: Expression<UnicodeScalarValue> = new Rule(
         new Alternation([new Reference(() => loop), target]),
         () => OTHER
       );
@@ -236,7 +244,7 @@ describe('Routes', () => {
     });
 
     it('must find the target where its rule occurs', () => {
-      const places: Expression<CodePoint>[] = [];
+      const places: Expression<UnicodeScalarValue>[] = [];
 
       new Routes(
         [TARGET],
@@ -263,7 +271,7 @@ describe('Routes', () => {
     const SECOND = ruleNamed('second');
     const second = new Rule(letter, () => SECOND);
 
-    const exclusive = (expression: Expression<CodePoint>) =>
+    const exclusive = (expression: Expression<UnicodeScalarValue>) =>
       new Routes(
         [TARGET, SECOND],
         () => fallback(new Failure(new Named('default'))),

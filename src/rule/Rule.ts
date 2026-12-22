@@ -1,5 +1,5 @@
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import {
   type alphabet,
@@ -28,13 +28,13 @@ export namespace Rule {
 
     restricted(...characters: readonly Codec.CharacterSet[]): Rule.Any<Name, N>;
 
-    characters(): RangeSet<CodePoint>;
+    characters(): RangeSet<UnicodeScalarValue>;
 
     in<T extends Node>(tree: T): Selection.Any<T>;
 
     [members](): readonly Union.Member[];
 
-    [alphabet](): RangeSet<CodePoint>;
+    [alphabet](): RangeSet<UnicodeScalarValue>;
 
     [preset](text: string): Defaults.Presets;
 

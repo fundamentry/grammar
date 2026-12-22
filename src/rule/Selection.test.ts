@@ -6,7 +6,7 @@ import {
   Present,
   type Result,
 } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { CharacterSet, type Codec, Displacement, Misfit } from '#project/codec';
 import {
@@ -384,7 +384,7 @@ describe('Selection', () => {
 
     it('must refuse a node of the rule that the rule cannot print', () => {
       const tree = parsed(SIGNED, '1');
-      const letter = DIGIT.node(new Character(CodePoint.of('x')));
+      const letter = DIGIT.node(new Character(UnicodeScalarValue.of('x')));
 
       expect(() => SIGNED.in(tree).to(DIGIT).set(letter)).toThrow(
         new RangeError("'x' cannot take the place of /signed/choice[0]/DIGIT")

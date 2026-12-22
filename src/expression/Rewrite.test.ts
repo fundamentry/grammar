@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { type CodePoint, Integer } from '@fundamentry/scalar';
+import {
+  NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import { type Expectation, Named } from '#project/expectation';
 import { Character } from '#project/tree';
@@ -20,45 +23,45 @@ import { Rule } from './Rule.js';
 import { Separated } from './Separated.js';
 import { Terminal } from './Terminal.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
 const named = (name: string) => new Terminal(conversion, new Named(name));
 
-class Shouting extends Rewrite<CodePoint> {
+class Shouting extends Rewrite<UnicodeScalarValue> {
   override terminal(
     _: unknown,
     expectation: Expectation
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return named(String(expectation).toUpperCase());
   }
 
   override label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     expectation: Expectation
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return new Label(this.rewrite(element), expectation);
   }
 
   override rule(
-    _: Expression<CodePoint>,
+    _: Expression<UnicodeScalarValue>,
     __: unknown,
-    original: Expression<CodePoint>
-  ): Expression<CodePoint> {
+    original: Expression<UnicodeScalarValue>
+  ): Expression<UnicodeScalarValue> {
     return original;
   }
 
   override reference(
-    _: () => Expression<CodePoint>,
-    original: Expression<CodePoint>
-  ): Expression<CodePoint> {
+    _: () => Expression<UnicodeScalarValue>,
+    original: Expression<UnicodeScalarValue>
+  ): Expression<UnicodeScalarValue> {
     return original;
   }
 }
 
-const visit = (expression: Expression<CodePoint>): unknown =>
+const visit = (expression: Expression<UnicodeScalarValue>): unknown =>
   expression.accept<undefined, unknown>(
     {
       terminal: (_, expectation) => String(expectation),
@@ -83,7 +86,7 @@ const visit = (expression: Expression<CodePoint>): unknown =>
       ],
       rule: () => 'rule',
       reference: () => 'reference',
-    } satisfies Expression.Visitor<CodePoint, undefined, unknown>,
+    } satisfies Expression.Visitor<UnicodeScalarValue, undefined, unknown>,
     undefined
   );
 
@@ -100,11 +103,14 @@ describe('Rewrite', () => {
             new Concatenation([
               new Alternation([named('a'), named('b')]),
               new Optional(named('c')),
-              new Repetition(named('d'), Range.atLeast(Integer.of(0))),
+              new Repetition(
+                named('d'),
+                Range.atLeast(NonNegativeInteger.of(0))
+              ),
               new Separated(
                 named('e'),
                 named(','),
-                Range.singleton(Integer.of(1))
+                Range.singleton(NonNegativeInteger.of(1))
               ),
             ])
           )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character, type Node, Nonterminal } from '#project/tree';
 
@@ -31,7 +31,7 @@ const DIGIT: Routing.Target = {
 };
 
 const digit = (text: string) =>
-  new Nonterminal(DIGIT, new Character(CodePoint.of(text)));
+  new Nonterminal(DIGIT, new Character(UnicodeScalarValue.of(text)));
 
 describe('Found', () => {
   describe('name', () => {

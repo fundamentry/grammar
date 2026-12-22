@@ -1,5 +1,8 @@
 import { Range } from '@fundamentry/range';
-import { type CodePoint, Integer } from '@fundamentry/scalar';
+import {
+  NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import { type Expectation } from '#project/expectation';
 import {
@@ -9,51 +12,55 @@ import {
 } from '#project/expression';
 
 export class Emptiable implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   undefined,
-  Expression<CodePoint>
+  Expression<UnicodeScalarValue>
 > {
-  static readonly #none = Range.singleton(Integer.of(0));
+  static readonly #none = Range.singleton(NonNegativeInteger.of(0));
 
-  terminal(): Expression<CodePoint> {
+  terminal(): Expression<UnicodeScalarValue> {
     return Emptiable.#unlisted();
   }
 
-  concatenation(): Expression<CodePoint> {
+  concatenation(): Expression<UnicodeScalarValue> {
     return Emptiable.#unlisted();
   }
 
-  alternation(): Expression<CodePoint> {
+  alternation(): Expression<UnicodeScalarValue> {
     return Emptiable.#unlisted();
   }
 
-  optional(): Expression<CodePoint> {
+  optional(): Expression<UnicodeScalarValue> {
     return Emptiable.#unlisted();
   }
 
   repetition(
-    element: Expression<CodePoint>,
-    bounds: Range<Integer>
-  ): Expression<CodePoint> {
+    element: Expression<UnicodeScalarValue>,
+    bounds: Range<NonNegativeInteger>
+  ): Expression<UnicodeScalarValue> {
     return new Repeated(element, bounds.span(Emptiable.#none));
   }
 
-  separated(list: Expression.List<CodePoint>): Expression<CodePoint> {
+  separated(
+    list: Expression.List<UnicodeScalarValue>
+  ): Expression<UnicodeScalarValue> {
     return list.bounded(list.bounds().span(Emptiable.#none));
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     expectation: Expectation
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return new Label(element.accept(this, undefined), expectation);
   }
 
-  rule(): Expression<CodePoint> {
+  rule(): Expression<UnicodeScalarValue> {
     return Emptiable.#unlisted();
   }
 
-  reference(target: () => Expression<CodePoint>): Expression<CodePoint> {
+  reference(
+    target: () => Expression<UnicodeScalarValue>
+  ): Expression<UnicodeScalarValue> {
     return target().accept(this, undefined);
   }
 

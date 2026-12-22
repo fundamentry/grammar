@@ -7,7 +7,7 @@ import {
   type Result,
   Success,
 } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import {
   alphabet,
@@ -47,7 +47,7 @@ const removed = <T>(result: Result<T, unknown>) => {
 describe('Rules', () => {
   describe('is', () => {
     it('must hold for the nodes of any of its rules', () => {
-      const seven = new Character(CodePoint.of('7'));
+      const seven = new Character(UnicodeScalarValue.of('7'));
 
       expect(new Rules([DIGIT], 'DIGIT').is(DIGIT.node(seven))).toBe(true);
       expect(new Rules([DIGIT], 'DIGIT').is(ALPHA.node(seven))).toBe(false);
@@ -56,7 +56,7 @@ describe('Rules', () => {
 
   describe('optic', () => {
     it('must match the nodes of any of its rules', () => {
-      const seven = new Character(CodePoint.of('7'));
+      const seven = new Character(UnicodeScalarValue.of('7'));
       const digit = DIGIT.node(seven);
       const optic = new Rules([DIGIT], 'DIGIT').optic();
 
@@ -236,7 +236,7 @@ describe('Rules', () => {
     it('must take each rule as the grammar has it where it occurs', () => {
       const enclosed = Rule.any(DIGIT, ALPHA)[enclose](DIGIT.restricted('7'));
       const node = (rule: typeof DIGIT | typeof ALPHA, text: string) =>
-        rule.node(new Character(CodePoint.of(text)));
+        rule.node(new Character(UnicodeScalarValue.of(text)));
 
       expect(enclosed.optic(Slots.edit).preview(node(DIGIT, '7')).ok()).toBe(
         true

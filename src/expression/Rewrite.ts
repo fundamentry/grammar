@@ -1,6 +1,6 @@
 import { type PartialIso } from '@fundamentry/category';
 import { type Range } from '@fundamentry/range';
-import { type Integer } from '@fundamentry/scalar';
+import { type NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Expectation } from '#project/expectation';
 import { type Node, type Nonterminal } from '#project/tree';
@@ -40,7 +40,7 @@ export abstract class Rewrite<Token> implements Expression.Visitor<
 
   repetition(
     element: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<NonNegativeInteger>
   ): Expression<Token> {
     return new Repetition(this.rewrite(element), bounds);
   }

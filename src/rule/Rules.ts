@@ -1,7 +1,7 @@
 import { Optional, Prism } from '@fundamentry/category';
 import { Option } from '@fundamentry/coproduct';
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import {
   alphabet,
@@ -111,7 +111,7 @@ export class Rules<
     return Selection[select](tree, this);
   }
 
-  [alphabet](): RangeSet<CodePoint> {
+  [alphabet](): RangeSet<UnicodeScalarValue> {
     const [first, ...others]: Rules.Selecting<Rule.Selected<R[number]>> =
       this.#rules;
 

@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { Prism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { RangeSet } from '@fundamentry/range';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { type Expression, Reference } from '#project/expression';
@@ -46,7 +46,7 @@ class Exposed extends Codec<Node> {
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 const member = (name: string, accepts: RegExp): Union.Member => {
   const within = <R extends Route.Target>(target: R) =>
@@ -297,7 +297,7 @@ describe('Union', () => {
   describe('preset', () => {
     it('must preset the text of each of its members', () => {
       const presetting = (name: string): Union.Member => {
-        const expression: Expression<CodePoint> = new Reference(
+        const expression: Expression<UnicodeScalarValue> = new Reference(
           () => expression
         );
 

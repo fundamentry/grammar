@@ -1,5 +1,8 @@
 import { type Range } from '@fundamentry/range';
-import { type CodePoint, type Integer } from '@fundamentry/scalar';
+import {
+  type NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import { type Expectation, Quoted, Characters } from '#project/expectation';
 import { type Expression, Productivity } from '#project/expression';
@@ -11,24 +14,24 @@ import { Term } from './Term.js';
 export namespace Definitions {
   export interface Rule {
     readonly identity: Nonterminal.Rule<string>;
-    readonly body: Expression<CodePoint>;
+    readonly body: Expression<UnicodeScalarValue>;
   }
 }
 
 export class Definitions
   implements
-    Expression.Visitor<CodePoint, undefined, Term>,
+    Expression.Visitor<UnicodeScalarValue, undefined, Term>,
     Iterable<Definition>
 {
-  readonly #root: Expression<CodePoint>;
+  readonly #root: Expression<UnicodeScalarValue>;
 
   readonly #rules = new Map<string, Definitions.Rule>();
 
-  readonly #pending = new Set<Expression<CodePoint>>();
+  readonly #pending = new Set<Expression<UnicodeScalarValue>>();
 
-  readonly #productivity: Productivity<CodePoint>;
+  readonly #productivity: Productivity<UnicodeScalarValue>;
 
-  constructor(root: Expression<CodePoint>) {
+  constructor(root: Expression<UnicodeScalarValue>) {
     this.#root = root;
     this.#productivity = new Productivity(root);
   }
@@ -59,11 +62,11 @@ export class Definitions
       : Term.element(`<${String(expectation)}>`);
   }
 
-  concatenation(elements: readonly Expression<CodePoint>[]): Term {
+  concatenation(elements: readonly Expression<UnicodeScalarValue>[]): Term {
     return Term.concatenation(...elements.map(element => this.#term(element)));
   }
 
-  alternation(alternatives: Expression.Alternatives<CodePoint>): Term {
+  alternation(alternatives: Expression.Alternatives<UnicodeScalarValue>): Term {
     const productive = alternatives.filter(alternative =>
       this.#productivity.holds(alternative)
     );
@@ -76,29 +79,38 @@ export class Definitions
     );
   }
 
-  optional(element: Expression<CodePoint>): Term {
+  optional(element: Expression<UnicodeScalarValue>): Term {
     return this.#productivity.holds(element)
       ? this.#term(element).optional()
       : Term.concatenation();
   }
 
-  repetition(element: Expression<CodePoint>, bounds: Range<Integer>): Term {
+  repetition(
+    element: Expression<UnicodeScalarValue>,
+    bounds: Range<NonNegativeInteger>
+  ): Term {
     return this.#productivity.holds(element)
       ? this.#term(element).repeated(bounds)
       : Term.concatenation();
   }
 
-  separated(list: Expression.List<CodePoint>): Term {
+  separated(list: Expression.List<UnicodeScalarValue>): Term {
     return this.#term(list.expansion());
   }
 
-  label(element: Expression<CodePoint>, expectation: Expectation): Term {
+  label(
+    element: Expression<UnicodeScalarValue>,
+    expectation: Expectation
+  ): Term {
     return expectation instanceof Quoted
       ? Term.element(String(expectation))
       : this.#term(element);
   }
 
-  rule(body: Expression<CodePoint>, identity: Nonterminal.Rule<string>): Term {
+  rule(
+    body: Expression<UnicodeScalarValue>,
+    identity: Nonterminal.Rule<string>
+  ): Term {
     const name = identity.name();
     const known = this.#rules.get(name) ?? { identity, body };
 
@@ -110,7 +122,7 @@ export class Definitions
     return Term.element(name);
   }
 
-  reference(target: () => Expression<CodePoint>): Term {
+  reference(target: () => Expression<UnicodeScalarValue>): Term {
     const expression = target();
 
     if (this.#pending.has(expression))
@@ -125,11 +137,11 @@ export class Definitions
     return term;
   }
 
-  #definition(body: Expression<CodePoint>, name: string): Definition {
+  #definition(body: Expression<UnicodeScalarValue>, name: string): Definition {
     return new Definition(String(this.#term(body)), name);
   }
 
-  #term(expression: Expression<CodePoint>): Term {
+  #term(expression: Expression<UnicodeScalarValue>): Term {
     return expression.accept(this, undefined);
   }
 }

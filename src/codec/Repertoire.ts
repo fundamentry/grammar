@@ -1,5 +1,5 @@
 import { RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, type Expectation } from '#project/expectation';
 import { type Expression } from '#project/expression';
@@ -10,69 +10,69 @@ export namespace Repertoire {
 }
 
 export class Repertoire implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   Repertoire.Seen,
-  RangeSet<CodePoint>
+  RangeSet<UnicodeScalarValue>
 > {
-  of(expression: Expression<CodePoint>): RangeSet<CodePoint> {
+  of(expression: Expression<UnicodeScalarValue>): RangeSet<UnicodeScalarValue> {
     return expression.accept(this, new Set());
   }
 
-  terminal(_: unknown, expectation: Expectation): RangeSet<CodePoint> {
+  terminal(_: unknown, expectation: Expectation): RangeSet<UnicodeScalarValue> {
     return expectation instanceof Characters
       ? expectation.ranges()
       : RangeSet.empty();
   }
 
   concatenation(
-    elements: readonly Expression<CodePoint>[],
+    elements: readonly Expression<UnicodeScalarValue>[],
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return this.#united(elements, seen);
   }
 
   alternation(
-    alternatives: Expression.Alternatives<CodePoint>,
+    alternatives: Expression.Alternatives<UnicodeScalarValue>,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return this.#united(alternatives, seen);
   }
 
   optional(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return element.accept(this, seen);
   }
 
   repetition(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return element.accept(this, seen);
   }
 
   separated(
-    list: Expression.List<CodePoint>,
+    list: Expression.List<UnicodeScalarValue>,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return list.expansion().accept(this, seen);
   }
 
   label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     _: unknown,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return element.accept(this, seen);
   }
 
   rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     if (seen.has(rule)) return RangeSet.empty();
 
     seen.add(rule);
@@ -81,19 +81,19 @@ export class Repertoire implements Expression.Visitor<
   }
 
   reference(
-    target: () => Expression<CodePoint>,
+    target: () => Expression<UnicodeScalarValue>,
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return target().accept(this, seen);
   }
 
   #united(
-    expressions: readonly Expression<CodePoint>[],
+    expressions: readonly Expression<UnicodeScalarValue>[],
     seen: Repertoire.Seen
-  ): RangeSet<CodePoint> {
+  ): RangeSet<UnicodeScalarValue> {
     return expressions.reduce(
       (united, expression) => united.union(expression.accept(this, seen)),
-      RangeSet.empty<CodePoint>()
+      RangeSet.empty<UnicodeScalarValue>()
     );
   }
 }

@@ -1,7 +1,7 @@
 import { FallibleMorphism, PartialIso, Prism } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
 import { Range, type RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
@@ -73,7 +73,7 @@ export namespace Codec {
   export type Removed<T, D = never> = Result<T, Omission | Loss | Mismatch | D>;
 
   export interface Listing<Value extends Node> {
-    repeat(groups: Range<Integer>): Codec<Value>;
+    repeat(groups: Range<NonNegativeInteger>): Codec<Value>;
 
     many(): Codec<Value>;
 
@@ -94,17 +94,17 @@ export namespace Codec {
 }
 
 export class Codec<in out Value extends Node> {
-  readonly #expression: Expression<CodePoint>;
+  readonly #expression: Expression<UnicodeScalarValue>;
 
-  readonly #alternatives: Expression.Alternatives<CodePoint>;
+  readonly #alternatives: Expression.Alternatives<UnicodeScalarValue>;
 
-  #parser?: Parser<CodePoint>;
+  #parser?: Parser<UnicodeScalarValue>;
 
-  #printer?: Printer<CodePoint>;
+  #printer?: Printer<UnicodeScalarValue>;
 
   static readonly #found = new Cache<
     Routing.Target,
-    Cache<Expression<CodePoint>, Found>
+    Cache<Expression<UnicodeScalarValue>, Found>
   >(new WeakMap());
 
   readonly #routed = new Cache<Nonterminal.Rule<string>, Junction<Found>>(
@@ -122,8 +122,8 @@ export class Codec<in out Value extends Node> {
   );
 
   protected constructor(
-    expression: Expression<CodePoint>,
-    alternatives?: Expression.Alternatives<CodePoint>
+    expression: Expression<UnicodeScalarValue>,
+    alternatives?: Expression.Alternatives<UnicodeScalarValue>
   ) {
     this.#expression = expression;
     this.#alternatives = alternatives ?? [expression];
@@ -131,7 +131,7 @@ export class Codec<in out Value extends Node> {
 
   protected static terminal<Value extends Node>(
     this: void,
-    conversion: PartialIso<CodePoint, Value, unknown, string>,
+    conversion: PartialIso<UnicodeScalarValue, Value, unknown, string>,
     expectation: Expectation
   ): Codec<Value> {
     return new Codec(new Terminal(Codec.#verified(conversion), expectation));
@@ -144,7 +144,7 @@ export class Codec<in out Value extends Node> {
     const ranges = new CharacterSet(characters).ranges();
 
     return Codec.terminal(
-      PartialIso.of<CodePoint, Character, undefined, string>(
+      PartialIso.of<UnicodeScalarValue, Character, undefined, string>(
         codePoint =>
           ranges.contains(codePoint)
             ? new Success(new Character(codePoint))
@@ -199,7 +199,7 @@ export class Codec<in out Value extends Node> {
     second: Codec<Second>,
     ...others: { [K in keyof Rest]: Codec<Rest[K]> }
   ): Codec<Choice<Codec.Alternatives<[First, Second, ...Rest]>>> {
-    const alternatives: Expression.Alternatives<CodePoint> = [
+    const alternatives: Expression.Alternatives<UnicodeScalarValue> = [
       ...first.#alternatives,
       ...second.#alternatives,
       ...others.flatMap(codec => codec.#alternatives),
@@ -231,7 +231,9 @@ export class Codec<in out Value extends Node> {
     second: Codec<Node>,
     third?: Codec<Node>
   ): Codec.Listing<Repetition<Node, Node>> {
-    const listed = (groups: Range<Integer>): Expression<CodePoint> =>
+    const listed = (
+      groups: Range<NonNegativeInteger>
+    ): Expression<UnicodeScalarValue> =>
       third
         ? new Separated(
             third.#expression,
@@ -241,13 +243,14 @@ export class Codec<in out Value extends Node> {
           )
         : new Leading(second.#expression, first.#expression, groups);
 
-    const repeat = (groups: Range<Integer>): Codec<Repetition<Node, Node>> =>
-      new Codec(listed(groups));
+    const repeat = (
+      groups: Range<NonNegativeInteger>
+    ): Codec<Repetition<Node, Node>> => new Codec(listed(groups));
 
     return {
       repeat,
-      many: () => repeat(Range.atLeast(Integer.of(0))),
-      oneOrMore: () => repeat(Range.atLeast(Integer.of(1))),
+      many: () => repeat(Range.atLeast(NonNegativeInteger.of(0))),
+      oneOrMore: () => repeat(Range.atLeast(NonNegativeInteger.of(1))),
     };
   }
 
@@ -262,7 +265,7 @@ export class Codec<in out Value extends Node> {
   protected static named<const Name extends string, Value extends Node>(
     rule: () => Nonterminal.Rule<Name>,
     body: () => Codec<Value>
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return new Naming(new Reference(() => body().#expression), rule);
   }
 
@@ -271,7 +274,7 @@ export class Codec<in out Value extends Node> {
 
     return input.isWellFormed()
       ? this.#parser
-          .parse(Point.of(input[Symbol.iterator]().map(CodePoint.of)))
+          .parse(Point.of(input[Symbol.iterator]().map(UnicodeScalarValue.of)))
           .map(value => value as Value)
       : new Failure(Codec.#surrogate(input));
   }
@@ -281,7 +284,7 @@ export class Codec<in out Value extends Node> {
 
     return this.#printer
       .print(value)
-      .map(codePoints => Array.from(codePoints, String).join(''));
+      .map(codePoints => UnicodeScalarValue.join([...codePoints]));
   }
 
   default(
@@ -334,11 +337,11 @@ export class Codec<in out Value extends Node> {
     );
   }
 
-  characters(): RangeSet<CodePoint> {
+  characters(): RangeSet<UnicodeScalarValue> {
     return new Repertoire().of(this.#expression);
   }
 
-  [alphabet](): RangeSet<CodePoint> {
+  [alphabet](): RangeSet<UnicodeScalarValue> {
     return new CharacterClass().of(this.#expression).match({
       onPresent: ranges => ranges,
       onAbsent: () => {
@@ -469,20 +472,20 @@ export class Codec<in out Value extends Node> {
     return new Codec(new Optional(this.#expression));
   }
 
-  repeat(bounds: Range<Integer>): Codec<Repetition<Value>> {
+  repeat(bounds: Range<NonNegativeInteger>): Codec<Repetition<Value>> {
     return new Codec(new Repeated(this.#expression, bounds));
   }
 
   times(count: number): Codec<Repetition<Value>> {
-    return this.repeat(Range.singleton(Integer.of(count)));
+    return this.repeat(Range.singleton(NonNegativeInteger.of(count)));
   }
 
   many(): Codec<Repetition<Value>> {
-    return this.repeat(Range.atLeast(Integer.of(0)));
+    return this.repeat(Range.atLeast(NonNegativeInteger.of(0)));
   }
 
   oneOrMore(): Codec<Repetition<Value>> {
-    return this.repeat(Range.atLeast(Integer.of(1)));
+    return this.repeat(Range.atLeast(NonNegativeInteger.of(1)));
   }
 
   restricted(...characters: readonly Codec.CharacterSet[]): Codec<Value> {
@@ -557,7 +560,7 @@ export class Codec<in out Value extends Node> {
   static #finding(
     this: void,
     target: Routing.Target,
-    expression: Expression<CodePoint>
+    expression: Expression<UnicodeScalarValue>
   ): Found {
     return Codec.#found
       .get(target, () => new Cache(new WeakMap()))

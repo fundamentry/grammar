@@ -2,7 +2,7 @@ import { assert, describe, expect, it, vi } from 'vitest';
 
 import { Morphism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Character, Choice, type Node, Option } from '#project/tree';
@@ -13,8 +13,8 @@ import { Unbuilt } from './Unbuilt.js';
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
 
 const toB = Morphism.of((): Node => B);
 

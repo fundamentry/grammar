@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import {
@@ -22,25 +22,30 @@ import { Character, type Nonterminal } from '#project/tree';
 
 import { Restriction } from './Restriction.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
-const characters = (...ranges: readonly Range<CodePoint>[]) =>
+const characters = (...ranges: readonly Range<UnicodeScalarValue>[]) =>
   new Terminal(conversion, new Characters(RangeSet.from(ranges)));
 
 const letter = (character: string) =>
-  characters(Range.singleton(CodePoint.of(character)));
+  characters(Range.singleton(UnicodeScalarValue.of(character)));
 
-const LETTERS = Range.closed(CodePoint.of('a'), CodePoint.of('z'));
+const LETTERS = Range.closed(
+  UnicodeScalarValue.of('a'),
+  UnicodeScalarValue.of('z')
+);
 
 const restriction = () =>
   new Restriction(
-    RangeSet.of(Range.closed(CodePoint.of('a'), CodePoint.of('m')))
+    RangeSet.of(
+      Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('m'))
+    )
   );
 
-const visit = (expression: Expression<CodePoint>): unknown =>
+const visit = (expression: Expression<UnicodeScalarValue>): unknown =>
   expression.accept<undefined, unknown>(
     {
       terminal: (_, expectation) => [String(expectation)],
@@ -65,11 +70,14 @@ const visit = (expression: Expression<CodePoint>): unknown =>
       ],
       rule: (element, rule) => ['rule', rule.name(), visit(element)],
       reference: () => ['reference'],
-    } satisfies Expression.Visitor<CodePoint, undefined, unknown>,
+    } satisfies Expression.Visitor<UnicodeScalarValue, undefined, unknown>,
     undefined
   );
 
-const converted = (expression: Expression<CodePoint>, codePoint: CodePoint) =>
+const converted = (
+  expression: Expression<UnicodeScalarValue>,
+  codePoint: UnicodeScalarValue
+) =>
   expression.accept<undefined, unknown>(
     {
       terminal: found => found.to(codePoint),
@@ -85,10 +93,10 @@ const converted = (expression: Expression<CodePoint>, codePoint: CodePoint) =>
     undefined
   );
 
-const ruleOf = (expression: Expression<CodePoint>) =>
+const ruleOf = (expression: Expression<UnicodeScalarValue>) =>
   expression.accept<
     undefined,
-    { element: Expression<CodePoint>; rule: Nonterminal.Rule<string> }
+    { element: Expression<UnicodeScalarValue>; rule: Nonterminal.Rule<string> }
   >(
     {
       terminal: () => assert.fail('a terminal'),
@@ -104,8 +112,8 @@ const ruleOf = (expression: Expression<CodePoint>) =>
     undefined
   );
 
-const targetOf = (expression: Expression<CodePoint>) =>
-  expression.accept<undefined, Expression<CodePoint>>(
+const targetOf = (expression: Expression<UnicodeScalarValue>) =>
+  expression.accept<undefined, Expression<UnicodeScalarValue>>(
     {
       terminal: () => assert.fail('a terminal'),
       concatenation: () => assert.fail('a concatenation'),
@@ -139,10 +147,10 @@ describe('Restriction', () => {
         new Terminal(conversion, new Named('a'))
       );
 
-      expect(converted(restricted, CodePoint.of('a'))).toEqual(
-        new Success(new Character(CodePoint.of('a')))
+      expect(converted(restricted, UnicodeScalarValue.of('a'))).toEqual(
+        new Success(new Character(UnicodeScalarValue.of('a')))
       );
-      expect(converted(restricted, CodePoint.of('z'))).toEqual(
+      expect(converted(restricted, UnicodeScalarValue.of('z'))).toEqual(
         new Failure("'z' is not among %x61-6D")
       );
     });
@@ -154,11 +162,14 @@ describe('Restriction', () => {
             new Concatenation([
               new Alternation([letter('a'), letter('z')]),
               new Optional(letter('b')),
-              new Repetition(letter('c'), Range.atLeast(Integer.of(0))),
+              new Repetition(
+                letter('c'),
+                Range.atLeast(NonNegativeInteger.of(0))
+              ),
               new Separated(
                 letter('d'),
                 letter('y'),
-                Range.singleton(Integer.of(1))
+                Range.singleton(NonNegativeInteger.of(1))
               ),
               new Label(letter('e'), new Named('an e')),
             ])
@@ -199,7 +210,7 @@ describe('Restriction', () => {
 
     it('must rewrite a rule that refers to itself into one that refers to its rewrite', () => {
       const identity = { name: () => 'A' };
-      const grammar: { readonly a: Expression<CodePoint> } = {
+      const grammar: { readonly a: Expression<UnicodeScalarValue> } = {
         a: new Rule(
           new Concatenation([
             letter('a'),
@@ -212,9 +223,9 @@ describe('Restriction', () => {
       const rewritten = restricting.rewrite(grammar.a);
 
       const recurring = (
-        expression: Expression<CodePoint>
-      ): Expression<CodePoint> =>
-        expression.accept<undefined, Expression<CodePoint>>(
+        expression: Expression<UnicodeScalarValue>
+      ): Expression<UnicodeScalarValue> =>
+        expression.accept<undefined, Expression<UnicodeScalarValue>>(
           {
             terminal: () => assert.fail('a terminal'),
             concatenation: ([, option]) => {

@@ -1,5 +1,5 @@
 import { AboveAll, type Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 import { type Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
@@ -21,9 +21,9 @@ export namespace Repetitions {
 }
 
 export class Repetitions {
-  readonly #bounds: Range<Integer>;
+  readonly #bounds: Range<NonNegativeInteger>;
 
-  constructor(bounds: Range<Integer>) {
+  constructor(bounds: Range<NonNegativeInteger>) {
     this.#bounds = bounds;
   }
 
@@ -36,14 +36,14 @@ export class Repetitions {
   ): void {
     const states = new Cache<number, Spans<Token>>(new Map());
 
-    const state = (count: Integer, satisfied: boolean) =>
+    const state = (count: NonNegativeInteger, satisfied: boolean) =>
       satisfied && this.#bounds.upper() instanceof AboveAll
         ? Infinity
         : count.value();
 
     const frame = (
       rest: Point<Token>,
-      count: Integer,
+      count: NonNegativeInteger,
       satisfied = this.#bounds.contains(count)
     ): void => {
       const next = count.increment();
@@ -69,6 +69,6 @@ export class Repetitions {
         );
     };
 
-    frame(start, Integer.of(0));
+    frame(start, NonNegativeInteger.of(0));
   }
 }

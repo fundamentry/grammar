@@ -1,7 +1,7 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import { type Option as Maybe, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { CharacterSet, type Codec, members } from '#project/codec';
 import {
@@ -18,7 +18,7 @@ import {
 import { Rule } from './Rule.js';
 import { type Selection } from './Selection.js';
 
-const character = (char: string) => new Character(CodePoint.of(char));
+const character = (char: string) => new Character(UnicodeScalarValue.of(char));
 
 const literal = (value: string) => new Sequence(Array.from(value, character));
 
@@ -42,7 +42,7 @@ const LIST: Rule.Of<List> = new Rule('list', codec =>
   codec.choice(codec.sequence(LIST, codec.literal(','), DIGIT), DIGIT)
 );
 
-const seven = new Character(CodePoint.of('7'));
+const seven = new Character(UnicodeScalarValue.of('7'));
 
 describe('Rule', () => {
   describe('name', () => {

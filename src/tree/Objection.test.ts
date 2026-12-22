@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Loss } from './Loss.js';
 import { Omission } from './Omission.js';
 
-const A = new Character(CodePoint.of('a'));
+const A = new Character(UnicodeScalarValue.of('a'));
 
 describe('Objection', () => {
   describe('equals', () => {

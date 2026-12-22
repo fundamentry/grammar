@@ -1,9 +1,9 @@
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
 
 export class Separating implements Expression.Visitor<
-  CodePoint,
+  UnicodeScalarValue,
   number,
   number
 > {
@@ -27,11 +27,15 @@ export class Separating implements Expression.Visitor<
     return 0;
   }
 
-  separated(list: Expression.List<CodePoint>, count: number): number {
+  separated(list: Expression.List<UnicodeScalarValue>, count: number): number {
     return list.separators(count);
   }
 
-  label(element: Expression<CodePoint>, _: unknown, count: number): number {
+  label(
+    element: Expression<UnicodeScalarValue>,
+    _: unknown,
+    count: number
+  ): number {
     return element.accept(this, count);
   }
 
@@ -39,7 +43,10 @@ export class Separating implements Expression.Visitor<
     return 0;
   }
 
-  reference(target: () => Expression<CodePoint>, count: number): number {
+  reference(
+    target: () => Expression<UnicodeScalarValue>,
+    count: number
+  ): number {
     return target().accept(this, count);
   }
 }

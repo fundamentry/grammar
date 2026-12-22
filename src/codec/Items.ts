@@ -1,6 +1,6 @@
 import { Prism } from '@fundamentry/category';
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Focus, type Node } from '#project/tree';
 
@@ -33,7 +33,7 @@ export class Items<A extends Node> implements Routing {
     );
   }
 
-  characters(): RangeSet<CodePoint> {
+  characters(): RangeSet<UnicodeScalarValue> {
     return this.#head.characters().union(this.#element.characters());
   }
 

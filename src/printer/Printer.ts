@@ -1,7 +1,7 @@
 import { type PartialIso } from '@fundamentry/category';
 import { Failure, type Result, Success } from '@fundamentry/coproduct';
 import { type Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
@@ -120,7 +120,7 @@ export class Printer<Token> implements Expression.Visitor<
 
   repetition(
     element: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<NonNegativeInteger>
   ): Printer.Print<Token> {
     const print = this.#compile(element);
 
@@ -129,7 +129,7 @@ export class Printer<Token> implements Expression.Visitor<
         return Printer.#unexpected('a repetition', value);
 
       const values = value.elements();
-      const count = Integer.of(values.length);
+      const count = NonNegativeInteger.of(values.length);
 
       if (!bounds.contains(count))
         return new Failure(
@@ -159,7 +159,7 @@ export class Printer<Token> implements Expression.Visitor<
       if (!(value instanceof Repetition))
         return Printer.#unexpected('a repetition', value);
 
-      const count = Integer.of(value.elements().length);
+      const count = NonNegativeInteger.of(value.elements().length);
       const separators = list.separators(count.value());
 
       if (!bounds.contains(count))

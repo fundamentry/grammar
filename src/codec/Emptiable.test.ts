@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { PartialIso } from '@fundamentry/category';
 import { Range } from '@fundamentry/range';
-import { type CodePoint, Integer } from '@fundamentry/scalar';
+import {
+  NonNegativeInteger,
+  type UnicodeScalarValue,
+} from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import {
@@ -21,7 +24,7 @@ import { type Character } from '#project/tree';
 
 import { Emptiable } from './Emptiable.js';
 
-const element = new Terminal<CodePoint, Character>(
+const element = new Terminal<UnicodeScalarValue, Character>(
   PartialIso.of(
     () => {
       throw new Error('Unused');
@@ -33,11 +36,11 @@ const element = new Terminal<CodePoint, Character>(
   new Named('an element')
 );
 
-const some = Range.atLeast(Integer.of(1));
+const some = Range.atLeast(NonNegativeInteger.of(1));
 
-const many = Range.atLeast(Integer.of(0));
+const many = Range.atLeast(NonNegativeInteger.of(0));
 
-const emptied = (expression: Expression<CodePoint>) =>
+const emptied = (expression: Expression<UnicodeScalarValue>) =>
   expression.accept(new Emptiable(), undefined);
 
 describe('Emptiable', () => {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import {
@@ -22,14 +22,14 @@ import { Character } from '#project/tree';
 
 import { Gaps } from './Gaps.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
 const letter = new Terminal(
   conversion,
-  new Characters(RangeSet.of(Range.singleton(CodePoint.of('a'))))
+  new Characters(RangeSet.of(Range.singleton(UnicodeScalarValue.of('a'))))
 );
 
 const TARGET = { name: () => 'target', rule: () => TARGET };
@@ -37,7 +37,7 @@ const OTHER = { name: () => 'other', rule: () => OTHER };
 
 const target = new Rule(letter, () => TARGET);
 
-const gaps = (expression: Expression<CodePoint>) =>
+const gaps = (expression: Expression<UnicodeScalarValue>) =>
   new Gaps([TARGET]).from(expression);
 
 describe('Gaps', () => {
@@ -85,13 +85,20 @@ describe('Gaps', () => {
 
     it('must find a repetition, even of the target', () => {
       expect(
-        gaps(new Repetition(target, Range.closed(Integer.of(1), Integer.of(2))))
+        gaps(
+          new Repetition(
+            target,
+            Range.closed(NonNegativeInteger.of(1), NonNegativeInteger.of(2))
+          )
+        )
       ).toEqual(['/']);
     });
 
     it('must find a list, even of the target', () => {
       expect(
-        gaps(new Separated(target, letter, Range.atLeast(Integer.of(1))))
+        gaps(
+          new Separated(target, letter, Range.atLeast(NonNegativeInteger.of(1)))
+        )
       ).toEqual(['/']);
     });
 
@@ -104,7 +111,7 @@ describe('Gaps', () => {
     });
 
     it('must not look through a rule a second time', () => {
-      const looped: Expression<CodePoint> = new Rule(
+      const looped: Expression<UnicodeScalarValue> = new Rule(
         new Alternation([target, new Reference(() => looped)]),
         () => OTHER
       );

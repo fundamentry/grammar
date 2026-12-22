@@ -1,5 +1,5 @@
 import { type Range } from '@fundamentry/range';
-import { type Integer } from '@fundamentry/scalar';
+import { type NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Node, Repetition, Sequence } from '#project/tree';
 
@@ -14,7 +14,7 @@ export class Leading<Token> extends List<Token> {
   constructor(
     element: Expression<Token>,
     separator: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<NonNegativeInteger>
   ) {
     super(
       element,
@@ -36,7 +36,7 @@ export class Leading<Token> extends List<Token> {
     return this.#opening;
   }
 
-  override pairs(): Range<Integer> {
+  override pairs(): Range<NonNegativeInteger> {
     return this.bounds();
   }
 
@@ -54,7 +54,7 @@ export class Leading<Token> extends List<Token> {
     );
   }
 
-  override bounded(bounds: Range<Integer>): Leading<Token> {
+  override bounded(bounds: Range<NonNegativeInteger>): Leading<Token> {
     return new Leading(this.element(), this.separator(), bounds);
   }
 

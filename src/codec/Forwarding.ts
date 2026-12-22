@@ -1,5 +1,5 @@
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Node } from '#project/tree';
 
@@ -11,14 +11,14 @@ import { type members, type Union } from './Union.js';
 
 export namespace Forwarding {
   export interface Grammar extends Routing {
-    characters(): RangeSet<CodePoint>;
+    characters(): RangeSet<UnicodeScalarValue>;
 
     [preset](text: string): Defaults.Presets;
   }
 }
 
 export abstract class Forwarding implements Routing {
-  characters(): RangeSet<CodePoint> {
+  characters(): RangeSet<UnicodeScalarValue> {
     return this.forwarded().characters();
   }
 

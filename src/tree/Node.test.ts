@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Node } from './Node.js';
@@ -9,8 +9,8 @@ import { Option } from './Option.js';
 import { Repetition } from './Repetition.js';
 import { Sequence } from './Sequence.js';
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
 
 const DIGIT = { name: (): 'DIGIT' => 'DIGIT' };
 

@@ -1,5 +1,5 @@
 import { type Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { type Expectation, Characters } from '#project/expectation';
 
@@ -59,12 +59,12 @@ export class Productivity<in out Token> implements Expression.Visitor<
 
   repetition(
     element: Expression<Token>,
-    bounds: Range<Integer>,
+    bounds: Range<NonNegativeInteger>,
     pending: Productivity.Pending<Token>
   ): boolean {
     const productive = element.accept(this, pending);
 
-    return productive || bounds.contains(Integer.of(0));
+    return productive || bounds.contains(NonNegativeInteger.of(0));
   }
 
   separated(

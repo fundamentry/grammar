@@ -1,16 +1,16 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { type Node } from './Node.js';
 import { Repetition } from './Repetition.js';
 import { Sequence } from './Sequence.js';
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
-const COMMA = new Character(CodePoint.of(','));
-const SEMICOLON = new Character(CodePoint.of(';'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
+const COMMA = new Character(UnicodeScalarValue.of(','));
+const SEMICOLON = new Character(UnicodeScalarValue.of(';'));
 
 class SpecificRepetition extends Repetition<Character> {}
 
@@ -34,7 +34,7 @@ describe('Repetition', () => {
   });
 
   describe('with a separator before each element', () => {
-    const SLASH = new Character(CodePoint.of('/'));
+    const SLASH = new Character(UnicodeScalarValue.of('/'));
     const led = (elements: readonly Character[]) =>
       new Repetition(
         elements,

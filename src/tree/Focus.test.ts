@@ -8,7 +8,7 @@ import {
   type Result,
   Success,
 } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { Focus } from './Focus.js';
@@ -26,8 +26,8 @@ const removed = <T>(result: Result<T, unknown>) => {
   return result.value();
 };
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
 
 const DIGIT = { name: (): 'DIGIT' => 'DIGIT' };
 

@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Failure, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import {
   Character,
@@ -53,7 +53,8 @@ const parsed = <T extends Node>(codec: Codec<T>, input: string) => {
   return result.value();
 };
 
-const character = (value: string) => new Character(CodePoint.of(value));
+const character = (value: string) =>
+  new Character(UnicodeScalarValue.of(value));
 
 const LETTERS = new Named('letters', codec =>
   codec.character(['a', 'z']).oneOrMore()

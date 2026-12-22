@@ -1,6 +1,6 @@
 import { FallibleMorphism, PartialIso } from '@fundamentry/category';
 import { type RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Cache } from '#project/cache';
 import { type Expectation, Characters } from '#project/expectation';
@@ -14,20 +14,26 @@ import {
 } from '#project/expression';
 import { type Node, type Nonterminal } from '#project/tree';
 
-export class Restriction extends Rewrite<CodePoint> {
-  readonly #characters: RangeSet<CodePoint>;
+export class Restriction extends Rewrite<UnicodeScalarValue> {
+  readonly #characters: RangeSet<UnicodeScalarValue>;
 
-  readonly #within: PartialIso<CodePoint, CodePoint, string, string>;
+  readonly #within: PartialIso<
+    UnicodeScalarValue,
+    UnicodeScalarValue,
+    string,
+    string
+  >;
 
-  readonly #rewritten = new Cache<Expression<CodePoint>, Expression<CodePoint>>(
-    new Map()
-  );
+  readonly #rewritten = new Cache<
+    Expression<UnicodeScalarValue>,
+    Expression<UnicodeScalarValue>
+  >(new Map());
 
-  constructor(characters: RangeSet<CodePoint>) {
+  constructor(characters: RangeSet<UnicodeScalarValue>) {
     super();
 
     const within = FallibleMorphism.fromPredicate(
-      (codePoint: CodePoint) => characters.contains(codePoint),
+      (codePoint: UnicodeScalarValue) => characters.contains(codePoint),
       codePoint =>
         `'${String(codePoint)}' is not among ${String(new Characters(characters))}`
     );
@@ -36,14 +42,16 @@ export class Restriction extends Rewrite<CodePoint> {
     this.#within = PartialIso.of(within, within);
   }
 
-  override rewrite(expression: Expression<CodePoint>): Expression<CodePoint> {
+  override rewrite(
+    expression: Expression<UnicodeScalarValue>
+  ): Expression<UnicodeScalarValue> {
     return this.#rewritten.get(expression, () => super.rewrite(expression));
   }
 
   override terminal<Value extends Node>(
-    conversion: PartialIso<CodePoint, Value, unknown, string>,
+    conversion: PartialIso<UnicodeScalarValue, Value, unknown, string>,
     expectation: Expectation
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return new Terminal(
       this.#within.andThen(conversion),
       expectation instanceof Characters
@@ -53,22 +61,22 @@ export class Restriction extends Rewrite<CodePoint> {
   }
 
   override label(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     expectation: Expectation
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return new Label(this.rewrite(element), expectation);
   }
 
   override rule(
-    element: Expression<CodePoint>,
+    element: Expression<UnicodeScalarValue>,
     rule: Nonterminal.Rule<string>
-  ): Expression<CodePoint> {
+  ): Expression<UnicodeScalarValue> {
     return new Rule(this.rewrite(element), () => rule);
   }
 
   override reference(
-    target: () => Expression<CodePoint>
-  ): Expression<CodePoint> {
+    target: () => Expression<UnicodeScalarValue>
+  ): Expression<UnicodeScalarValue> {
     return new Reference(() => this.rewrite(target()));
   }
 }

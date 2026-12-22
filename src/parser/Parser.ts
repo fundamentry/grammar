@@ -1,6 +1,6 @@
 import { Option as Maybe, type Result } from '@fundamentry/coproduct';
 import { type Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 import { type Point } from '@fundamentry/stream';
 
 import { Cache } from '#project/cache';
@@ -162,13 +162,14 @@ export class Parser<in out Token> implements Expression.Composites<
 
   repetition(
     element: Expression<Token>,
-    bounds: Range<Integer>
+    bounds: Range<NonNegativeInteger>
   ): Parser.Draft<Token> {
     const { parse, starts, expected } = this.#compile(element);
 
     const repetitions = new Repetitions(bounds);
     const iterates =
-      !bounds.contains(Integer.of(0)) || bounds.contains(Integer.of(1));
+      !bounds.contains(NonNegativeInteger.of(0)) ||
+      bounds.contains(NonNegativeInteger.of(1));
 
     return {
       parse: Parser.#preferred((point, context, continuation) =>
@@ -185,7 +186,7 @@ export class Parser<in out Token> implements Expression.Composites<
     const pair = this.#compile(list.pair());
     const repetitions = new Repetitions(list.pairs());
     const empty = [new Repetition([])].filter(() =>
-      list.bounds().contains(Integer.of(0))
+      list.bounds().contains(NonNegativeInteger.of(0))
     );
 
     return {

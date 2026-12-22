@@ -6,7 +6,7 @@ import {
   Success,
 } from '@fundamentry/coproduct';
 import { RangeSet } from '@fundamentry/range';
-import { type CodePoint } from '@fundamentry/scalar';
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Mismatch } from '#project/mismatch';
 import { type Focus, type Node, type Nonterminal } from '#project/tree';
@@ -25,7 +25,7 @@ export const members: unique symbol = Symbol('members');
 
 export namespace Union {
   export interface Member extends Routing.Target, Routing {
-    characters(): RangeSet<CodePoint>;
+    characters(): RangeSet<UnicodeScalarValue>;
 
     [preset](text: string): Defaults.Presets;
 
@@ -78,12 +78,12 @@ export class Union<A extends Node> {
     return this.#junction.removing(node, slots);
   }
 
-  characters(): RangeSet<CodePoint> {
+  characters(): RangeSet<UnicodeScalarValue> {
     return this.#junction
       .targets()
       .reduce(
         (united, member) => united.union(member.characters()),
-        RangeSet.empty<CodePoint>()
+        RangeSet.empty<UnicodeScalarValue>()
       );
   }
 

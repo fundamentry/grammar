@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, Named } from '#project/expectation';
 import {
@@ -22,7 +22,7 @@ import { Character } from '#project/tree';
 
 import { Parts } from './Parts.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
@@ -30,7 +30,9 @@ const conversion = PartialIso.of<CodePoint, Character, string, string>(
 const letter = (character: string) =>
   new Terminal(
     conversion,
-    new Characters(RangeSet.of(Range.singleton(CodePoint.of(character))))
+    new Characters(
+      RangeSet.of(Range.singleton(UnicodeScalarValue.of(character)))
+    )
   );
 
 describe('Parts', () => {
@@ -40,7 +42,9 @@ describe('Parts', () => {
       const b = letter('b');
 
       expect(
-        new Parts(new Separated(a, b, Range.atLeast(Integer.of(0)))).from(1)
+        new Parts(
+          new Separated(a, b, Range.atLeast(NonNegativeInteger.of(0)))
+        ).from(1)
       ).toEqual([b, a]);
     });
   });
@@ -68,7 +72,9 @@ describe('Parts', () => {
       const a = letter('a');
 
       expect(
-        new Parts(new Repetition(a, Range.atLeast(Integer.of(0)))).at(0)
+        new Parts(
+          new Repetition(a, Range.atLeast(NonNegativeInteger.of(0)))
+        ).at(0)
       ).toBe(a);
     });
 
@@ -76,7 +82,7 @@ describe('Parts', () => {
       const a = letter('a');
       const b = letter('b');
       const parts = new Parts(
-        new Separated(a, b, Range.atLeast(Integer.of(0)))
+        new Separated(a, b, Range.atLeast(NonNegativeInteger.of(0)))
       );
 
       expect(parts.at(0)).toBe(a);
@@ -87,9 +93,9 @@ describe('Parts', () => {
       const a = letter('a');
 
       expect(
-        new Parts(new Leading(a, letter('b'), Range.atLeast(Integer.of(0)))).at(
-          2
-        )
+        new Parts(
+          new Leading(a, letter('b'), Range.atLeast(NonNegativeInteger.of(0)))
+        ).at(2)
       ).toBe(a);
     });
 
@@ -101,7 +107,7 @@ describe('Parts', () => {
           new Separated(
             letter('a'),
             letter('b'),
-            Range.atLeast(Integer.of(1)),
+            Range.atLeast(NonNegativeInteger.of(1)),
             head
           )
         ).at(2)

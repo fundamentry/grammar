@@ -1,15 +1,15 @@
 import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import { Absent, Present } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Character } from './Character.js';
 import { type Node } from './Node.js';
 import { Option } from './Option.js';
 import { Sequence } from './Sequence.js';
 
-const A = new Character(CodePoint.of('a'));
-const B = new Character(CodePoint.of('b'));
+const A = new Character(UnicodeScalarValue.of('a'));
+const B = new Character(UnicodeScalarValue.of('b'));
 
 class SpecificOption extends Option<Character> {}
 

@@ -2,7 +2,7 @@ import { assert, describe, expect, it, vi } from 'vitest';
 
 import { Morphism } from '@fundamentry/category';
 import { Absent, Failure, Present, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Mismatch } from '#project/mismatch';
@@ -37,7 +37,7 @@ const ruleNamed = (name: string): Route.Target => {
 
 const fallback = <T>(result: T) => ({ default: () => result });
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 const FIRST = ruleNamed('first');
 const SECOND = ruleNamed('second');

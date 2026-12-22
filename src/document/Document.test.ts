@@ -2,7 +2,7 @@ import { assert, describe, expect, it, vi } from 'vitest';
 
 import { Failure } from '@fundamentry/coproduct';
 import { Range } from '@fundamentry/range';
-import { Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger } from '@fundamentry/scalar';
 
 import { Rule } from '#project/rule';
 import { Choice } from '#project/tree';
@@ -34,7 +34,7 @@ const tree = (text: string): Number => {
 };
 
 const replace = (index: number, text: string): Edit =>
-  new Edit(Range.singleton(Integer.of(index)), text);
+  new Edit(Range.singleton(NonNegativeInteger.of(index)), text);
 
 describe('Document', () => {
   describe('read', () => {

@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { PartialIso } from '@fundamentry/category';
 import { type Result, Success } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
-import { CodePoint, Integer } from '@fundamentry/scalar';
+import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Characters, type Expectation, Named } from '#project/expectation';
 import {
@@ -22,20 +22,22 @@ import { Character } from '#project/tree';
 
 import { Defaults } from './Defaults.js';
 
-const conversion = PartialIso.of<CodePoint, Character, string, string>(
+const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
   codePoint => new Success(new Character(codePoint)),
   character => new Success(character.codePoint())
 );
 
-const characters = (...ranges: readonly Range<CodePoint>[]) =>
+const characters = (...ranges: readonly Range<UnicodeScalarValue>[]) =>
   new Terminal(conversion, new Characters(RangeSet.from(ranges)));
 
 const letter = (character: string) =>
-  characters(Range.singleton(CodePoint.of(character)));
+  characters(Range.singleton(UnicodeScalarValue.of(character)));
 
-const digit = characters(Range.closed(CodePoint.of('0'), CodePoint.of('9')));
+const digit = characters(
+  Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))
+);
 
-const text = (expression: Expression<CodePoint>) => {
+const text = (expression: Expression<UnicodeScalarValue>) => {
   const result = new Defaults().text(expression);
 
   assert(result.ok());
@@ -65,7 +67,14 @@ describe('Defaults', () => {
 
     it('must default a terminal of one character in a half-open range', () => {
       expect(
-        text(characters(Range.closedOpen(CodePoint.of('a'), CodePoint.of('b'))))
+        text(
+          characters(
+            Range.closedOpen(
+              UnicodeScalarValue.of('a'),
+              UnicodeScalarValue.of('b')
+            )
+          )
+        )
       ).toBe('a');
     });
 
@@ -78,8 +87,8 @@ describe('Defaults', () => {
         new Defaults()
           .text(
             characters(
-              Range.singleton(CodePoint.of('a')),
-              Range.singleton(CodePoint.of('c'))
+              Range.singleton(UnicodeScalarValue.of('a')),
+              Range.singleton(UnicodeScalarValue.of('c'))
             )
           )
           .ok()
@@ -88,7 +97,9 @@ describe('Defaults', () => {
 
     it('must not default a terminal of unbounded characters', () => {
       expect(
-        new Defaults().text(characters(Range.atLeast(CodePoint.of('a')))).ok()
+        new Defaults()
+          .text(characters(Range.atLeast(UnicodeScalarValue.of('a'))))
+          .ok()
       ).toBe(false);
     });
 
@@ -170,7 +181,7 @@ describe('Defaults', () => {
           .text(
             new Repetition(
               new Alternation([letter('-'), letter('.')]),
-              Range.atLeast(Integer.of(1))
+              Range.atLeast(NonNegativeInteger.of(1))
             )
           )
           .ok()
@@ -210,20 +221,22 @@ describe('Defaults', () => {
         text(
           new Repetition(
             letter('a'),
-            Range.closed(Integer.of(2), Integer.of(4))
+            Range.closed(NonNegativeInteger.of(2), NonNegativeInteger.of(4))
           )
         )
       ).toBe('aa');
     });
 
     it('must default a repetition that may be empty to nothing', () => {
-      expect(text(new Repetition(digit, Range.atLeast(Integer.of(0))))).toBe(
-        ''
-      );
+      expect(
+        text(new Repetition(digit, Range.atLeast(NonNegativeInteger.of(0))))
+      ).toBe('');
     });
 
     it('must default a repetition without a fewest count to nothing', () => {
-      expect(text(new Repetition(digit, Range.atMost(Integer.of(3))))).toBe('');
+      expect(
+        text(new Repetition(digit, Range.atMost(NonNegativeInteger.of(3))))
+      ).toBe('');
     });
 
     it('must see through a label and a reference', () => {
@@ -253,7 +266,7 @@ describe('Defaults', () => {
 
     it('must not default a rule by way of itself', () => {
       const identity = { name: () => 'loop' };
-      const loop: Expression<CodePoint> = new Rule(
+      const loop: Expression<UnicodeScalarValue> = new Rule(
         new Concatenation([letter('a'), new Reference(() => loop)]),
         () => identity
       );
@@ -263,7 +276,7 @@ describe('Defaults', () => {
 
     it('must default a rule by way of another alternative than itself', () => {
       const identity = { name: () => 'list' };
-      const list: Expression<CodePoint> = new Rule(
+      const list: Expression<UnicodeScalarValue> = new Rule(
         new Alternation([
           new Concatenation([new Reference(() => list), letter(',')]),
           letter('a'),
@@ -292,8 +305,8 @@ describe('Defaults', () => {
 
   describe('text around presets', () => {
     const around = (
-      expression: Expression<CodePoint>,
-      presets: readonly (readonly [Expression<CodePoint>, string])[]
+      expression: Expression<UnicodeScalarValue>,
+      presets: readonly (readonly [Expression<UnicodeScalarValue>, string])[]
     ) => {
       const result = new Defaults(new Map(presets)).text(expression);
 
@@ -346,7 +359,7 @@ describe('Defaults', () => {
 
     it('must repeat once an element that holds a preset', () => {
       expect(
-        around(new Repetition(digit, Range.atLeast(Integer.of(0))), [
+        around(new Repetition(digit, Range.atLeast(NonNegativeInteger.of(0))), [
           [digit, '5'],
         ])
       ).toBe('5');
@@ -357,7 +370,10 @@ describe('Defaults', () => {
 
       expect(
         around(
-          new Repetition(element, Range.closed(Integer.of(3), Integer.of(4))),
+          new Repetition(
+            element,
+            Range.closed(NonNegativeInteger.of(3), NonNegativeInteger.of(4))
+          ),
           [[digit, '5']]
         )
       ).toBe('5aa');
@@ -366,7 +382,7 @@ describe('Defaults', () => {
     it('must refuse to fill the fewest elements without a default', () => {
       expect(
         new Defaults(new Map([[digit, '5']]))
-          .text(new Repetition(digit, Range.atLeast(Integer.of(2))))
+          .text(new Repetition(digit, Range.atLeast(NonNegativeInteger.of(2))))
           .ok()
       ).toBe(false);
     });
@@ -379,7 +395,7 @@ describe('Defaults', () => {
 
     it('must prefer the alternative that holds more presets', () => {
       const other = characters(
-        Range.closed(CodePoint.of('a'), CodePoint.of('z'))
+        Range.closed(UnicodeScalarValue.of('a'), UnicodeScalarValue.of('z'))
       );
 
       expect(

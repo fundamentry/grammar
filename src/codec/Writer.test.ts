@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 import { Failure, Success } from '@fundamentry/coproduct';
-import { CodePoint } from '@fundamentry/scalar';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
 import { Mismatch } from '#project/mismatch';
@@ -10,7 +10,7 @@ import { Character, Focus, type Node, Sequence } from '#project/tree';
 import { Unbuilt } from './Unbuilt.js';
 import { Writer } from './Writer.js';
 
-const character = (text: string) => new Character(CodePoint.of(text));
+const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 const places = (text: string) =>
   Focus.of(
