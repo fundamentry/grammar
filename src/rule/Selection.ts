@@ -76,7 +76,7 @@ export namespace Selection {
 
     keeping(...parts: readonly Rule.Any[]): Selection.Any<T, A, Displacement>;
 
-    where(predicate: (value: A) => boolean): Selection.Any<T, A>;
+    where(predicate: (value: A) => boolean): Selection.Any<T, A, D>;
 
     to<Name extends string, Elements extends Node>(
       rule: Production<Name, Elements>
@@ -135,7 +135,7 @@ export namespace Selection {
   export interface Source<T extends Node> {
     readonly path: (slots: Slots) => Focus<T, Node>;
 
-    readonly target: Misfit.Candidate;
+    readonly step: (slots: Slots) => Steps.Step;
 
     readonly removing: Removing;
   }
@@ -174,12 +174,15 @@ export class Selection<
 
   readonly #source?: Selection.Source<T>;
 
+  readonly #destination?: Misfit.Candidate;
+
   private constructor(
     path: (slots: Slots) => Focus<T, Node>,
     grammar: G,
     gaps: readonly string[],
     kept?: readonly Rule.Any[],
-    source?: Selection.Source<T>
+    source?: Selection.Source<T>,
+    destination?: Misfit.Candidate
   ) {
     const place = path(Slots.edit);
     const focus = place.focus(grammar.optic(Slots.edit));
@@ -193,6 +196,7 @@ export class Selection<
     this.#gaps = gaps;
     this.#kept = kept;
     this.#source = source;
+    this.#destination = destination;
   }
 
   static [select]<
@@ -277,9 +281,9 @@ export class Selection<
   }
 
   #refusal(placed: readonly unknown[], text: string) {
-    return Maybe.from(this.#source)
+    return Maybe.from(this.#destination)
       .filter(() => placed.length === 0)
-      .map(({ target }) => Misfit.of(target, text));
+      .map(destination => Misfit.of(destination, text));
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A, G> {
@@ -288,7 +292,8 @@ export class Selection<
       this.#grammar,
       this.#gaps,
       parts,
-      this.#source
+      this.#source,
+      this.#destination
     );
   }
 
@@ -483,24 +488,39 @@ export class Selection<
     return this.insert(0, element);
   }
 
-  where(predicate: (value: A) => boolean): Selection<T, A, G> {
-    const passes = (slots: Slots) => {
-      const values = Optional.id<Node>().andThen(this.#grammar.optic(slots));
+  where(predicate: (value: A) => boolean): Selection<T, A, G, D> {
+    const passing = (step: (slots: Slots) => Steps.Step) => (slots: Slots) => {
+      const values = Optional.id<Node>()
+        .andThen(step(slots))
+        .andThen(this.#grammar.optic(slots));
 
-      return (node: Node): node is Node =>
-        values.preview(node).match({
-          onSuccess: predicate,
-          onFailure: () => false,
-        });
+      return Prism.fromPredicate(
+        (node: Node): node is Node =>
+          values.preview(node).match({
+            onSuccess: predicate,
+            onFailure: () => false,
+          }),
+        () => undefined
+      );
+    };
+
+    const here = passing(() => Optional.id<Node>());
+
+    const narrowed = (source: Selection.Source<T>): Selection.Source<T> => {
+      const holding = passing(source.step);
+
+      return {
+        ...source,
+        path: slots => source.path(slots).focus(holding(slots)),
+      };
     };
 
     return new Selection(
-      slots =>
-        this.#path(slots).focus(
-          Prism.fromPredicate(passes(slots), () => undefined)
-        ),
+      slots => this.#path(slots).focus(here(slots)),
       this.#grammar,
-      [...this.#gaps, '/where']
+      [...this.#gaps, '/where'],
+      this.#kept,
+      this.#source && narrowed(this.#source)
     );
   }
 
@@ -534,7 +554,8 @@ export class Selection<
       grammar,
       [...this.#gaps, ...gaps],
       undefined,
-      { path: this.#path, target, removing }
+      { path: this.#path, step, removing },
+      target
     );
   }
 
