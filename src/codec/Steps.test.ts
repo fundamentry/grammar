@@ -88,6 +88,21 @@ describe('Steps', () => {
     });
   });
 
+  describe('repetition', () => {
+    it('must preview a repetition and nothing else', () => {
+      expect(
+        Steps.repetition()
+          .preview(new Repetition([A]))
+          .ok()
+      ).toBe(true);
+      expect(
+        Steps.repetition()
+          .preview(new Sequence([A]))
+          .ok()
+      ).toBe(false);
+    });
+  });
+
   describe('listed', () => {
     it('must preview a present list and an empty one for a missing list', () => {
       const list = new Repetition([A]);

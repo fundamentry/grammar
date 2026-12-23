@@ -12,16 +12,19 @@ import {
   type Node,
   Nonterminal,
   Repetition,
+  Sequence,
 } from '#project/tree';
 
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Entries, entry, narrow } from './Entries.js';
+import { type Insertion, insert, insertion } from './Insertion.js';
+import { Items } from './Items.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
-import { write } from './Writer.js';
+import { write, Writer } from './Writer.js';
 
 class Exposed extends Codec<never> {
   static readonly build = Codec.builder;
@@ -56,6 +59,8 @@ const member = (name: string): Union.Member => {
     [occurrences]: () => [],
     [entry]: way =>
       Exposed.rule(target, build.character(['a', 'z']))[entry](way),
+    [insertion]: index =>
+      Exposed.rule(target, build.character(['a', 'z']))[insertion](index),
   };
 
   return target;
@@ -127,6 +132,48 @@ describe('Items', () => {
       const C = new Character(UnicodeScalarValue.of('c'));
 
       expect(items()[narrow](Entries.part(0)).grammar.is(C)).toBe(true);
+    });
+  });
+
+  describe('insert', () => {
+    it('must insert into the head and the elements by their own grammars', () => {
+      const letters = build
+        .list(
+          build.character(['a', 'z']),
+          build.literal(','),
+          build.character(['a', 'z'])
+        )
+        .many();
+      const digits = build
+        .list(
+          build.character(['0', '9']),
+          build.literal(','),
+          build.character(['0', '9'])
+        )
+        .many();
+      const first = letters.parse('a');
+      const next = digits.parse('1');
+
+      assert(first.ok());
+      assert(next.ok());
+
+      const tree = new Sequence([first.value(), next.value()]);
+      const inserted = (text: (list: Node) => string) =>
+        new Writer<Insertion.Site>(site =>
+          site.insertion
+            .text(site.list, text(site.list))
+            .map(list => ({ ...site, list }))
+        ).write(
+          new Items(letters, digits)[insert](
+            Focus.of(tree, (held): held is Node => held instanceof Repetition),
+            Infinity
+          )
+        );
+      const written = inserted(list => (letters.is(list) ? 'b' : '2'));
+
+      assert(written.ok());
+      expect(String(written.value())).toBe('a,b1,2');
+      expect(inserted(() => 'b').ok()).toBe(false);
     });
   });
 

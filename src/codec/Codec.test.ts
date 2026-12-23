@@ -23,11 +23,12 @@ import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Entries, entry, narrow } from './Entries.js';
+import { type Insertion, insert, insertion } from './Insertion.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
-import { write } from './Writer.js';
+import { write, Writer } from './Writer.js';
 
 class Exposed extends Codec<never> {
   static readonly build = Codec.builder;
@@ -63,6 +64,7 @@ const member = (): Union.Member => {
     [union]: targets => new Union(new Junction([]), targets.optic()),
     [occurrences]: () => [],
     [entry]: way => Exposed.rule(target, letter)[entry](way),
+    [insertion]: index => Exposed.rule(target, letter)[insertion](index),
   };
 
   return target;
@@ -974,6 +976,28 @@ describe('Codec', () => {
       expect(String(previewed.value())).toBe('a');
       expect(parse(grammar, 'b').ok()).toBe(true);
       expect(parse(grammar, '1').ok()).toBe(false);
+    });
+  });
+
+  describe('insert', () => {
+    it('must offer each list it holds with its insertion', () => {
+      const codec = build.list(letter, build.literal(','), letter).many();
+      const parsed = parse(codec, 'a,b');
+
+      assert(parsed.ok());
+
+      const tree = new Sequence([parsed.value()]);
+      const written = new Writer<Insertion.Site>(site =>
+        site.insertion.text(site.list, 'c').map(list => ({ ...site, list }))
+      ).write(
+        codec[insert](
+          Focus.of(tree, (node): node is Node => node instanceof Repetition),
+          1
+        )
+      );
+
+      assert(written.ok());
+      expect(String(written.value())).toBe('a,c,b');
     });
   });
 

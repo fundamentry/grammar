@@ -11,6 +11,7 @@ import { type UnicodeScalarValue } from '@fundamentry/scalar';
 import { type Mismatch } from '#project/mismatch';
 import {
   type Choice,
+  type Focus,
   type Node,
   type Nonterminal,
   type Option,
@@ -22,12 +23,14 @@ import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
 import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
+import { type Insertion, insert, insertion } from './Insertion.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
 import { type Move } from './Move.js';
 import { Route } from './Route.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
+import { Steps } from './Steps.js';
 import { write, Writer } from './Writer.js';
 
 export const members: unique symbol = Symbol('members');
@@ -41,6 +44,8 @@ export namespace Union {
     parse(input: string): Result<Node, Mismatch>;
 
     [entry](way: Entries.Way): readonly [Move, Codec<Node>];
+
+    [insertion](index: number): Insertion;
   }
 
   export interface Targets<A extends Node> {
@@ -130,6 +135,36 @@ export class Union<A extends Node> {
 
   [narrow](way: Entries.Way): Entries.Narrowed<Union<Node>> {
     return { step: () => Optional.id(), grammar: this.#entering(way) };
+  }
+
+  [insert]<T extends Node>(
+    place: Focus<T, Node>,
+    index: number,
+    slots: Slots
+  ): Writer.Place<T, Insertion.Site> {
+    return {
+      modify: update =>
+        place.modify(holder =>
+          this.#junction
+            .along(holder, taken =>
+              taken
+                .path()
+                .optic(slots)
+                .andThen(Steps.repetition())
+                .modify(
+                  Morphism.of(
+                    list =>
+                      update({
+                        list,
+                        insertion: taken.target()[insertion](index),
+                      }).list
+                  )
+                )
+                .apply(holder)
+            )
+            .getOr(holder)
+        ),
+    };
   }
 
   [route](target: Routing.Target): Junction<Found> {

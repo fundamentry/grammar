@@ -10,12 +10,15 @@ import {
   gaps,
   Junction,
   members,
+  type Insertion,
+  insert,
   Misfit,
   narrow,
   type Entries,
   occurrences,
   Route,
   type Routing,
+  type Slots,
   union,
   Union,
   write,
@@ -154,6 +157,14 @@ export class Rules<
 
   [narrow](way: Entries.Way): Entries.Narrowed<Union<Node>> {
     return this.#union[narrow](way);
+  }
+
+  [insert]<T extends Node>(
+    place: Focus<T, Node>,
+    index: number,
+    slots: Slots
+  ): Writer.Place<T, Insertion.Site> {
+    return this.#union[insert](place, index, slots);
   }
 
   protected forwarded(): Union<Rule.Selected<R[number]>> {

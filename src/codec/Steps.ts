@@ -81,13 +81,16 @@ export class Steps {
 
   static element(index: number): Steps.Step {
     return Optional.id<Node>()
-      .andThen(
-        Prism.fromPredicate(
-          node => node instanceof Repetition,
-          () => undefined
-        )
-      )
+      .andThen(Steps.repetition())
       .andThen(Repetition.at(index));
+  }
+
+  static repetition(): Prism<Node, Repetition<Node, Node>, undefined> {
+    return Prism.fromPredicate(
+      (node: Node): node is Repetition<Node, Node> =>
+        node instanceof Repetition,
+      () => undefined
+    );
   }
 
   static listed(): Steps.Step {

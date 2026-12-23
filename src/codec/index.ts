@@ -6,6 +6,7 @@ export { Displacement } from './Displacement.js';
 export { Entries, narrow } from './Entries.js';
 export { Forwarding } from './Forwarding.js';
 export { type Found } from './Found.js';
+export { Insertion, insert } from './Insertion.js';
 export { Items } from './Items.js';
 export { Misfit } from './Misfit.js';
 export { Junction } from './Junction.js';

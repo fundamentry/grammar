@@ -1,4 +1,4 @@
-import { assert, describe, expect, expectTypeOf, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
   Absent,
@@ -13,6 +13,8 @@ import {
   alphabet,
   CharacterSet,
   type Codec,
+  insert,
+  type Insertion,
   members,
   Misfit,
   preset,
@@ -334,6 +336,23 @@ describe('Rules', () => {
           Nonterminal<'DIGIT', Character> | Nonterminal<'ALPHA', Character>
         >
       >();
+    });
+  });
+
+  describe('insert', () => {
+    it('must leave the nodes of its rules as they are, holding no list', () => {
+      const update = vi.fn((site: Insertion.Site) => site);
+      const tree = parsed('a1');
+
+      Rule.any(DIGIT, ALPHA)
+        [insert](
+          Focus.of(tree, (node): node is Node => node !== tree),
+          0,
+          Slots.fill
+        )
+        .modify(update);
+
+      expect(update).not.toHaveBeenCalled();
     });
   });
 

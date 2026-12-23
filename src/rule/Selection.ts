@@ -14,6 +14,8 @@ import {
   type Defaults,
   Displaced,
   Entries,
+  insert,
+  type Insertion,
   Settlement,
   type Displacement,
   type Items,
@@ -129,6 +131,44 @@ export namespace Selection {
     list<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Option<Repetition<E, S>>, D>
     ): Selection.Any<T, Repetition<E, S>>;
+
+    insert<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number,
+      element: E
+    ): T;
+
+    insert<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number,
+      text: string
+    ): Codec.Parsed<T>;
+
+    insert<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number,
+      element: E | string
+    ): T | Codec.Parsed<T>;
+
+    append<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      element: E
+    ): T;
+
+    append<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      text: string
+    ): Codec.Parsed<T>;
+
+    prepend<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      element: E
+    ): T;
+
+    prepend<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      text: string
+    ): Codec.Parsed<T>;
   }
 
   export type Keeping<
@@ -145,6 +185,12 @@ export namespace Selection {
     [preset](text: string): Defaults.Presets;
 
     [narrow](way: Entries.Way): Entries.Narrowed<Grammar<Node>>;
+
+    [insert]<T extends Node>(
+      place: Focus<T, Node>,
+      index: number,
+      slots: Slots
+    ): Writer.Place<T, Insertion.Site>;
 
     [write]<T extends Node>(
       place: Focus<T, Node>,
@@ -437,110 +483,79 @@ export class Selection<
   }
 
   insert<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     index: number,
     element: E
   ): T;
 
   insert<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     index: number,
     text: string
   ): Codec.Parsed<T>;
 
   insert<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     index: number,
     element: E | string
   ): T | Codec.Parsed<T>;
 
-  insert<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
-    index: number,
-    element: E | string
-  ): T | Codec.Parsed<T> {
-    const separators = this.#grammar.separators().map(separator =>
-      separator.shortest().match({
-        onSuccess: value => value,
-        onFailure: error => {
-          throw new RangeError(
-            `Cannot separate an inserted element: ${String(error)}`
-          );
-        },
-      })
+  insert(index: number, element: Node | string): T | Codec.Parsed<T> {
+    const place = this.#grammar[insert](
+      this.#path(Slots.fill),
+      index,
+      Slots.fill
     );
 
-    const place = this.#path(Slots.fill).focus(this.#grammar.optic());
-    const head = this.#grammar.head();
-    const item = this.#grammar.element();
-
-    const demoted = (list: Repetition<E, S>): Codec.Parsed<Repetition<E, S>> =>
-      Maybe.from(list.elements().at(1)).match({
-        onPresent: former =>
-          item.parse(String(former)).map(value => list.with(1, value)),
-        onAbsent: () => new Success(list),
-      });
-
-    const placed = (list: Repetition<E, S>, value: E) => {
-      const count = list.elements().length;
-      const gap =
-        this.#grammar.separating(count + 1) - this.#grammar.separating(count);
-      const inserted = list.inserted(index, value, separators.slice(0, gap));
-
-      return list.position(index) === 0
-        ? demoted(inserted)
-        : new Success(inserted);
-    };
-
-    const parsed = (list: Repetition<E, S>, text: string) =>
-      (list.position(index) === 0 ? head : item).parse(text);
-
     return typeof element === 'string'
-      ? new Writer<Repetition<E, S>>(list =>
-          parsed(list, element).flatMap(value => placed(list, value))
+      ? new Writer<Insertion.Site>(site =>
+          site.insertion
+            .text(site.list, element)
+            .map(list => ({ ...site, list }))
         ).write(place)
-      : place.modify(list =>
-          placed(list, element).match({
-            onSuccess: inserted => inserted,
+      : place.modify(site => ({
+          ...site,
+          list: site.insertion.node(site.list, element).match({
+            onSuccess: list => list,
             onFailure: mismatch => {
               throw new RangeError(
                 `Cannot demote the head: ${String(mismatch)}`
               );
             },
-          })
-        );
+          }),
+        }));
   }
 
   append<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     element: E
   ): T;
 
   append<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     text: string
   ): Codec.Parsed<T>;
 
-  append<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
-    element: E | string
+  append(
+    this: Selection.Any<T, Repetition<Node, Node>, D>,
+    element: Node | string
   ): T | Codec.Parsed<T> {
     return this.insert(Infinity, element);
   }
 
   prepend<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     element: E
   ): T;
 
   prepend<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
+    this: Selection.Any<T, Repetition<E, S>, D>,
     text: string
   ): Codec.Parsed<T>;
 
-  prepend<E extends Node, S extends Node = never>(
-    this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
-    element: E | string
+  prepend(
+    this: Selection.Any<T, Repetition<Node, Node>, D>,
+    element: Node | string
   ): T | Codec.Parsed<T> {
     return this.insert(0, element);
   }

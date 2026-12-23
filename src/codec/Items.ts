@@ -13,8 +13,10 @@ import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Entries, entry, narrow } from './Entries.js';
 import { type Found } from './Found.js';
+import { type Insertion, insert, insertion } from './Insertion.js';
 import { type Junction } from './Junction.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
+import { Steps } from './Steps.js';
 import { type members, type Union } from './Union.js';
 import { write, Writer } from './Writer.js';
 
@@ -67,6 +69,23 @@ export class Items<A extends Node> implements Routing {
           )
         ),
       grammar: new Items(head, element),
+    };
+  }
+
+  [insert]<T extends Node>(
+    place: Focus<T, Node>,
+    index: number
+  ): Writer.Place<T, Insertion.Site> {
+    const lists = place.focus(Steps.repetition());
+    const codec = (list: Node) =>
+      this.#head.is(list) ? this.#head : this.#element;
+
+    return {
+      modify: update =>
+        lists.modify(
+          list =>
+            update({ list, insertion: codec(list)[insertion](index) }).list
+        ),
     };
   }
 

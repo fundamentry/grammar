@@ -1,4 +1,4 @@
-import { assert, describe, expect, expectTypeOf, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
@@ -15,7 +15,7 @@ import {
   type Node,
   Nonterminal,
   Option,
-  type Sequence,
+  Sequence,
 } from '#project/tree';
 
 import { CharacterSet } from './CharacterSet.js';
@@ -23,6 +23,7 @@ import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
 import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
+import { type Insertion, insert, insertion } from './Insertion.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
 import { Move } from './Move.js';
@@ -30,7 +31,7 @@ import { Route } from './Route.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
-import { write } from './Writer.js';
+import { write, Writer } from './Writer.js';
 
 class Exposed extends Codec<Node> {
   static readonly build = Codec.builder;
@@ -80,6 +81,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
       new Union(new Junction(targets[members]().map(within)), targets.optic()),
     [occurrences]: target => [Exposed.found(target)],
     [entry]: way => Exposed.found(rule)[entry](way),
+    [insertion]: index => Exposed.found(rule)[insertion](index),
   };
 
   return rule;
@@ -484,6 +486,79 @@ describe('Union', () => {
 
       it('must type the union by the part at the index', () => {
         expectTypeOf(both().elements().at(1)).toEqualTypeOf<Union<Character>>();
+      });
+    });
+
+    describe('insert', () => {
+      const comma = build.literal(',');
+      const earlyList = Exposed.holding(
+        member('early list', /^$/u),
+        build
+          .list(build.character(['a', 'm']), comma, build.character(['a', 'm']))
+          .many()
+      );
+      const anyList = Exposed.holding(
+        member('any list', /^$/u),
+        build
+          .list(build.character(['a', 'z']), comma, build.character(['a', 'z']))
+          .many()
+      );
+
+      const lists = () =>
+        new Union(
+          new Junction([
+            Route.to<Union.Member>(earlyList).after(choice(0)),
+            Route.to<Union.Member>(anyList).after(choice(1)),
+          ]),
+          Prism.fromPredicate(
+            (node: Node): node is Nonterminal<string, Node> =>
+              node instanceof Nonterminal,
+            () => undefined
+          )
+        ).elements();
+
+      const appended = (tree: Node, text: string) =>
+        new Writer<Insertion.Site>(site =>
+          site.insertion.text(site.list, text).map(list => ({ ...site, list }))
+        ).write(
+          lists()[insert](
+            Focus.of(tree, (node): node is Node => node instanceof Choice),
+            Infinity,
+            Slots.fill
+          )
+        );
+
+      it('must insert into the list of the member the tree holds', () => {
+        const result = appended(holding(0, earlyList, 'a'), 'b');
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('a,b');
+      });
+
+      it('must refuse what the list of the member the tree holds refuses', () => {
+        expect(appended(holding(0, earlyList, 'a'), 'z').ok()).toBe(false);
+      });
+
+      it('must insert where the tree holds a member whose list accepts it', () => {
+        const result = appended(holding(1, anyList, 'a'), 'z');
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('a,z');
+      });
+
+      it('must leave a node no route leads from as it is', () => {
+        const update = vi.fn((site: Insertion.Site) => site);
+        const tree = new Sequence([]);
+
+        lists()
+          [insert](
+            Focus.of(tree, (node): node is Node => node === tree),
+            0,
+            Slots.fill
+          )
+          .modify(update);
+
+        expect(update).not.toHaveBeenCalled();
       });
     });
 

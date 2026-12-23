@@ -50,6 +50,7 @@ import { Defaults, preset } from './Defaults.js';
 import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
+import { Insertion, insert, insertion } from './Insertion.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
 import { type Move } from './Move.js';
@@ -61,6 +62,7 @@ import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { Separating } from './Separating.js';
+import { Steps } from './Steps.js';
 import { members, Union } from './Union.js';
 import { write, Writer } from './Writer.js';
 
@@ -326,6 +328,29 @@ export class Codec<in out Value extends Node> {
     return { step: slots => move.step(slots), grammar: part };
   }
 
+  [insertion](index: number): Insertion {
+    return new Insertion(
+      index,
+      this.#separators(),
+      this.#entered(Entries.item(0)),
+      this.#part(0),
+      count => this.#separating(count)
+    );
+  }
+
+  [insert]<T extends Node>(
+    place: Focus<T, Node>,
+    index: number
+  ): Writer.Place<T, Insertion.Site> {
+    const lists = place.focus(Steps.repetition());
+    const site = this[insertion](index);
+
+    return {
+      modify: update =>
+        lists.modify(list => update({ list, insertion: site }).list),
+    };
+  }
+
   [route](target: Routing.Target): Junction<Found> {
     return this.#routed.get(
       target,
@@ -448,10 +473,7 @@ export class Codec<in out Value extends Node> {
   separators<A extends Node, S extends Node>(
     this: Codec<Repetition<A, S>>
   ): readonly Codec<S>[] {
-    return new Parts(this.#expression)
-      .from(1)
-      .slice(0, 1)
-      .map(part => new Codec<S>(part));
+    return this.#separators();
   }
 
   head<A extends Node, S extends Node = never>(
@@ -464,7 +486,7 @@ export class Codec<in out Value extends Node> {
     this: Codec<Repetition<A, S>>,
     count: number
   ): number {
-    return this.#expression.accept(new Separating(), count);
+    return this.#separating(count);
   }
 
   items<A extends Node, S extends Node = never>(
@@ -546,6 +568,17 @@ export class Codec<in out Value extends Node> {
     const [, part] = way(Codec.#entries, this.#expression);
 
     return new Codec(part);
+  }
+
+  #separators<Part extends Node>(): readonly Codec<Part>[] {
+    return new Parts(this.#expression)
+      .from(1)
+      .slice(0, 1)
+      .map(part => new Codec<Part>(part));
+  }
+
+  #separating(count: number): number {
+    return this.#expression.accept(new Separating(), count);
   }
 
   #part<Part extends Node>(index: number): Codec<Part> {

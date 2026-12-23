@@ -2178,6 +2178,44 @@ describe('Selection', () => {
         ).toEqual(['b']);
       });
 
+      it('must append to the list the tree has, by its grammar', () => {
+        const appended = lists('&a,b').append('c');
+
+        assert(appended.ok());
+        expect(String(appended.value())).toBe('&a,b,c');
+        expect(lists('&a,b').append('z').ok()).toBe(false);
+      });
+
+      it('must append where the tree has a list that accepts it', () => {
+        const appended = lists('&a,z').append('y');
+
+        assert(appended.ok());
+        expect(String(appended.value())).toBe('&a,z,y');
+      });
+
+      it('must insert and prepend into the list the tree has', () => {
+        const inserted = lists('&a,b').insert(1, 'c');
+        const prepended = lists('&a,b').prepend('c');
+
+        assert(inserted.ok());
+        assert(prepended.ok());
+        expect(String(inserted.value())).toBe('&a,c,b');
+        expect(String(prepended.value())).toBe('&c,a,b');
+      });
+
+      it('must insert a node into the list the tree has', () => {
+        const [c] = lists('&c').first().values();
+
+        assert(c);
+        expect(String(lists('&a,b').append(c))).toBe('&a,b,c');
+      });
+
+      it('must type the insertions by the tree', () => {
+        expectTypeOf(lists('&a').append('c')).toEqualTypeOf<
+          Codec.Parsed<Rule.Value<typeof HELD>>
+        >();
+      });
+
       it('must type the elements by the lists', () => {
         expectTypeOf(lists('&a').first().find()).toEqualTypeOf<
           Maybe<Character>
