@@ -81,7 +81,9 @@ export namespace Selection {
 
     keeping(...parts: readonly Rule.Any[]): Selection.Any<T, A, Displacement>;
 
-    where(predicate: (value: A) => boolean): Selection.Any<T, A, D>;
+    where(
+      predicate: (value: A, index: number, values: readonly A[]) => boolean
+    ): Selection.Any<T, A, D>;
 
     to<Name extends string, Elements extends Node>(
       rule: Production<Name, Elements>
@@ -567,7 +569,11 @@ export class Selection<
     return this.insert(0, element);
   }
 
-  where(predicate: (value: A) => boolean): Selection<T, A, G, D> {
+  where(
+    predicate: (value: A, index: number, values: readonly A[]) => boolean
+  ): Selection<T, A, G, D> {
+    const passed = new Set<Node>(this.values().toArray().filter(predicate));
+
     const passing = (step: (slots: Slots) => Steps.Step) => (slots: Slots) => {
       const values = Optional.id<Node>()
         .andThen(step(slots))
@@ -576,7 +582,7 @@ export class Selection<
       return Prism.fromPredicate(
         (node: Node): node is Node =>
           values.preview(node).match({
-            onSuccess: predicate,
+            onSuccess: value => passed.has(value),
             onFailure: () => false,
           }),
         () => undefined

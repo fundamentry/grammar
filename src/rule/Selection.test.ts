@@ -2411,6 +2411,50 @@ describe('Selection', () => {
       });
     });
 
+    it('must pass each value its index and all the values, in document order', () => {
+      const seen: [string, number, string[]][] = [];
+
+      DIGIT.in(parsed(PORT, 'h:123')).where((digit, index, digits) => {
+        seen.push([String(digit), index, digits.map(String)]);
+
+        return true;
+      });
+
+      expect(seen).toEqual([
+        ['1', 0, ['1', '2', '3']],
+        ['2', 1, ['1', '2', '3']],
+        ['3', 2, ['1', '2', '3']],
+      ]);
+    });
+
+    it('must narrow to the values that pass by their position', () => {
+      const set = DIGIT.in(parsed(PORT, 'h:123'))
+        .where((_, index, digits) => index === digits.length - 1)
+        .set('9');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('h:129');
+    });
+
+    it('must step from the values that pass by their position', () => {
+      const PAIR = new Rule('pair', codec =>
+        codec.sequence(DIGIT, codec.literal('='), DIGIT)
+      );
+
+      const PAIRS = new Rule('pairs', codec =>
+        codec.list(PAIR, codec.literal('&'), PAIR).many()
+      );
+
+      const set = PAIR.in(parsed(PAIRS, '1=2&3=4'))
+        .where((_, index) => index === 0)
+        .elements()
+        .at(2)
+        .set('9');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('1=9&3=4');
+    });
+
     it('must narrow to the values that pass', () => {
       expect(
         DIGIT.in(parsed(PORT, 'h:123'))
