@@ -126,7 +126,7 @@ describe('Rules', () => {
     });
 
     it('must keep its name and the nodes of its rules', () => {
-      const restricted = DIGIT.as('digit').restricted('7');
+      const restricted = Rule.any(DIGIT).as('digit').restricted('7');
       const seven = restricted.parse('7');
 
       assert(seven.ok());
@@ -153,7 +153,8 @@ describe('Rules', () => {
 
       assert(pair.ok());
 
-      const letter = PAIR.as('pair')
+      const letter = Rule.any(PAIR)
+        .as('pair')
         .restricted(['0', '9'], ['a', 'm'])
         .in(pair.value())
         .to(ALPHA);
@@ -307,8 +308,8 @@ describe('Rules', () => {
     });
 
     it('must parse as the rule it names', () => {
-      expect(DIGIT.as('digit').parse('7')).toEqual(DIGIT.parse('7'));
-      expect(DIGIT.as('digit').parse('a')).toEqual(DIGIT.parse('a'));
+      expect(Rule.any(DIGIT).as('digit').parse('7')).toEqual(DIGIT.parse('7'));
+      expect(Rule.any(DIGIT).as('digit').parse('a')).toEqual(DIGIT.parse('a'));
     });
 
     it('must report the mismatch that reached furthest', () => {

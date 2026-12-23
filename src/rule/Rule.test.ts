@@ -52,7 +52,7 @@ describe('Rule', () => {
   });
 
   describe('as', () => {
-    it('must name a union of the rule', () => {
+    it('must name the rule otherwise', () => {
       expect(DIGIT.as('digit').name()).toBe('digit');
     });
 

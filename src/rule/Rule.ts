@@ -14,6 +14,7 @@ import {
 import { type Node, Nonterminal } from '#project/tree';
 
 import { Production } from './Production.js';
+import { Renamed } from './Renamed.js';
 import { Restricted } from './Restricted.js';
 import { Rules } from './Rules.js';
 import { type reach, type Selection } from './Selection.js';
@@ -86,10 +87,8 @@ export class Rule<
     return this.#name;
   }
 
-  as<const N extends string>(
-    name: N
-  ): Rules<readonly [Rule<Name, Elements>], N> {
-    return new Rules<readonly [Rule<Name, Elements>], N>([this], name);
+  as<const N extends string>(name: N): Renamed<N, Name, Elements> {
+    return new Renamed(this, name);
   }
 
   node(elements: Elements): Nonterminal<Name, Elements> {

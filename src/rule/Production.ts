@@ -19,7 +19,7 @@ export abstract class Production<
   const Name extends string,
   Elements extends Node,
 > extends Codec<Nonterminal<Name, Elements>> {
-  abstract name(): Name;
+  abstract name(): string;
 
   abstract rule(): Nonterminal.Rule<Name>;
 
