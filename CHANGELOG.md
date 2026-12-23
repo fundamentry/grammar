@@ -1,3 +1,16 @@
+## 14.1.0
+
+### 🚀 Features
+
+- narrow a union to its members' parts ([b8f9c5a](https://github.com/fundamentry/grammar/commit/b8f9c5a))
+- step into the parts of several rules ([fcb1aef](https://github.com/fundamentry/grammar/commit/fcb1aef))
+- select list elements of several rules ([2c5cd52](https://github.com/fundamentry/grammar/commit/2c5cd52))
+- insert into the lists of several rules ([c7521f4](https://github.com/fundamentry/grammar/commit/c7521f4))
+
+### 🩹 Fixes
+
+- stop pruning at a list's least item ([dfaf7af](https://github.com/fundamentry/grammar/commit/dfaf7af))
+
 # 14.0.0
 
 ### 🚀 Features
