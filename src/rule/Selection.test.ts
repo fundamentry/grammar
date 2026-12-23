@@ -2026,6 +2026,14 @@ describe('Selection', () => {
       ).toBe('&b');
     });
 
+    it('must leave the one empty item a list keeps at least', () => {
+      expect(String(removed(PAIR.in(parsed(FORM, 'a')).prune()))).toBe('');
+    });
+
+    it('must leave the one empty item when it empties every item', () => {
+      expect(String(removed(PAIR.in(parsed(FORM, 'a&b')).prune()))).toBe('');
+    });
+
     it('must switch instead of emptying a list item that holds a part it keeps', () => {
       expect(
         String(

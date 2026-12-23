@@ -593,6 +593,18 @@ describe('Focus', () => {
       );
     });
 
+    it('must stop once dropping the emptied items changes no text', () => {
+      const tree = new Repetition([new Option(digit(A))], []);
+      const least = (node: Node) =>
+        new Success(
+          node instanceof Repetition && node.elements().length === 0
+            ? new Repetition([new Option()], [])
+            : node
+        );
+
+      expect(String(removed(Focus.of(tree, isFirst).prune(least)))).toBe('');
+    });
+
     it('must refuse what it cannot remove', () => {
       const tree = new Sequence([digit(A)]);
 

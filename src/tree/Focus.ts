@@ -249,7 +249,9 @@ export class Focus<T extends Node, A> extends View<A> {
       return items.size > 0
         ? Focus.of(tree, (node): node is Node => items.has(node))
             .remove(settle, rescue)
-            .flatMap(sweep)
+            .flatMap(swept =>
+              String(swept) === String(tree) ? new Success(tree) : sweep(swept)
+            )
         : new Success(tree);
     };
 
