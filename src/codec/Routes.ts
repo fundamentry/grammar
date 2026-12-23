@@ -3,9 +3,8 @@ import { type UnicodeScalarValue } from '@fundamentry/scalar';
 import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
 
-import { Move } from './Move.js';
+import { type Entries } from './Entries.js';
 import { Route } from './Route.js';
-import { type Steps } from './Steps.js';
 
 export namespace Routes {
   export interface Target extends Route.Target {
@@ -13,10 +12,6 @@ export namespace Routes {
   }
 
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
-
-  export type Fallbacks = (
-    expression: Expression<UnicodeScalarValue>
-  ) => Steps.Fallback;
 
   export type Finding<in R, out F> = (
     target: R,
@@ -40,17 +35,17 @@ export class Routes<
 > {
   readonly #targets: readonly R[];
 
-  readonly #fallbacks: Routes.Fallbacks;
+  readonly #entries: Entries;
 
   readonly #found: Routes.Finding<R, F>;
 
   constructor(
     targets: readonly R[],
-    fallbacks: Routes.Fallbacks,
+    entries: Entries,
     found: Routes.Finding<R, F>
   ) {
     this.#targets = targets;
-    this.#fallbacks = fallbacks;
+    this.#entries = entries;
     this.#found = found;
   }
 
@@ -76,41 +71,16 @@ export class Routes<
     return [];
   }
 
-  concatenation(
-    elements: readonly Expression<UnicodeScalarValue>[],
-    { rules }: Routes.Visit
-  ): readonly Route<F>[] {
-    return elements.flatMap((element, index) =>
-      this.#visit(element, rules).map(route =>
-        route.after(Move.sequence(index))
-      )
-    );
+  concatenation(_: unknown, visit: Routes.Visit): readonly Route<F>[] {
+    return this.#inward(visit);
   }
 
-  alternation(
-    alternatives: Expression.Alternatives<UnicodeScalarValue>,
-    { rules }: Routes.Visit
-  ): readonly Route<F>[] {
-    return alternatives.flatMap((alternative, index) =>
-      this.#visit(alternative, rules).map(route =>
-        route.after(
-          Move.choice(
-            index,
-            this.#fallbacks(alternative),
-            alternatives.map(other => this.#fallbacks(other))
-          )
-        )
-      )
-    );
+  alternation(_: unknown, visit: Routes.Visit): readonly Route<F>[] {
+    return this.#inward(visit);
   }
 
-  optional(
-    element: Expression<UnicodeScalarValue>,
-    { rules }: Routes.Visit
-  ): readonly Route<F>[] {
-    return this.#visit(element, rules).map(route =>
-      route.after(Move.option(this.#fallbacks(element)))
-    );
+  optional(_: unknown, visit: Routes.Visit): readonly Route<F>[] {
+    return this.#inward(visit);
   }
 
   repetition(): readonly Route<F>[] {
@@ -130,7 +100,7 @@ export class Routes<
   }
 
   rule(
-    element: Expression<UnicodeScalarValue>,
+    _: unknown,
     rule: Nonterminal.Rule<string>,
     { rules, at }: Routes.Visit
   ): readonly Route<F>[] {
@@ -140,9 +110,7 @@ export class Routes<
 
     return rules.has(rule)
       ? []
-      : this.#visit(element, new Set(rules).add(rule)).map(route =>
-          route.after(Move.rule(rule))
-        );
+      : this.#inward({ rules: new Set(rules).add(rule), at });
   }
 
   reference(
@@ -150,6 +118,14 @@ export class Routes<
     { rules }: Routes.Visit
   ): readonly Route<F>[] {
     return this.#visit(target(), rules);
+  }
+
+  #inward({ rules, at }: Routes.Visit): readonly Route<F>[] {
+    return this.#entries
+      .from(at)
+      .flatMap(([move, part]) =>
+        this.#visit(part, rules).map(route => route.after(move))
+      );
   }
 
   #visit(

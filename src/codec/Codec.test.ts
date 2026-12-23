@@ -22,6 +22,7 @@ import {
 import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
+import { entry } from './Entries.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { members, Union } from './Union.js';
@@ -927,6 +928,27 @@ describe('Codec', () => {
 
       assert(parsed.ok());
       expect(parsed.value()).toEqual(character('5'));
+    });
+  });
+
+  describe('entry', () => {
+    it('must enter a part with the grammar of the part', () => {
+      const [move, part] = build.sequence(digit, letter)[entry](1);
+
+      expect(String(move)).toBe('sequence[1]');
+      expect(parse(part, 'a').ok()).toBe(true);
+      expect(parse(part, '1').ok()).toBe(false);
+    });
+
+    it('must enter the body of a rule by the rule', () => {
+      const [move, part] = Exposed.rule(member(), letter)[entry](0);
+
+      expect(String(move)).toBe('target');
+      expect(parse(part, 'a').ok()).toBe(true);
+    });
+
+    it('must refuse an index it has no entry at', () => {
+      expect(() => digit[entry](0)).toThrow(new RangeError('No entry at 0'));
     });
   });
 

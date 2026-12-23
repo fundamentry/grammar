@@ -1,0 +1,91 @@
+import { type UnicodeScalarValue } from '@fundamentry/scalar';
+
+import { type Expression } from '#project/expression';
+import { type Nonterminal } from '#project/tree';
+
+import { Move } from './Move.js';
+import { type Steps } from './Steps.js';
+
+export const entry: unique symbol = Symbol('entry');
+
+export namespace Entries {
+  export type Fallbacks = (
+    expression: Expression<UnicodeScalarValue>
+  ) => Steps.Fallback;
+
+  export type Entry = readonly [Move, Expression<UnicodeScalarValue>];
+}
+
+export class Entries implements Expression.Visitor<
+  UnicodeScalarValue,
+  undefined,
+  readonly Entries.Entry[]
+> {
+  readonly #fallbacks: Entries.Fallbacks;
+
+  constructor(fallbacks: Entries.Fallbacks) {
+    this.#fallbacks = fallbacks;
+  }
+
+  from(expression: Expression<UnicodeScalarValue>): readonly Entries.Entry[] {
+    return expression.accept(this, undefined);
+  }
+
+  at(expression: Expression<UnicodeScalarValue>, index: number): Entries.Entry {
+    const found = this.from(expression)[index];
+
+    if (!found) throw new RangeError(`No entry at ${String(index)}`);
+
+    return found;
+  }
+
+  terminal(): readonly Entries.Entry[] {
+    return [];
+  }
+
+  concatenation(
+    elements: readonly Expression<UnicodeScalarValue>[]
+  ): readonly Entries.Entry[] {
+    return elements.map((element, index) => [Move.sequence(index), element]);
+  }
+
+  alternation(
+    alternatives: Expression.Alternatives<UnicodeScalarValue>
+  ): readonly Entries.Entry[] {
+    const fallbacks = alternatives.map(other => this.#fallbacks(other));
+
+    return alternatives.map((alternative, index) => [
+      Move.choice(index, this.#fallbacks(alternative), fallbacks),
+      alternative,
+    ]);
+  }
+
+  optional(element: Expression<UnicodeScalarValue>): readonly Entries.Entry[] {
+    return [[Move.option(this.#fallbacks(element)), element]];
+  }
+
+  repetition(): readonly Entries.Entry[] {
+    return [];
+  }
+
+  separated(): readonly Entries.Entry[] {
+    return [];
+  }
+
+  label(element: Expression<UnicodeScalarValue>): readonly Entries.Entry[] {
+    return this.from(element);
+  }
+
+  rule(
+    element: Expression<UnicodeScalarValue>,
+    rule: Nonterminal.Rule<string>
+  ): readonly Entries.Entry[] {
+    return [[Move.rule(rule), element]];
+  }
+
+  reference(
+    target: () => Expression<UnicodeScalarValue>
+  ): readonly Entries.Entry[] {
+    return this.from(target());
+  }
+}

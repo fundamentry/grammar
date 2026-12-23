@@ -48,10 +48,12 @@ import { CharacterClass } from './CharacterClass.js';
 import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Defaults, preset } from './Defaults.js';
 import { Emptiable } from './Emptiable.js';
+import { Entries, entry } from './Entries.js';
 import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
+import { type Move } from './Move.js';
 import { Occurrences } from './Occurrences.js';
 import { Parts } from './Parts.js';
 import { Repertoire } from './Repertoire.js';
@@ -101,6 +103,8 @@ export class Codec<in out Value extends Node> {
   #parser?: Parser<UnicodeScalarValue>;
 
   #printer?: Printer<UnicodeScalarValue>;
+
+  static readonly #entries = new Entries(expression => new Codec(expression));
 
   static readonly #found = new Cache<
     Routing.Target,
@@ -309,6 +313,12 @@ export class Codec<in out Value extends Node> {
 
   [preset](text: string): Defaults.Presets {
     return new Map([[this.#expression, text]]);
+  }
+
+  [entry](index: number): readonly [Move, Codec<Node>] {
+    const [move, part] = Codec.#entries.at(this.#expression, index);
+
+    return [move, new Codec(part)];
   }
 
   [route](target: Routing.Target): Junction<Found> {
@@ -550,11 +560,7 @@ export class Codec<in out Value extends Node> {
   static #routes<R extends Routing.Target>(
     targets: readonly R[]
   ): Routes<R, Found> {
-    return new Routes(
-      targets,
-      expression => new Codec(expression),
-      Codec.#finding
-    );
+    return new Routes(targets, Codec.#entries, Codec.#finding);
   }
 
   static #finding(

@@ -27,6 +27,7 @@ import {
   Sequence,
 } from '#project/tree';
 
+import { Entries } from './Entries.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { Slots } from './Slots.js';
@@ -66,7 +67,7 @@ const found = new Nonterminal(TARGET, A);
 const routes = (expression: Expression<UnicodeScalarValue>) =>
   new Routes(
     [TARGET],
-    () => fallback(new Failure(new Named('default'))),
+    new Entries(() => fallback(new Failure(new Named('default')))),
     itself
   ).from(expression);
 
@@ -88,7 +89,7 @@ describe('Routes', () => {
 
       const [route, ...others] = new Routes(
         [STANDING],
-        () => fallback(new Failure(new Named('default'))),
+        new Entries(() => fallback(new Failure(new Named('default')))),
         itself
       ).from(new Concatenation([letter, target]));
 
@@ -131,7 +132,7 @@ describe('Routes', () => {
     it('must create the alternative from its default', () => {
       const [route] = new Routes(
         [TARGET],
-        () => fallback(new Success(found)),
+        new Entries(() => fallback(new Success(found))),
         itself
       ).from(new Alternation([letter, target]));
 
@@ -153,7 +154,7 @@ describe('Routes', () => {
     it('must lead through an option to its value', () => {
       const [route] = new Routes(
         [TARGET],
-        () => fallback(new Success(found)),
+        new Entries(() => fallback(new Success(found))),
         itself
       ).from(new Optional(target));
 
@@ -182,7 +183,7 @@ describe('Routes', () => {
       expect(
         new Routes(
           [TARGET, SECOND],
-          () => fallback(new Failure(new Named('default'))),
+          new Entries(() => fallback(new Failure(new Named('default')))),
           itself
         )
           .from(new Concatenation([target, second]))
@@ -196,7 +197,7 @@ describe('Routes', () => {
       expect(
         new Routes(
           [TARGET, OTHER],
-          () => fallback(new Failure(new Named('default'))),
+          new Entries(() => fallback(new Failure(new Named('default')))),
           itself
         )
           .from(outer)
@@ -256,7 +257,7 @@ describe('Routes', () => {
 
       new Routes(
         [TARGET],
-        () => fallback(new Failure(new Named('default'))),
+        new Entries(() => fallback(new Failure(new Named('default')))),
         (rule, expression) => {
           places.push(expression);
 
@@ -282,7 +283,7 @@ describe('Routes', () => {
     const exclusive = (expression: Expression<UnicodeScalarValue>) =>
       new Routes(
         [TARGET, SECOND],
-        () => fallback(new Failure(new Named('default'))),
+        new Entries(() => fallback(new Failure(new Named('default')))),
         itself
       ).exclusive(expression);
 
