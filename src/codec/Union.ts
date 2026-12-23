@@ -9,7 +9,7 @@ import { RangeSet } from '@fundamentry/range';
 import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Mismatch } from '#project/mismatch';
-import { type Focus, type Node, type Nonterminal } from '#project/tree';
+import { type Node, type Nonterminal } from '#project/tree';
 
 import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
@@ -117,7 +117,7 @@ export class Union<A extends Node> {
   }
 
   [write]<T extends Node>(
-    place: Focus<T, Node>,
+    place: Writer.Place<T>,
     update: (text: string) => string,
     slots: Slots
   ): Misfit.Written<T> {
@@ -127,10 +127,15 @@ export class Union<A extends Node> {
           this.#put(node, taken, update(String(value)), slots)
         )
         .orElse(() =>
-          this.#junction.fitting(node, way =>
-            new Writer<Node, Mismatch | Misfit>(value =>
-              this.#parsed(way, update(String(value)))
-            ).write(Union.#place(node, way, slots))
+          this.#junction.opening(node).map(([entry, rest]) =>
+            new Union(rest, this.#witness)[write](
+              {
+                modify: rewrite =>
+                  entry.optic(slots).modify(Morphism.of(rewrite)).apply(node),
+              },
+              update,
+              slots
+            )
           )
         )
         .orElse(() =>

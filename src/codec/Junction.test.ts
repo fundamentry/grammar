@@ -54,6 +54,14 @@ const optional = (target: Route.Target) =>
     Move.option(fallback(new Success(new Nonterminal(target, character('a')))))
   );
 
+const option = () =>
+  Move.option(
+    fallback(new Success(new Choice(1, new Nonterminal(FIRST, character('a')))))
+  );
+
+const held = (index: number) =>
+  Route.to(FIRST).after(choice(index)).after(option());
+
 const first = Route.to(FIRST).after(choice(0));
 const second = Route.to(SECOND).after(choice(1));
 
@@ -162,6 +170,37 @@ describe('Junction', () => {
         new RangeError("'b' cannot take the place of /option/first")
       );
     });
+
+    it('must create the node along the alternative the missing place is built with', () => {
+      const created = new Nonterminal(FIRST, character('c'));
+
+      expect(
+        among([held(0), held(1)])
+          .optic(Slots.fill)
+          .modify(Morphism.of((): Node => created))
+          .apply(new Option())
+      ).toEqual(new Option(new Choice(1, created)));
+    });
+  });
+
+  describe('opening', () => {
+    it('must open the routes that lack the same place past it', () => {
+      const opened = among([held(0), held(1)]).opening(new Option());
+      const built = new Choice(1, new Nonterminal(FIRST, character('a')));
+
+      assert(opened.present());
+
+      const [entry, rest] = opened.value();
+      const previewed = rest.optic(Slots.edit).preview(built);
+
+      expect(entry).toEqual(Route.to(FIRST).after(option()).path());
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(built.value());
+    });
+
+    it('must open nothing where no route lacks a place', () => {
+      expect(among([first, second]).opening(taken('a'))).toEqual(new Absent());
+    });
   });
 
   describe('or', () => {
@@ -179,6 +218,24 @@ describe('Junction', () => {
           .or(among([second]))
           .targets()
       ).toEqual([FIRST, SECOND]);
+    });
+
+    it('must stay where it was opened', () => {
+      const opened = among([optional(FIRST)]).opening(new Option());
+
+      assert(opened.present());
+
+      const [, rest] = opened.value();
+      const replace = rest
+        .or(among([Route.to(SECOND)]))
+        .optic(Slots.edit)
+        .modify(
+          Morphism.of((): Node => new Nonterminal(SECOND, character('b')))
+        );
+
+      expect(() =>
+        replace.apply(new Nonterminal(FIRST, character('a')))
+      ).toThrow(new RangeError("'b' cannot take the place of /option/first"));
     });
   });
 
@@ -487,6 +544,28 @@ describe('Junction', () => {
           .preview(tree)
           .ok()
       ).toBe(false);
+    });
+
+    it('must stay where it was opened', () => {
+      const opened = among([optional(FIRST)]).opening(new Option());
+
+      assert(opened.present());
+
+      const [, rest] = opened.value();
+      const replace = rest
+        .andThen(target => among([Route.to(NEXT).after(Move.rule(target))]))
+        .optic(Slots.edit)
+        .modify(
+          Morphism.of((): Node => new Nonterminal(SECOND, character('b')))
+        );
+
+      expect(() =>
+        replace.apply(
+          new Nonterminal(FIRST, new Nonterminal(NEXT, character('n')))
+        )
+      ).toThrow(
+        new RangeError("'b' cannot take the place of /option/first/next")
+      );
     });
   });
 });

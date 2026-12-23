@@ -151,23 +151,39 @@ describe('Path', () => {
     });
   });
 
-  describe('fits', () => {
-    it('must fit a tree that takes it', () => {
-      expect(through(choice(1)).fits(new Choice(1, A))).toBe(true);
-    });
-
-    it('must fit a tree that lacks an option on the way', () => {
-      expect(through(option()).fits(new Option())).toBe(true);
-    });
-
-    it('must not fit a tree that takes another alternative on the way', () => {
-      expect(through(choice(1)).fits(new Choice(0, A))).toBe(false);
-    });
-
-    it('must not fit a tree that takes another alternative past an option', () => {
+  describe('opening', () => {
+    it('must part past the option a tree lacks', () => {
       expect(
-        through(option(), choice(1)).fits(new Option(new Choice(0, A)))
-      ).toBe(false);
+        through(Move.sequence(1), option(), choice(1)).opening(
+          new Sequence([A, new Option()])
+        )
+      ).toEqual(
+        new Present([through(Move.sequence(1), option()), through(choice(1))])
+      );
+    });
+
+    it('must part at the first option a tree lacks', () => {
+      expect(through(option(), option()).opening(new Option())).toEqual(
+        new Present([through(option()), through(option())])
+      );
+    });
+
+    it('must find no opening in a tree that takes it', () => {
+      expect(through(choice(1)).opening(new Choice(1, A))).toEqual(
+        new Absent()
+      );
+    });
+
+    it('must find no opening in a tree that takes another alternative on the way', () => {
+      expect(through(choice(1)).opening(new Choice(0, A))).toEqual(
+        new Absent()
+      );
+    });
+
+    it('must find no opening in a tree that takes another alternative past an option', () => {
+      expect(
+        through(option(), choice(1)).opening(new Option(new Choice(0, A)))
+      ).toEqual(new Absent());
     });
   });
 

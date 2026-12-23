@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { Failure } from '@fundamentry/coproduct';
+import { Absent, Failure, Present } from '@fundamentry/coproduct';
 import { UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { Named } from '#project/expectation';
-import { Character, type Node, Nonterminal } from '#project/tree';
+import {
+  Character,
+  Choice,
+  type Node,
+  Nonterminal,
+  Option,
+} from '#project/tree';
 
 import { Move } from './Move.js';
 import { Path } from './Path.js';
@@ -63,6 +69,22 @@ describe('Route', () => {
       );
       expect(route.target()).toBe(next);
       expect(String(route)).toBe('/sequence[1]/target/next');
+    });
+  });
+
+  describe('opening', () => {
+    it('must keep its target past the place a tree lacks', () => {
+      const option = Move.option(fallback(new Failure(new Named('default'))));
+
+      expect(through(option, Move.sequence(1)).opening(new Option())).toEqual(
+        new Present([Path.empty.after(option), through(Move.sequence(1))])
+      );
+    });
+
+    it('must find no opening in a tree that takes it', () => {
+      expect(through(choice(0)).opening(new Choice(0, A))).toEqual(
+        new Absent()
+      );
     });
   });
 

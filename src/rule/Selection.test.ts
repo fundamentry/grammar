@@ -329,6 +329,65 @@ describe('Selection', () => {
       });
     });
 
+    describe('in a missing place that only some alternatives can hold', () => {
+      const NAME = new Rule('name', () => DIGIT.oneOrMore());
+
+      const VALUE = new Rule('value', () => DIGIT.many());
+
+      const PAIR = new Rule('pair', codec =>
+        codec
+          .sequence(NAME, codec.sequence(codec.literal('='), VALUE).optional())
+          .or(codec.sequence(codec.literal('='), VALUE))
+      );
+
+      const ENTRY = new Rule('entry', codec =>
+        codec.sequence(codec.literal('&'), PAIR.optional())
+      );
+
+      const entry = () => ENTRY.in(parsed(ENTRY, '&'));
+
+      it('must create the place through the first alternative that holds the text', () => {
+        const set = entry().to(NAME).set('1');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&1');
+      });
+
+      it('must create the place through an alternative that holds the text alone', () => {
+        const set = entry().to(VALUE).set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&=2');
+      });
+
+      it('must create the place through an alternative that holds the text alone, keeping a part it lacks', () => {
+        const set = entry().to(VALUE).keeping(NAME).set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&=2');
+      });
+
+      it('must create the place around the text of any of several rules', () => {
+        const set = entry().to(VALUE.as('value')).set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&=2');
+      });
+
+      it('must create the place around a value', () => {
+        expect(String(entry().to(VALUE).set(parsed(VALUE, '2')))).toBe('&=2');
+      });
+
+      it('must create the place when edited', () => {
+        const edited = entry()
+          .to(VALUE)
+          .edit(text => `${text}2`);
+
+        assert(edited.ok());
+        expect(String(edited.value())).toBe('&=2');
+      });
+    });
+
     describe('in a missing place that cannot be built', () => {
       const RELEASE = new Rule('release', () => DIGIT.oneOrMore());
 

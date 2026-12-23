@@ -13,6 +13,7 @@ import { type Node, type Nonterminal } from '#project/tree';
 
 import { Displacement } from './Displacement.js';
 import { Kept } from './Kept.js';
+import { Path } from './Path.js';
 import { type Route } from './Route.js';
 import { occurrences } from './Routing.js';
 import { type Slots } from './Slots.js';
@@ -38,8 +39,11 @@ export class Junction<R extends Route.Target> {
 
   readonly #routes: readonly Route<R>[];
 
-  constructor(routes: readonly Route<R>[]) {
+  readonly #at: Path;
+
+  constructor(routes: readonly Route<R>[], at = Path.empty) {
     this.#routes = routes;
+    this.#at = at;
   }
 
   optic(slots: Slots): Steps.Step {
@@ -49,7 +53,7 @@ export class Junction<R extends Route.Target> {
 
       if (!form)
         throw new RangeError(
-          `'${String(value)}' cannot take the place of ${String(taken)}`
+          `'${String(value)}' cannot take the place of ${String(this.#at)}${String(taken)}`
         );
 
       return form;
@@ -91,7 +95,13 @@ export class Junction<R extends Route.Target> {
             replace(node, taken, update.apply(value))
           )
             .orElse(() =>
-              this.fitting(node, route => create(node, route, update, slots))
+              this.opening(node).map(([entry, rest]) =>
+                entry
+                  .optic(slots)
+                  .andThen(rest.optic(slots))
+                  .modify(update)
+                  .apply(node)
+              )
             )
             .orElse(() =>
               this.switching(
@@ -126,10 +136,21 @@ export class Junction<R extends Route.Target> {
     );
   }
 
-  fitting<T>(node: Node, visit: (route: Route<R>) => T): Option<T> {
-    return Option.from(this.#routes.find(route => route.path().fits(node))).map(
-      visit
+  opening(node: Node): Option<readonly [Path, Junction<R>]> {
+    const openings = this.#routes.flatMap(route =>
+      route
+        .opening(node)
+        .map(opening => [opening])
+        .getOr([])
     );
+
+    return Option.from(openings[0]).map(([entry]) => [
+      entry,
+      new Junction(
+        openings.filter(([path]) => path.equals(entry)).map(([, rest]) => rest),
+        this.#at.andThen(entry)
+      ),
+    ]);
   }
 
   switching(
@@ -271,7 +292,7 @@ export class Junction<R extends Route.Target> {
   }
 
   or(other: Junction<R>): Junction<R> {
-    return new Junction([...this.#routes, ...other.#routes]);
+    return new Junction([...this.#routes, ...other.#routes], this.#at);
   }
 
   andThen<S extends Route.Target>(
@@ -280,7 +301,8 @@ export class Junction<R extends Route.Target> {
     return new Junction(
       this.#routes.flatMap((taken: Route<R>) =>
         next(taken.target()).#routes.map(route => taken.andThen(route))
-      )
+      ),
+      this.#at
     );
   }
 }

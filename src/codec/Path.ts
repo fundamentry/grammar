@@ -33,15 +33,20 @@ export class Path extends Data {
     return new Path([...this.#moves, ...next.#moves]);
   }
 
-  fits(node: Node): boolean {
-    const fits = (current: Node, [move, ...rest]: readonly Move[]): boolean =>
-      !move ||
-      move.preview(current).match({
-        onSuccess: next => fits(next, rest),
-        onFailure: () => !move.blocks(current),
-      });
+  opening(node: Node): Option<readonly [Path, Path]> {
+    const opening = (current: Node, index: number): Option<number> =>
+      Option.from(this.#moves[index]).flatMap(move =>
+        move.preview(current).match<Option<number>>({
+          onSuccess: next => opening(next, index + 1),
+          onFailure: () =>
+            move.blocks(current) ? new Absent() : new Present(index + 1),
+        })
+      );
 
-    return fits(node, this.#moves);
+    return opening(node, 0).map(at => [
+      new Path(this.#moves.slice(0, at)),
+      new Path(this.#moves.slice(at)),
+    ]);
   }
 
   switching(node: Node): Option<Node> {
