@@ -898,8 +898,14 @@ describe('Selection', () => {
     });
 
     it('must not step into the parts of the rules', () => {
-      // @ts-expect-error the rules have no parts in common
-      expect(() => path('s:').elements()).toThrow();
+      type Tree = Rule.Value<typeof IRI>;
+
+      expectTypeOf(IRI.in(parsed(IRI, 's:')).to(EMPTY)).toExtend<
+        Selection<Tree, Rule.Value<typeof EMPTY>>
+      >();
+      expectTypeOf(path('s:')).not.toExtend<
+        Selection<Tree, Rule.Selected<typeof PATH>>
+      >();
     });
 
     it('must not step into the parts of a rule reached as one of several, keeping parts or not', () => {
@@ -1782,8 +1788,14 @@ describe('Selection', () => {
       });
 
       it('must not step into the parts of the rules', () => {
-        // @ts-expect-error the rules have no parts in common
-        expect(() => right('a:b').within(CHARACTERS).elements()).toThrow();
+        type Label = Rule.Value<typeof LABEL>;
+
+        expectTypeOf(right('a:b').within(DIGIT)).toExtend<
+          Selection<Label, Rule.Value<typeof DIGIT>>
+        >();
+        expectTypeOf(right('a:b').within(CHARACTERS)).not.toExtend<
+          Selection<Label, Rule.Selected<typeof CHARACTERS>>
+        >();
       });
     });
   });
