@@ -16,6 +16,7 @@ import {
 
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
+import { entry } from './Entries.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
@@ -53,6 +54,8 @@ const member = (name: string): Union.Member => {
     [preset]: () => new Map(),
     [union]: targets => new Union(new Junction([]), targets.optic()),
     [occurrences]: () => [],
+    [entry]: index =>
+      Exposed.rule(target, build.character(['a', 'z']))[entry](index),
   };
 
   return target;

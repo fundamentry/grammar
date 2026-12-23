@@ -1,7 +1,7 @@
-import { Morphism, type Optional, type Prism } from '@fundamentry/category';
+import { Morphism, type Optional, Prism } from '@fundamentry/category';
 import {
   Failure,
-  type Option,
+  type Option as Maybe,
   type Result,
   Success,
 } from '@fundamentry/coproduct';
@@ -9,13 +9,22 @@ import { RangeSet } from '@fundamentry/range';
 import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Mismatch } from '#project/mismatch';
-import { type Node, type Nonterminal } from '#project/tree';
+import {
+  type Choice,
+  type Node,
+  type Nonterminal,
+  type Option,
+  type Sequence,
+} from '#project/tree';
 
+import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
-import { type Found } from './Found.js';
+import { entry } from './Entries.js';
+import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
+import { type Move } from './Move.js';
 import { Route } from './Route.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
 import { type Slots } from './Slots.js';
@@ -30,6 +39,8 @@ export namespace Union {
     [preset](text: string): Defaults.Presets;
 
     parse(input: string): Result<Node, Mismatch>;
+
+    [entry](index: number): readonly [Move, Codec<Node>];
   }
 
   export interface Targets<A extends Node> {
@@ -67,6 +78,30 @@ export class Union<A extends Node> {
     return new Union(this.#junction.or(other.#junction), this.#witness);
   }
 
+  elements<Name extends string, Elements extends Node>(
+    this: Union<Nonterminal<Name, Elements>>
+  ): Union<Elements> {
+    return this.#entering(0);
+  }
+
+  at<T extends readonly Node[], const I extends Node.Index<T>>(
+    this: Union<Sequence<T>>,
+    index: I
+  ): Union<T[I]> {
+    return this.#entering(index);
+  }
+
+  alternative<T extends readonly Node[], const I extends Node.Index<T>>(
+    this: Union<Choice<T>>,
+    index: I
+  ): Union<T[I]> {
+    return this.#entering(index);
+  }
+
+  value<T extends Node>(this: Union<Option<T>>): Union<T> {
+    return this.#entering(0);
+  }
+
   required<T extends Nonterminal.Rule<string>>(
     targets: readonly T[],
     routes: Junction.Occurring<T>
@@ -74,7 +109,7 @@ export class Union<A extends Node> {
     return new Union(this.#junction.required(targets, routes), this.#witness);
   }
 
-  removing(node: Node, slots: Slots): Result<Node, Option<Displacement>> {
+  removing(node: Node, slots: Slots): Result<Node, Maybe<Displacement>> {
     return this.#junction.removing(node, slots);
   }
 
@@ -127,11 +162,14 @@ export class Union<A extends Node> {
           this.#put(node, taken, update(String(value)), slots)
         )
         .orElse(() =>
-          this.#junction.opening(node).map(([entry, rest]) =>
+          this.#junction.opening(node).map(([entrance, rest]) =>
             new Union(rest, this.#witness)[write](
               {
                 modify: rewrite =>
-                  entry.optic(slots).modify(Morphism.of(rewrite)).apply(node),
+                  entrance
+                    .optic(slots)
+                    .modify(Morphism.of(rewrite))
+                    .apply(node),
               },
               update,
               slots
@@ -149,6 +187,25 @@ export class Union<A extends Node> {
         )
         .getOr(new Success(node))
     ).write(place);
+  }
+
+  #entering<Part extends Node>(index: number): Union<Part> {
+    const junction = this.#junction.andThen(member => {
+      const [move, part] = member[entry](index);
+
+      return new Junction<Union.Member>([
+        Route.to(new Found(member, part)).after(move),
+      ]);
+    });
+
+    return new Union(
+      junction,
+      Prism.fromPredicate(
+        (node: Node): node is Part =>
+          junction.targets().some(target => target.is(node)),
+        String
+      )
+    );
   }
 
   #put(

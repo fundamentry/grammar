@@ -61,6 +61,7 @@ const member = (): Union.Member => {
     [preset]: () => new Map(),
     [union]: targets => new Union(new Junction([]), targets.optic()),
     [occurrences]: () => [],
+    [entry]: index => Exposed.rule(target, letter)[entry](index),
   };
 
   return target;

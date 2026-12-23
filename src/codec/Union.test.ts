@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import { Prism } from '@fundamentry/category';
 import { Failure, Success } from '@fundamentry/coproduct';
@@ -15,11 +15,13 @@ import {
   type Node,
   Nonterminal,
   Option,
+  type Sequence,
 } from '#project/tree';
 
 import { CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
+import { entry } from './Entries.js';
 import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
@@ -31,13 +33,22 @@ import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
 class Exposed extends Codec<Node> {
+  static readonly build = Codec.builder;
+
   static found(target: Routing.Target): Found {
+    return Exposed.holding(target, Codec.builder.character(['a', 'z']));
+  }
+
+  static holding<V extends Node>(
+    target: Routing.Target,
+    body: Codec<V>
+  ): Found {
     return new Found(
       target,
       new Exposed(
         Codec.named(
           () => target,
-          () => Codec.builder.character(['a', 'z'])
+          () => body
         )
       )
     );
@@ -68,6 +79,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
     [union]: targets =>
       new Union(new Junction(targets[members]().map(within)), targets.optic()),
     [occurrences]: target => [Exposed.found(target)],
+    [entry]: index => Exposed.found(rule)[entry](index),
   };
 
   return rule;
@@ -100,8 +112,8 @@ const second = Route.to(SECOND).after(choice(1));
 const taken = (text: string) =>
   new Choice(0, new Nonterminal(FIRST, character(text)));
 
-const written = (
-  writer: Union<Node>,
+const written = <A extends Node>(
+  writer: Union<A>,
   tree: Node,
   update: (text: string) => string
 ) =>
@@ -347,6 +359,158 @@ describe('Union', () => {
 
       assert(previewed.ok());
       expect(previewed.value()).toBe(found);
+    });
+  });
+
+  describe('narrowing', () => {
+    const { build } = Exposed;
+    const digit = build.character(['0', '9']);
+    const EARLY = member('early', /^$/u);
+    const ANY = member('any', /^$/u);
+    const early = Exposed.holding(
+      EARLY,
+      build.sequence(build.character(['a', 'm']), digit)
+    );
+    const any = Exposed.holding(
+      ANY,
+      build.sequence(build.character(['a', 'z']), digit)
+    );
+
+    const pairs = (...routes: readonly Route<Union.Member>[]) =>
+      new Union(
+        new Junction(routes),
+        Prism.fromPredicate(
+          (
+            node: Node
+          ): node is Nonterminal<
+            string,
+            Sequence<readonly [Character, Character]>
+          > => node instanceof Nonterminal,
+          () => undefined
+        )
+      );
+
+    const both = () =>
+      pairs(
+        Route.to<Union.Member>(early).after(choice(0)),
+        Route.to<Union.Member>(any).after(choice(1))
+      );
+
+    const holding = (index: number, held: Found, text: string) => {
+      const parsed = held.parse(text);
+
+      assert(parsed.ok());
+
+      return new Choice(index, parsed.value());
+    };
+
+    const lone = <V extends Node>(body: Codec<V>) => {
+      const held = Exposed.holding(member('lone', /^$/u), body);
+
+      return {
+        union: new Union(
+          new Junction([Route.to<Union.Member>(held)]),
+          Prism.fromPredicate(
+            (node: Node): node is Nonterminal<string, V> =>
+              node instanceof Nonterminal,
+            () => undefined
+          )
+        ),
+        tree: (text: string) => {
+          const parsed = held.parse(text);
+
+          assert(parsed.ok());
+
+          return parsed.value();
+        },
+      };
+    };
+
+    describe('elements', () => {
+      it('must narrow each member to its elements', () => {
+        const previewed = both()
+          .elements()
+          .optic(Slots.edit)
+          .preview(holding(1, any, 'z1'));
+
+        assert(previewed.ok());
+        expect(String(previewed.value())).toBe('z1');
+      });
+    });
+
+    describe('at', () => {
+      it('must narrow each member to the part at the index', () => {
+        const previewed = both()
+          .elements()
+          .at(1)
+          .optic(Slots.edit)
+          .preview(holding(1, any, 'z1'));
+
+        assert(previewed.ok());
+        expect(String(previewed.value())).toBe('1');
+      });
+
+      it('must write a part by the grammar of the member the tree holds', () => {
+        const result = written(
+          both().elements().at(0),
+          holding(0, early, 'a1'),
+          () => 'b'
+        );
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('b1');
+      });
+
+      it('must refuse a part the member the tree holds refuses', () => {
+        expect(
+          written(
+            both().elements().at(0),
+            holding(0, early, 'a1'),
+            () => 'z'
+          ).ok()
+        ).toBe(false);
+      });
+
+      it('must take a part another member accepts where the tree holds it', () => {
+        const result = written(
+          both().elements().at(0),
+          holding(1, any, 'a1'),
+          () => 'z'
+        );
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('z1');
+      });
+
+      it('must type the union by the part at the index', () => {
+        expectTypeOf(both().elements().at(1)).toEqualTypeOf<Union<Character>>();
+      });
+    });
+
+    describe('alternative', () => {
+      it('must narrow each member to the alternative at the index', () => {
+        const { union: choosing, tree } = lone(
+          build.choice(build.character(['a', 'z']), digit)
+        );
+        const narrowed = choosing.elements().alternative(1).optic(Slots.edit);
+
+        expect(narrowed.preview(tree('5')).ok()).toBe(true);
+        expect(narrowed.preview(tree('a')).ok()).toBe(false);
+      });
+    });
+
+    describe('value', () => {
+      it('must narrow each member to what its option holds', () => {
+        const { union: holder, tree } = lone(digit.optional());
+        const previewed = holder
+          .elements()
+          .value()
+          .optic(Slots.edit)
+          .preview(tree('5'));
+
+        assert(previewed.ok());
+        expect(String(previewed.value())).toBe('5');
+      });
     });
   });
 
