@@ -902,6 +902,25 @@ describe('Selection', () => {
       expect(() => path('s:').elements()).toThrow();
     });
 
+    it('must not step into the parts of a rule reached as one of several, keeping parts or not', () => {
+      type Tree = Rule.Value<typeof IRI>;
+
+      type Absolute = Rule.Value<typeof ABSOLUTE>;
+
+      const tree = parsed(IRI, 's:/a');
+      const one = IRI.in(tree).to(ABSOLUTE);
+      const several = IRI.in(tree).to(Rule.any(ABSOLUTE));
+
+      expectTypeOf(one).toExtend<Selection<Tree, Absolute>>();
+      expectTypeOf(one.keeping(ALPHA)).toExtend<
+        Selection.Keeping<Tree, Absolute>
+      >();
+      expectTypeOf(several).not.toExtend<Selection<Tree, Absolute>>();
+      expectTypeOf(several.keeping(ALPHA)).not.toExtend<
+        Selection.Keeping<Tree, Absolute>
+      >();
+    });
+
     it('must select the nodes of a rule within whichever of the rules the tree has', () => {
       expect(
         path('s://h/a/b').within(ALPHA).values().map(String).toArray()
@@ -1144,6 +1163,18 @@ describe('Selection', () => {
       return String(result.value());
     };
 
+    it('must step into the parts of the place it keeps parts around', () => {
+      const port = URI.in(parsed(URI, 'a://h:80/p'))
+        .to(AUTHORITY)
+        .keeping(PATH)
+        .elements()
+        .at(1)
+        .value()
+        .at(1);
+
+      expect(port.find().map(String)).toEqual(new Present('80'));
+    });
+
     it('must switch to the alternative that holds the place, keeping the parts', () => {
       expect(authority('a:/p', 'h')).toBe('a://h/p');
       expect(authority('a:/', 'h')).toBe('a://h/');
@@ -1273,10 +1304,7 @@ describe('Selection', () => {
 
     it('must let a plain selection stand for one that keeps parts', () => {
       expectTypeOf<
-        Selection.Any<
-          Rule.Selected<typeof URI>,
-          Rule.Selected<typeof AUTHORITY>
-        >
+        Selection<Rule.Selected<typeof URI>, Rule.Selected<typeof AUTHORITY>>
       >().toExtend<
         Selection.Keeping<
           Rule.Selected<typeof URI>,
@@ -1948,7 +1976,7 @@ describe('Selection', () => {
 
     it('must type the operations by the nodes they reach', () => {
       expectTypeOf(params(QUERY, '?a').element(0)).toEqualTypeOf<
-        Selection.Any<Rule.Value<typeof QUERY>, Rule.Value<typeof PARAM>>
+        Selection<Rule.Value<typeof QUERY>, Rule.Value<typeof PARAM>>
       >();
     });
   });
