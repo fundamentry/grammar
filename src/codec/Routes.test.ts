@@ -76,7 +76,7 @@ describe('Routes', () => {
       const [route] = routes(target);
 
       assert(route);
-      expect(route.optic(Slots.edit).preview(found).ok()).toBe(true);
+      expect(route.path().optic(Slots.edit).preview(found).ok()).toBe(true);
     });
 
     it('must lead to a target standing for the rule', () => {
@@ -106,6 +106,7 @@ describe('Routes', () => {
       expect(String(route)).toBe('/sequence[1]/target');
 
       const previewed = route
+        .path()
         .optic(Slots.edit)
         .preview(new Sequence([A, found]));
 
@@ -118,7 +119,10 @@ describe('Routes', () => {
 
       assert(route);
 
-      const previewed = route.optic(Slots.edit).preview(new Choice(1, found));
+      const previewed = route
+        .path()
+        .optic(Slots.edit)
+        .preview(new Choice(1, found));
 
       assert(previewed.ok());
       expect(previewed.value()).toBe(found);
@@ -138,12 +142,12 @@ describe('Routes', () => {
         new Character(UnicodeScalarValue.of('b'))
       );
 
-      expect(route.optic(Slots.edit).preview(new Choice(0, A)).ok()).toBe(
-        false
-      );
-      expect(route.optic(Slots.edit).set(new Choice(0, A), other)).toEqual(
-        new Choice(1, other)
-      );
+      expect(
+        route.path().optic(Slots.edit).preview(new Choice(0, A)).ok()
+      ).toBe(false);
+      expect(
+        route.path().optic(Slots.edit).set(new Choice(0, A), other)
+      ).toEqual(new Choice(1, other));
     });
 
     it('must lead through an option to its value', () => {
@@ -155,7 +159,10 @@ describe('Routes', () => {
 
       assert(route);
 
-      const previewed = route.optic(Slots.edit).preview(new Option(found));
+      const previewed = route
+        .path()
+        .optic(Slots.edit)
+        .preview(new Option(found));
       const other = new Nonterminal(
         TARGET,
         new Character(UnicodeScalarValue.of('b'))
@@ -163,7 +170,7 @@ describe('Routes', () => {
 
       assert(previewed.ok());
       expect(previewed.value()).toBe(found);
-      expect(route.optic(Slots.edit).set(new Option(), other)).toEqual(
+      expect(route.path().optic(Slots.edit).set(new Option(), other)).toEqual(
         new Option(other)
       );
     });
@@ -209,6 +216,7 @@ describe('Routes', () => {
       expect(String(route)).toBe('/other/target');
 
       const previewed = route
+        .path()
         .optic(Slots.edit)
         .preview(new Nonterminal(OTHER, found));
 

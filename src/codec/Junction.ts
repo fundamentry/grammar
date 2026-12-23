@@ -57,6 +57,7 @@ export class Junction<R extends Route.Target> {
 
     const replace = (node: Node, taken: Route<R>, value: Node) =>
       admitted([taken, ...this.alternates(taken)], value)
+        .path()
         .choose(slots)
         .set(node, value);
 
@@ -67,6 +68,7 @@ export class Junction<R extends Route.Target> {
       creating: Slots
     ) =>
       route
+        .path()
         .optic(creating)
         .modify(
           Morphism.of(value => {
@@ -109,20 +111,25 @@ export class Junction<R extends Route.Target> {
     return this.#routes.reduce<Option<T>>(
       (found, route) =>
         found.orElse(() =>
-          route.preview(node).match<Option<T>>({
-            onSuccess: value =>
-              new Present(value)
-                .filter(admitted => route.admits(admitted))
-                .map(admitted => visit(route, admitted)),
-            onFailure: () => new Absent(),
-          })
+          route
+            .path()
+            .preview(node)
+            .match<Option<T>>({
+              onSuccess: value =>
+                new Present(value)
+                  .filter(admitted => route.admits(admitted))
+                  .map(admitted => visit(route, admitted)),
+              onFailure: () => new Absent(),
+            })
         ),
       new Absent()
     );
   }
 
   fitting<T>(node: Node, visit: (route: Route<R>) => T): Option<T> {
-    return Option.from(this.#routes.find(route => route.fits(node))).map(visit);
+    return Option.from(this.#routes.find(route => route.path().fits(node))).map(
+      visit
+    );
   }
 
   switching(
@@ -152,6 +159,7 @@ export class Junction<R extends Route.Target> {
     return slots.kept().flatMap(parts => {
       const [first, ...others] = this.#routes.flatMap(route =>
         route
+          .path()
           .switching(node)
           .map(holder => [() => attempt(route, new Kept(parts, holder))])
           .getOr([])
@@ -219,6 +227,7 @@ export class Junction<R extends Route.Target> {
         return this.along(node, taken => taken)
           .map((taken: Route<R>) =>
             taken
+              .path()
               .bypasses(switched)
               .reduce<Result<Node, Option<Displacement>>>(
                 (result, bypass) =>
@@ -234,7 +243,7 @@ export class Junction<R extends Route.Target> {
   }
 
   alternates(taken: Route<R>): readonly Route<R>[] {
-    return this.#routes.filter(route => taken.alternates(route));
+    return this.#routes.filter(route => taken.path().alternates(route.path()));
   }
 
   required<T extends Nonterminal.Rule<string>>(

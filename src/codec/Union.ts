@@ -181,7 +181,7 @@ export class Union<A extends Node> {
     slots: Slots
   ): Misfit.Written<Node> {
     return this.#parsed(way, text).map(parsed =>
-      way.choose(slots).set(node, parsed)
+      way.path().choose(slots).set(node, parsed)
     );
   }
 
@@ -192,7 +192,7 @@ export class Union<A extends Node> {
   ): Writer.Place<Node> {
     return {
       modify: rewrite =>
-        way.optic(slots).modify(Morphism.of(rewrite)).apply(node),
+        way.path().optic(slots).modify(Morphism.of(rewrite)).apply(node),
     };
   }
 }

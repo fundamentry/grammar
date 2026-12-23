@@ -63,7 +63,7 @@ export class Routes<
     const [clash] = routes.flatMap((route: Route<F>, index) =>
       routes
         .slice(index + 1)
-        .filter(other => !route.excludes(other))
+        .filter(other => !route.path().excludes(other.path()))
         .map(other => `${String(route)} and ${String(other)}`)
     );
 
