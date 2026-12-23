@@ -374,7 +374,14 @@ export class Selection<
   #refusal(placed: readonly unknown[], text: string) {
     return Maybe.from(this.#destination)
       .filter(() => placed.length === 0)
+      .filter(() => this.#held())
       .map(destination => Misfit.of(destination, text));
+  }
+
+  #held(): boolean {
+    return Maybe.from(this.#source)
+      .filter(source => source.path(Slots.edit).find().present())
+      .present();
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A, G> {

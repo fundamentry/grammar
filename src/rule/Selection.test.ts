@@ -2361,6 +2361,56 @@ describe('Selection', () => {
   });
 
   describe('where', () => {
+    describe('followed by steps', () => {
+      const NAME = new Rule('name', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+
+      const VALUE = new Rule('value', codec =>
+        codec.character(['0', '9']).oneOrMore()
+      );
+
+      const PAIR = new Rule('pair', codec =>
+        codec.choice(
+          codec.sequence(
+            NAME,
+            codec.sequence(codec.literal('='), VALUE).optional()
+          ),
+          codec.sequence(codec.literal('='), VALUE)
+        )
+      );
+
+      const FORM = new Rule('form', codec =>
+        codec.list(PAIR.optional(), codec.literal('&'), PAIR.optional()).many()
+      );
+
+      const pairs = (input: string, name: string) =>
+        FORM.in(parsed(FORM, input))
+          .within(PAIR)
+          .where(pair => String(pair).startsWith(name));
+
+      it('must write nothing where no value passes', () => {
+        const set = pairs('a=1', 'b').to(VALUE).set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('a=1');
+      });
+
+      it('must write nothing where no value passes, keeping parts', () => {
+        const set = pairs('a=1', 'b').to(VALUE).keeping(NAME).set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('a=1');
+      });
+
+      it('must create a missing place within a value that passes', () => {
+        const set = pairs('a', 'a').to(VALUE).keeping(NAME).set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('a=2');
+      });
+    });
+
     it('must narrow to the values that pass', () => {
       expect(
         DIGIT.in(parsed(PORT, 'h:123'))
