@@ -47,7 +47,6 @@ import { Caseless } from './Caseless.js';
 import { CharacterClass } from './CharacterClass.js';
 import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Defaults, preset } from './Defaults.js';
-import { Emptiable } from './Emptiable.js';
 import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
@@ -315,14 +314,14 @@ export class Codec<in out Value extends Node> {
     return new Map([[this.#expression, text]]);
   }
 
-  [entry](index: number): readonly [Move, Codec<Node>] {
-    const [move, part] = Codec.#entries.at(this.#expression, index);
+  [entry](way: Entries.Way): readonly [Move, Codec<Node>] {
+    const [move, part] = way(Codec.#entries, this.#expression);
 
     return [move, new Codec(part)];
   }
 
-  [narrow](index: number): Entries.Narrowed<Codec<Node>> {
-    const [move, part] = this[entry](index);
+  [narrow](way: Entries.Way): Entries.Narrowed<Codec<Node>> {
+    const [move, part] = this[entry](way);
 
     return { step: slots => move.step(slots), grammar: part };
   }
@@ -427,9 +426,7 @@ export class Codec<in out Value extends Node> {
   list<E extends Node, S extends Node = never>(
     this: Codec<Option<Repetition<E, S>>>
   ): Codec<Repetition<E, S>> {
-    return new Codec(
-      new Parts(this.#expression).at(0).accept(new Emptiable(), undefined)
-    );
+    return this.#entered(Entries.list());
   }
 
   value<T extends Node>(this: Codec<Option<T>>): Codec<T> {
@@ -460,9 +457,7 @@ export class Codec<in out Value extends Node> {
   head<A extends Node, S extends Node = never>(
     this: Codec<Repetition<A, S>>
   ): Codec<A> {
-    const [, , head] = new Parts(this.#expression).from(0);
-
-    return head ? new Codec(head) : this.element();
+    return this.#entered(Entries.item(0));
   }
 
   separating<A extends Node, S extends Node = never>(
@@ -545,6 +540,12 @@ export class Codec<in out Value extends Node> {
           ]
         : undefined
     );
+  }
+
+  #entered<Part extends Node>(way: Entries.Way): Codec<Part> {
+    const [, part] = way(Codec.#entries, this.#expression);
+
+    return new Codec(part);
   }
 
   #part<Part extends Node>(index: number): Codec<Part> {

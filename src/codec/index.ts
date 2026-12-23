@@ -3,7 +3,7 @@ export { Codec } from './Codec.js';
 export { type Defaults, preset } from './Defaults.js';
 export { Displaced } from './Displaced.js';
 export { Displacement } from './Displacement.js';
-export { type Entries, narrow } from './Entries.js';
+export { Entries, narrow } from './Entries.js';
 export { Forwarding } from './Forwarding.js';
 export { type Found } from './Found.js';
 export { Items } from './Items.js';

@@ -13,7 +13,7 @@ import {
   type Codec,
   type Defaults,
   Displaced,
-  type Entries,
+  Entries,
   Settlement,
   type Displacement,
   type Items,
@@ -22,7 +22,7 @@ import {
   preset,
   type Routing,
   Slots,
-  Steps,
+  type Steps,
   type Union,
   write,
   Writer,
@@ -112,6 +112,23 @@ export namespace Selection {
       this: Selection.Any<T, Choice<U>, D>,
       index: I
     ): Selection.Any<T, U[I]>;
+
+    element<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>,
+      index: number
+    ): Selection.Any<T, E>;
+
+    first<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>
+    ): Selection.Any<T, E>;
+
+    last<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Repetition<E, S>, D>
+    ): Selection.Any<T, E>;
+
+    list<E extends Node, S extends Node = never>(
+      this: Selection.Any<T, Option<Repetition<E, S>>, D>
+    ): Selection.Any<T, Repetition<E, S>>;
   }
 
   export type Keeping<
@@ -127,7 +144,7 @@ export namespace Selection {
 
     [preset](text: string): Defaults.Presets;
 
-    [narrow](index: number): Entries.Narrowed<Grammar<Node>>;
+    [narrow](way: Entries.Way): Entries.Narrowed<Grammar<Node>>;
 
     [write]<T extends Node>(
       place: Focus<T, Node>,
@@ -634,7 +651,7 @@ export class Selection<
   ): Selection.Any<T, Elements>;
 
   elements(): Selection<T, Node, Selection.Grammar<Node>> {
-    return this.#narrowed(0, []);
+    return this.#narrowed(Entries.part(0), []);
   }
 
   at<U extends readonly Node[], const I extends Node.Index<U>>(
@@ -648,18 +665,21 @@ export class Selection<
   ): Selection.Any<T, U[I]>;
 
   at(index: number): Selection<T, Node, Selection.Grammar<Node>> {
-    return this.#narrowed(index, []);
+    return this.#narrowed(Entries.part(index), []);
   }
 
   element<E extends Node, S extends Node = never>(
     this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>,
     index: number
-  ): Selection<T, E> {
-    return new Selection(
-      slots => this.#path(slots).focus(Steps.element(index)),
-      index === 0 ? this.#grammar.head() : this.#grammar.element(),
-      [...this.#gaps, `/element[${String(index)}]`]
-    );
+  ): Selection<T, E>;
+
+  element<E extends Node, S extends Node = never>(
+    this: Selection.Any<T, Repetition<E, S>, D>,
+    index: number
+  ): Selection.Any<T, E>;
+
+  element(index: number): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#item(index);
   }
 
   items<E extends Node, S extends Node = never>(
@@ -674,14 +694,26 @@ export class Selection<
 
   first<E extends Node, S extends Node = never>(
     this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>
-  ): Selection<T, E> {
-    return this.element(0);
+  ): Selection<T, E>;
+
+  first<E extends Node, S extends Node = never>(
+    this: Selection.Any<T, Repetition<E, S>, D>
+  ): Selection.Any<T, E>;
+
+  first(): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#item(0);
   }
 
   last<E extends Node, S extends Node = never>(
     this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>
-  ): Selection<T, E> {
-    return this.element(-1);
+  ): Selection<T, E>;
+
+  last<E extends Node, S extends Node = never>(
+    this: Selection.Any<T, Repetition<E, S>, D>
+  ): Selection.Any<T, E>;
+
+  last(): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#item(-1);
   }
 
   list<E extends Node, S extends Node = never>(
@@ -691,12 +723,14 @@ export class Selection<
       Codec<Option<Repetition<E, S>>>,
       D
     >
-  ): Selection<T, Repetition<E, S>> {
-    return new Selection(
-      slots => this.#path(slots).focus(Steps.listed()),
-      this.#grammar.list(),
-      [...this.#gaps, '/option']
-    );
+  ): Selection<T, Repetition<E, S>>;
+
+  list<E extends Node, S extends Node = never>(
+    this: Selection.Any<T, Option<Repetition<E, S>>, D>
+  ): Selection.Any<T, Repetition<E, S>>;
+
+  list(): Selection.Any<T> {
+    return this.#narrowed(Entries.list(), ['/option']);
   }
 
   value<U extends Node>(
@@ -708,7 +742,7 @@ export class Selection<
   ): Selection.Any<T, U>;
 
   value(): Selection<T, Node, Selection.Grammar<Node>> {
-    return this.#narrowed(0, ['/option']);
+    return this.#narrowed(Entries.part(0), ['/option']);
   }
 
   alternative<U extends readonly Node[], const I extends Node.Index<U>>(
@@ -722,14 +756,18 @@ export class Selection<
   ): Selection.Any<T, U[I]>;
 
   alternative(index: number): Selection<T, Node, Selection.Grammar<Node>> {
-    return this.#narrowed(index, [`/choice[${String(index)}]`]);
+    return this.#narrowed(Entries.part(index), [`/choice[${String(index)}]`]);
+  }
+
+  #item(index: number): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#narrowed(Entries.item(index), [`/element[${String(index)}]`]);
   }
 
   #narrowed(
-    index: number,
+    way: Entries.Way,
     gaps: readonly string[]
   ): Selection<T, Node, Selection.Grammar<Node>> {
-    const { step, grammar } = this.#grammar[narrow](index);
+    const { step, grammar } = this.#grammar[narrow](way);
 
     return new Selection(
       slots => this.#path(slots).focus(step(slots)),

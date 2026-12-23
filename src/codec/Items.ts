@@ -50,9 +50,9 @@ export class Items<A extends Node> implements Routing {
     ]);
   }
 
-  [narrow](index: number): Entries.Narrowed<Items<Node>> {
-    const [headMove, head] = this.#head[entry](index);
-    const [elementMove, element] = this.#element[entry](index);
+  [narrow](way: Entries.Way): Entries.Narrowed<Items<Node>> {
+    const [headMove, head] = this.#head[entry](way);
+    const [elementMove, element] = this.#element[entry](way);
 
     const move = (node: Node) => (this.#head.is(node) ? headMove : elementMove);
 

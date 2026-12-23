@@ -2071,6 +2071,120 @@ describe('Selection', () => {
       expect(String(set.value())).toBe('&b');
     });
 
+    describe('lists', () => {
+      const EARLY_LIST = new Rule('early list', codec =>
+        codec
+          .list(
+            codec.character(['a', 'm']),
+            codec.literal(','),
+            codec.character(['a', 'm'])
+          )
+          .many()
+      );
+
+      const ANY_LIST = new Rule('any list', codec =>
+        codec
+          .list(
+            codec.character(['a', 'z']),
+            codec.literal(','),
+            codec.character(['a', 'z'])
+          )
+          .many()
+      );
+
+      const HELD = new Rule('held', codec =>
+        codec.sequence(codec.literal('&'), codec.choice(EARLY_LIST, ANY_LIST))
+      );
+
+      const lists = (input: string) =>
+        HELD.in(parsed(HELD, input))
+          .to(Rule.any(EARLY_LIST, ANY_LIST))
+          .elements();
+
+      it('must set an element by the grammar of the list the tree has', () => {
+        const set = lists('&a,b').element(1).set('c');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&a,c');
+      });
+
+      it('must refuse an element the list the tree has refuses', () => {
+        const set = lists('&a,b').element(1).set('z');
+
+        assert(!set.ok());
+        expect(set.error()).toEqual(new Misfit('any list', 'z'));
+      });
+
+      it('must set an element where the tree has a list that accepts it', () => {
+        const set = lists('&a,z').element(1).set('y');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&a,y');
+      });
+
+      it('must leave a list without the element as it is', () => {
+        const set = lists('&a,b').element(3).set('c');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('&a,b');
+      });
+
+      it('must select the first and the last elements', () => {
+        expect(lists('&a,b,c').first().values().map(String).toArray()).toEqual([
+          'a',
+        ]);
+        expect(lists('&a,b,c').last().values().map(String).toArray()).toEqual([
+          'c',
+        ]);
+      });
+
+      it('must select the list an option of each rule holds', () => {
+        const EARLY_OPTIONAL = new Rule('early optional', codec =>
+          codec
+            .list(
+              codec.character(['a', 'm']),
+              codec.literal(','),
+              codec.character(['a', 'm'])
+            )
+            .many()
+            .optional()
+        );
+        const ANY_OPTIONAL = new Rule('any optional', codec =>
+          codec
+            .list(
+              codec.character(['a', 'z']),
+              codec.literal(','),
+              codec.character(['a', 'z'])
+            )
+            .many()
+            .optional()
+        );
+        const OPTIONAL = new Rule('optional', codec =>
+          codec.sequence(
+            codec.literal('&'),
+            codec.choice(EARLY_OPTIONAL, ANY_OPTIONAL)
+          )
+        );
+
+        expect(
+          OPTIONAL.in(parsed(OPTIONAL, '&a,b'))
+            .to(Rule.any(EARLY_OPTIONAL, ANY_OPTIONAL))
+            .elements()
+            .list()
+            .last()
+            .values()
+            .map(String)
+            .toArray()
+        ).toEqual(['b']);
+      });
+
+      it('must type the elements by the lists', () => {
+        expectTypeOf(lists('&a').first().find()).toEqualTypeOf<
+          Maybe<Character>
+        >();
+      });
+    });
+
     it('must type the parts by the rules', () => {
       expectTypeOf(letter('&a1').find()).toEqualTypeOf<Maybe<Character>>();
       expectTypeOf(

@@ -152,8 +152,8 @@ export class Rules<
     );
   }
 
-  [narrow](index: number): Entries.Narrowed<Union<Node>> {
-    return this.#union[narrow](index);
+  [narrow](way: Entries.Way): Entries.Narrowed<Union<Node>> {
+    return this.#union[narrow](way);
   }
 
   protected forwarded(): Union<Rule.Selected<R[number]>> {

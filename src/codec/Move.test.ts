@@ -10,6 +10,7 @@ import {
   Choice,
   Nonterminal,
   Option,
+  Repetition,
   Sequence,
 } from '#project/tree';
 
@@ -44,6 +45,29 @@ describe('Move', () => {
       assert(previewed.ok());
       expect(previewed.value()).toBe(A);
       expect(String(move)).toBe('sequence[1]');
+    });
+  });
+
+  describe('element', () => {
+    it('must move to the element of a repetition at the index', () => {
+      const B = new Character(UnicodeScalarValue.of('b'));
+      const move = Move.element(1);
+      const previewed = move.step(Slots.edit).preview(new Repetition([A, B]));
+
+      assert(previewed.ok());
+      expect(previewed.value()).toBe(B);
+      expect(String(move)).toBe('element[1]');
+    });
+  });
+
+  describe('listed', () => {
+    it('must move to the list an option holds, empty where it holds none', () => {
+      const move = Move.listed();
+      const previewed = move.step(Slots.edit).preview(new Option());
+
+      assert(previewed.ok());
+      expect(previewed.value()).toEqual(new Repetition([]));
+      expect(String(move)).toBe('list');
     });
   });
 

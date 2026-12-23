@@ -22,7 +22,7 @@ import {
 import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
-import { entry, narrow } from './Entries.js';
+import { Entries, entry, narrow } from './Entries.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
@@ -62,7 +62,7 @@ const member = (): Union.Member => {
     [preset]: () => new Map(),
     [union]: targets => new Union(new Junction([]), targets.optic()),
     [occurrences]: () => [],
-    [entry]: index => Exposed.rule(target, letter)[entry](index),
+    [entry]: way => Exposed.rule(target, letter)[entry](way),
   };
 
   return target;
@@ -935,7 +935,9 @@ describe('Codec', () => {
 
   describe('entry', () => {
     it('must enter a part with the grammar of the part', () => {
-      const [move, part] = build.sequence(digit, letter)[entry](1);
+      const [move, part] = build
+        .sequence(digit, letter)
+        [entry](Entries.part(1));
 
       expect(String(move)).toBe('sequence[1]');
       expect(parse(part, 'a').ok()).toBe(true);
@@ -943,14 +945,18 @@ describe('Codec', () => {
     });
 
     it('must enter the body of a rule by the rule', () => {
-      const [move, part] = Exposed.rule(member(), letter)[entry](0);
+      const [move, part] = Exposed.rule(member(), letter)[entry](
+        Entries.part(0)
+      );
 
       expect(String(move)).toBe('target');
       expect(parse(part, 'a').ok()).toBe(true);
     });
 
     it('must refuse an index it has no entry at', () => {
-      expect(() => digit[entry](0)).toThrow(new RangeError('No entry at 0'));
+      expect(() => digit[entry](Entries.part(0))).toThrow(
+        new RangeError('No entry at 0')
+      );
     });
   });
 
@@ -958,7 +964,7 @@ describe('Codec', () => {
     it('must step into a part with the grammar of the part', () => {
       const sequence = build.sequence(digit, letter);
       const parsed = parse(sequence, '1a');
-      const { step, grammar } = sequence[narrow](1);
+      const { step, grammar } = sequence[narrow](Entries.part(1));
 
       assert(parsed.ok());
 

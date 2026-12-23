@@ -145,6 +145,80 @@ describe('Entries', () => {
     });
   });
 
+  describe('item', () => {
+    it('must enter the head of a list as its first item', () => {
+      const head = letter('h');
+      const [move, part] = entries().item(
+        new Separated(
+          letter('a'),
+          letter(','),
+          Range.atLeast(NonNegativeInteger.of(1)),
+          head
+        ),
+        0
+      );
+
+      expect(String(move)).toBe('element[0]');
+      expect(part).toBe(head);
+    });
+
+    it('must enter the element of a list as any other item', () => {
+      const a = letter('a');
+      const list = new Separated(
+        a,
+        letter(','),
+        Range.atLeast(NonNegativeInteger.of(1)),
+        letter('h')
+      );
+
+      expect(entries().item(list, 1)[1]).toBe(a);
+      expect(entries().item(list, -1)[1]).toBe(a);
+    });
+
+    it('must enter the element of a list without a head as its first item', () => {
+      const a = letter('a');
+
+      expect(
+        entries().item(
+          new Repetition(a, Range.atLeast(NonNegativeInteger.of(0))),
+          0
+        )[1]
+      ).toBe(a);
+    });
+  });
+
+  describe('listed', () => {
+    it('must enter the list an option holds, as one that may be empty', () => {
+      const a = letter('a');
+      const [move, part] = entries().listed(
+        new Optional(
+          new Separated(a, letter(','), Range.atLeast(NonNegativeInteger.of(1)))
+        )
+      );
+
+      expect(String(move)).toBe('list');
+      expect(part).toEqual(
+        new Separated(a, letter(','), Range.atLeast(NonNegativeInteger.of(0)))
+      );
+    });
+  });
+
+  describe('ways', () => {
+    it('must enter a part, an item or a list', () => {
+      const a = letter('a');
+      const any = Range.atLeast(NonNegativeInteger.of(0));
+      const list = new Separated(a, letter(','), any);
+
+      expect(
+        String(Entries.part(0)(entries(), new Concatenation([a]))[0])
+      ).toBe('sequence[0]');
+      expect(String(Entries.item(2)(entries(), list)[0])).toBe('element[2]');
+      expect(String(Entries.list()(entries(), new Optional(list))[0])).toBe(
+        'list'
+      );
+    });
+  });
+
   describe('at', () => {
     it('must find the entry at the index', () => {
       const b = letter('b');

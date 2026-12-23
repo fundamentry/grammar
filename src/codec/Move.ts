@@ -86,6 +86,17 @@ export class Move extends Data {
     );
   }
 
+  static element(index: number): Move {
+    return new Move(
+      `element[${String(index)}]`,
+      Move.#through(Steps.element(index))
+    );
+  }
+
+  static listed(): Move {
+    return new Move('list', Move.#through(Steps.listed()));
+  }
+
   static option(fallback: Steps.Fallback): Move {
     return new Move('option', Slot.value(fallback));
   }

@@ -20,7 +20,7 @@ import {
 import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
-import { type Entries, entry, narrow } from './Entries.js';
+import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
@@ -40,7 +40,7 @@ export namespace Union {
 
     parse(input: string): Result<Node, Mismatch>;
 
-    [entry](index: number): readonly [Move, Codec<Node>];
+    [entry](way: Entries.Way): readonly [Move, Codec<Node>];
   }
 
   export interface Targets<A extends Node> {
@@ -81,25 +81,25 @@ export class Union<A extends Node> {
   elements<Name extends string, Elements extends Node>(
     this: Union<Nonterminal<Name, Elements>>
   ): Union<Elements> {
-    return this.#entering(0);
+    return this.#entering(Entries.part(0));
   }
 
   at<T extends readonly Node[], const I extends Node.Index<T>>(
     this: Union<Sequence<T>>,
     index: I
   ): Union<T[I]> {
-    return this.#entering(index);
+    return this.#entering(Entries.part(index));
   }
 
   alternative<T extends readonly Node[], const I extends Node.Index<T>>(
     this: Union<Choice<T>>,
     index: I
   ): Union<T[I]> {
-    return this.#entering(index);
+    return this.#entering(Entries.part(index));
   }
 
   value<T extends Node>(this: Union<Option<T>>): Union<T> {
-    return this.#entering(0);
+    return this.#entering(Entries.part(0));
   }
 
   required<T extends Nonterminal.Rule<string>>(
@@ -128,8 +128,8 @@ export class Union<A extends Node> {
     );
   }
 
-  [narrow](index: number): Entries.Narrowed<Union<Node>> {
-    return { step: () => Optional.id(), grammar: this.#entering(index) };
+  [narrow](way: Entries.Way): Entries.Narrowed<Union<Node>> {
+    return { step: () => Optional.id(), grammar: this.#entering(way) };
   }
 
   [route](target: Routing.Target): Junction<Found> {
@@ -193,9 +193,9 @@ export class Union<A extends Node> {
     ).write(place);
   }
 
-  #entering<Part extends Node>(index: number): Union<Part> {
+  #entering<Part extends Node>(way: Entries.Way): Union<Part> {
     const junction = this.#junction.andThen(member => {
-      const [move, part] = member[entry](index);
+      const [move, part] = member[entry](way);
 
       return new Junction<Union.Member>([
         Route.to(new Found(member, part)).after(move),

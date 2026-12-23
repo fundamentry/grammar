@@ -3,7 +3,9 @@ import { type UnicodeScalarValue } from '@fundamentry/scalar';
 import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
 
+import { Emptiable } from './Emptiable.js';
 import { Move } from './Move.js';
+import { Parts } from './Parts.js';
 import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 
@@ -17,6 +19,11 @@ export namespace Entries {
   ) => Steps.Fallback;
 
   export type Entry = readonly [Move, Expression<UnicodeScalarValue>];
+
+  export type Way = (
+    entries: Entries,
+    expression: Expression<UnicodeScalarValue>
+  ) => Entry;
 
   export interface Narrowed<H> {
     readonly step: (slots: Slots) => Steps.Step;
@@ -36,6 +43,18 @@ export class Entries implements Expression.Visitor<
     this.#fallbacks = fallbacks;
   }
 
+  static part(index: number): Entries.Way {
+    return (entries, expression) => entries.at(expression, index);
+  }
+
+  static item(index: number): Entries.Way {
+    return (entries, expression) => entries.item(expression, index);
+  }
+
+  static list(): Entries.Way {
+    return (entries, expression) => entries.listed(expression);
+  }
+
   from(expression: Expression<UnicodeScalarValue>): readonly Entries.Entry[] {
     return expression.accept(this, undefined);
   }
@@ -46,6 +65,23 @@ export class Entries implements Expression.Visitor<
     if (!found) throw new RangeError(`No entry at ${String(index)}`);
 
     return found;
+  }
+
+  item(
+    expression: Expression<UnicodeScalarValue>,
+    index: number
+  ): Entries.Entry {
+    const parts = new Parts(expression);
+    const [head] = parts.from(2);
+
+    return [Move.element(index), index === 0 && head ? head : parts.at(0)];
+  }
+
+  listed(expression: Expression<UnicodeScalarValue>): Entries.Entry {
+    return [
+      Move.listed(),
+      new Parts(expression).at(0).accept(new Emptiable(), undefined),
+    ];
   }
 
   terminal(): readonly Entries.Entry[] {

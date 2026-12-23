@@ -16,7 +16,7 @@ import {
 
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
-import { entry, narrow } from './Entries.js';
+import { Entries, entry, narrow } from './Entries.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
@@ -54,8 +54,8 @@ const member = (name: string): Union.Member => {
     [preset]: () => new Map(),
     [union]: targets => new Union(new Junction([]), targets.optic()),
     [occurrences]: () => [],
-    [entry]: index =>
-      Exposed.rule(target, build.character(['a', 'z']))[entry](index),
+    [entry]: way =>
+      Exposed.rule(target, build.character(['a', 'z']))[entry](way),
   };
 
   return target;
@@ -101,7 +101,7 @@ describe('Items', () => {
 
   describe('narrow', () => {
     it('must step into the head and the elements by their own grammars', () => {
-      const step = items()[narrow](0).step(Slots.edit);
+      const step = items()[narrow](Entries.part(0)).step(Slots.edit);
       const first = step.preview(node(HEAD, 'a'));
       const next = step.preview(node(ELEMENT, 'b'));
 
@@ -113,7 +113,7 @@ describe('Items', () => {
 
     it('must set within the head and the elements by their own grammars', () => {
       const C = new Character(UnicodeScalarValue.of('c'));
-      const step = items()[narrow](0).step(Slots.edit);
+      const step = items()[narrow](Entries.part(0)).step(Slots.edit);
 
       expect(
         step.modify(Morphism.of(() => C)).apply(node(ELEMENT, 'b'))
@@ -126,7 +126,7 @@ describe('Items', () => {
     it('must narrow to the parts of the head and the elements', () => {
       const C = new Character(UnicodeScalarValue.of('c'));
 
-      expect(items()[narrow](0).grammar.is(C)).toBe(true);
+      expect(items()[narrow](Entries.part(0)).grammar.is(C)).toBe(true);
     });
   });
 

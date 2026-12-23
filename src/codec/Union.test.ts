@@ -21,7 +21,7 @@ import {
 import { CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
-import { entry, narrow } from './Entries.js';
+import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
@@ -79,7 +79,7 @@ const member = (name: string, accepts: RegExp): Union.Member => {
     [union]: targets =>
       new Union(new Junction(targets[members]().map(within)), targets.optic()),
     [occurrences]: target => [Exposed.found(target)],
-    [entry]: index => Exposed.found(rule)[entry](index),
+    [entry]: way => Exposed.found(rule)[entry](way),
   };
 
   return rule;
@@ -490,7 +490,7 @@ describe('Union', () => {
     describe('narrow', () => {
       it('must keep its place and narrow each member to the part at the index', () => {
         const tree = holding(1, any, 'z1');
-        const { step, grammar } = both().elements()[narrow](1);
+        const { step, grammar } = both().elements()[narrow](Entries.part(1));
         const kept = step(Slots.edit).preview(tree);
         const previewed = grammar.optic(Slots.edit).preview(tree);
 

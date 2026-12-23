@@ -1,7 +1,7 @@
 import { type Node, type Nonterminal } from '#project/tree';
 
 import { type Codec } from './Codec.js';
-import { entry } from './Entries.js';
+import { type Entries, entry } from './Entries.js';
 import { Forwarding } from './Forwarding.js';
 import { type Move } from './Move.js';
 import { type Routing } from './Routing.js';
@@ -35,8 +35,8 @@ export class Found extends Forwarding implements Union.Member {
     return this.#grammar;
   }
 
-  [entry](index: number): readonly [Move, Codec<Node>] {
-    return this.#grammar[entry](index);
+  [entry](way: Entries.Way): readonly [Move, Codec<Node>] {
+    return this.#grammar[entry](way);
   }
 
   is(node: Node): boolean {
