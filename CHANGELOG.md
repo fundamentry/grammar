@@ -1,3 +1,24 @@
+# 14.0.0
+
+### 🚀 Features
+
+- export the Production type ([ad839d9](https://github.com/fundamentry/grammar/commit/ad839d9))
+- prune list items a removal empties ([e296b09](https://github.com/fundamentry/grammar/commit/e296b09))
+- prune list items a selection's removal empties ([0b52e31](https://github.com/fundamentry/grammar/commit/0b52e31))
+
+### 🩹 Fixes
+
+- create a missing place through the alternative its build takes ([92815b4](https://github.com/fundamentry/grammar/commit/92815b4))
+- keep untouched nodes when removing ([00fb8ec](https://github.com/fundamentry/grammar/commit/00fb8ec))
+- ⚠️  rename a rule as a production that keeps its grammar ([c3f9115](https://github.com/fundamentry/grammar/commit/c3f9115))
+- ⚠️  keep the grammar of a selection that keeps parts ([3e6dad1](https://github.com/fundamentry/grammar/commit/3e6dad1))
+- keep kept parts through where ([7c2d612](https://github.com/fundamentry/grammar/commit/7c2d612))
+
+### ⚠️  Breaking Changes
+
+- keep the grammar of a selection that keeps parts  ([3e6dad1](https://github.com/fundamentry/grammar/commit/3e6dad1))
+- rename a rule as a production that keeps its grammar  ([c3f9115](https://github.com/fundamentry/grammar/commit/c3f9115))
+
 # 13.0.0
 
 ### 🚀 Features
