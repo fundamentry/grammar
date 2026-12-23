@@ -207,10 +207,11 @@ export class Focus<T extends Node, A> extends View<A> {
         },
       });
 
-    const rewritten = (node: Node, rewrite: Node.Transform) =>
-      containing.has(node)
-        ? settled(removed(node, rewrite))
-        : removed(node, rewrite);
+    const rewritten = (node: Node, rewrite: Node.Transform) => {
+      if (containing.has(node)) return settled(removed(node, rewrite));
+
+      return targets.has(node) ? removed(node, rewrite) : node;
+    };
 
     const tree = Focus.#rewrite(
       this.#tree,

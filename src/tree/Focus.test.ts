@@ -263,6 +263,20 @@ describe('Focus', () => {
       expect(settled).toEqual(['b', 'b', 'b']);
     });
 
+    it('must keep the nodes that hold nothing it removes as they are', () => {
+      const untouched = new Sequence([digit(B)]);
+      const tree = new Sequence([
+        new Repetition([digit(A), untouched], [A]),
+        new Option(untouched),
+      ]);
+      const [repetition, option] = removed(
+        Focus.of(tree, isFirst).remove()
+      ).elements();
+
+      expect(repetition?.children().at(0)).toBe(untouched);
+      expect(option).toBe(tree.elements()[1]);
+    });
+
     it('must take the node it settles to', () => {
       const tree = new Sequence([new Repetition([digit(A), digit(B)], [A])]);
 
