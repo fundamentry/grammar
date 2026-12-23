@@ -1,3 +1,9 @@
+## 14.1.1
+
+### 🩹 Fixes
+
+- write nothing through steps from no selected nodes ([5ccdef8](https://github.com/fundamentry/grammar/commit/5ccdef8))
+
 ## 14.1.0
 
 ### 🚀 Features
