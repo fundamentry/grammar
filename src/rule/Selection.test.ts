@@ -1976,6 +1976,72 @@ describe('Selection', () => {
     });
   });
 
+  describe('prune', () => {
+    const NAME = new Rule('name', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const VALUE = new Rule('value', codec =>
+      codec.character(['0', '9']).oneOrMore()
+    );
+
+    const PAIR = new Rule('pair', codec =>
+      codec.choice(
+        codec.sequence(
+          NAME,
+          codec.sequence(codec.literal('='), VALUE).optional()
+        ),
+        codec.sequence(codec.literal('='), VALUE)
+      )
+    );
+
+    const FORM = new Rule('form', codec =>
+      codec.list(PAIR.optional(), codec.literal('&'), PAIR.optional()).many()
+    );
+
+    const named =
+      (name: string) =>
+      (node: Rule.Value<typeof NAME> | Rule.Value<typeof PAIR>) =>
+        String(node).startsWith(name);
+
+    it('must drop the list item it empties, with its separator', () => {
+      expect(
+        String(removed(NAME.in(parsed(FORM, 'a&b')).where(named('a')).prune()))
+      ).toBe('b');
+    });
+
+    it('must drop the list items whose whole content it removes', () => {
+      expect(
+        String(
+          removed(
+            PAIR.in(parsed(FORM, 'a=1&b=2&c=3')).where(named('a')).prune()
+          )
+        )
+      ).toBe('b=2&c=3');
+    });
+
+    it('must keep the list items that were empty already', () => {
+      expect(
+        String(removed(NAME.in(parsed(FORM, 'a&&b')).where(named('a')).prune()))
+      ).toBe('&b');
+    });
+
+    it('must switch instead of emptying a list item that holds a part it keeps', () => {
+      expect(
+        String(
+          removed(
+            FORM.in(parsed(FORM, 'a=1&b'))
+              .within(PAIR)
+              .to(NAME)
+              .keeping(VALUE)
+              .where(named('a'))
+              .prune()
+          )
+        )
+      ).toBe('=1&b');
+    });
+  });
+
   describe('from any rule', () => {
     const PARAM = new Rule('param', codec =>
       codec.character(['a', 'z']).oneOrMore()

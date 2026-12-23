@@ -74,6 +74,8 @@ export namespace Selection {
 
     remove(): Codec.Removed<T, D>;
 
+    prune(): Codec.Removed<T, D>;
+
     keeping(...parts: readonly Rule.Any[]): Selection.Any<T, A, Displacement>;
 
     where(predicate: (value: A) => boolean): Selection.Any<T, A, D>;
@@ -126,6 +128,11 @@ export namespace Selection {
 
     readonly removing: Removing;
   }
+
+  export type Removal<T extends Node> = (
+    settle: (node: Node) => Displacement.Parsed<Node>,
+    rescue: (node: Node) => Result<Node, Maybe<Displacement>>
+  ) => Codec.Removed<T, Displacement>;
 
   export type Removing = (
     node: Node,
@@ -308,6 +315,18 @@ export class Selection<
   remove(): Codec.Removed<T, D>;
 
   remove(): Codec.Removed<T, Displacement> {
+    return this.#removed((settle, rescue) =>
+      this.#focus.remove(settle, rescue)
+    );
+  }
+
+  prune(): Codec.Removed<T, D>;
+
+  prune(): Codec.Removed<T, Displacement> {
+    return this.#removed((settle, rescue) => this.#focus.prune(settle, rescue));
+  }
+
+  #removed(removal: Selection.Removal<T>): Codec.Removed<T, Displacement> {
     const settlement = new Settlement(this.#kept);
     const switching = Maybe.from(this.#kept).flatMap(parts =>
       Maybe.from(this.#source).map(source => ({
@@ -343,13 +362,13 @@ export class Selection<
         onAbsent: () => new Failure(objection),
       });
 
-    return this.#focus
-      .remove(node => settlement.settle(node), rescue)
-      .match<Codec.Removed<T, Displacement>>({
-        onSuccess: removed => new Success(removed),
-        onFailure: reason =>
-          reason instanceof Objection ? switched(reason) : new Failure(reason),
-      });
+    return removal(node => settlement.settle(node), rescue).match<
+      Codec.Removed<T, Displacement>
+    >({
+      onSuccess: removed => new Success(removed),
+      onFailure: reason =>
+        reason instanceof Objection ? switched(reason) : new Failure(reason),
+    });
   }
 
   static #switched<X extends Node>(
