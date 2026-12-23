@@ -1,4 +1,9 @@
-import { Prism } from '@fundamentry/category';
+import {
+  FallibleMorphism,
+  Morphism,
+  Optional,
+  Prism,
+} from '@fundamentry/category';
 import { type RangeSet } from '@fundamentry/range';
 import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
@@ -6,6 +11,7 @@ import { type Focus, type Node } from '#project/tree';
 
 import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
+import { type Entries, entry, narrow } from './Entries.js';
 import { type Found } from './Found.js';
 import { type Junction } from './Junction.js';
 import { gaps, occurrences, route, type Routing, union } from './Routing.js';
@@ -42,6 +48,26 @@ export class Items<A extends Node> implements Routing {
       ...this.#head[preset](text),
       ...this.#element[preset](text),
     ]);
+  }
+
+  [narrow](index: number): Entries.Narrowed<Items<Node>> {
+    const [headMove, head] = this.#head[entry](index);
+    const [elementMove, element] = this.#element[entry](index);
+
+    const move = (node: Node) => (this.#head.is(node) ? headMove : elementMove);
+
+    return {
+      step: slots =>
+        Optional.of(
+          FallibleMorphism.of(node => move(node).step(slots).preview(node)),
+          Morphism.of(update =>
+            Morphism.of(node =>
+              move(node).step(slots).modify(update).apply(node)
+            )
+          )
+        ),
+      grammar: new Items(head, element),
+    };
   }
 
   [route](target: Routing.Target): Junction<Found> {

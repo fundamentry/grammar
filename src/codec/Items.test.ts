@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { Prism } from '@fundamentry/category';
+import { Morphism, Prism } from '@fundamentry/category';
 import { Failure } from '@fundamentry/coproduct';
 import { Range, RangeSet } from '@fundamentry/range';
 import { UnicodeScalarValue } from '@fundamentry/scalar';
@@ -16,7 +16,7 @@ import {
 
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
-import { entry } from './Entries.js';
+import { entry, narrow } from './Entries.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
 import { Slots } from './Slots.js';
@@ -96,6 +96,37 @@ describe('Items', () => {
           .preview(node(member('other'), 'a'))
           .ok()
       ).toBe(false);
+    });
+  });
+
+  describe('narrow', () => {
+    it('must step into the head and the elements by their own grammars', () => {
+      const step = items()[narrow](0).step(Slots.edit);
+      const first = step.preview(node(HEAD, 'a'));
+      const next = step.preview(node(ELEMENT, 'b'));
+
+      assert(first.ok());
+      assert(next.ok());
+      expect(String(first.value())).toBe('a');
+      expect(String(next.value())).toBe('b');
+    });
+
+    it('must set within the head and the elements by their own grammars', () => {
+      const C = new Character(UnicodeScalarValue.of('c'));
+      const step = items()[narrow](0).step(Slots.edit);
+
+      expect(
+        step.modify(Morphism.of(() => C)).apply(node(ELEMENT, 'b'))
+      ).toEqual(new Nonterminal(ELEMENT, C));
+      expect(step.modify(Morphism.of(() => C)).apply(node(HEAD, 'a'))).toEqual(
+        new Nonterminal(HEAD, C)
+      );
+    });
+
+    it('must narrow to the parts of the head and the elements', () => {
+      const C = new Character(UnicodeScalarValue.of('c'));
+
+      expect(items()[narrow](0).grammar.is(C)).toBe(true);
     });
   });
 

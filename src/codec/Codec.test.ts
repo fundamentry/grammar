@@ -22,9 +22,10 @@ import {
 import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
-import { entry } from './Entries.js';
+import { entry, narrow } from './Entries.js';
 import { Junction } from './Junction.js';
 import { gaps, occurrences, route, union } from './Routing.js';
+import { Slots } from './Slots.js';
 import { members, Union } from './Union.js';
 import { write } from './Writer.js';
 
@@ -950,6 +951,23 @@ describe('Codec', () => {
 
     it('must refuse an index it has no entry at', () => {
       expect(() => digit[entry](0)).toThrow(new RangeError('No entry at 0'));
+    });
+  });
+
+  describe('narrow', () => {
+    it('must step into a part with the grammar of the part', () => {
+      const sequence = build.sequence(digit, letter);
+      const parsed = parse(sequence, '1a');
+      const { step, grammar } = sequence[narrow](1);
+
+      assert(parsed.ok());
+
+      const previewed = step(Slots.edit).preview(parsed.value());
+
+      assert(previewed.ok());
+      expect(String(previewed.value())).toBe('a');
+      expect(parse(grammar, 'b').ok()).toBe(true);
+      expect(parse(grammar, '1').ok()).toBe(false);
     });
   });
 

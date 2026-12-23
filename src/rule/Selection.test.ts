@@ -897,7 +897,7 @@ describe('Selection', () => {
       >();
     });
 
-    it('must not step into the parts of the rules', () => {
+    it('must not take the grammar of one rule for several', () => {
       type Tree = Rule.Value<typeof IRI>;
 
       expectTypeOf(IRI.in(parsed(IRI, 's:')).to(EMPTY)).toExtend<
@@ -908,7 +908,7 @@ describe('Selection', () => {
       >();
     });
 
-    it('must not step into the parts of a rule reached as one of several, keeping parts or not', () => {
+    it('must not take the grammar of one rule for a rule reached as one of several, keeping parts or not', () => {
       type Tree = Rule.Value<typeof IRI>;
 
       type Absolute = Rule.Value<typeof ABSOLUTE>;
@@ -1825,7 +1825,7 @@ describe('Selection', () => {
         >();
       });
 
-      it('must not step into the parts of the rules', () => {
+      it('must not take the grammar of one rule for several', () => {
         type Label = Rule.Value<typeof LABEL>;
 
         expectTypeOf(right('a:b').within(DIGIT)).toExtend<
@@ -1973,6 +1973,109 @@ describe('Selection', () => {
       expect(removed(PORT.in(tree).elements().at(1).value().remove())).toEqual(
         tree
       );
+    });
+  });
+
+  describe('parts of several rules', () => {
+    const EARLY = new Rule('early', codec =>
+      codec.sequence(codec.character(['a', 'm']), DIGIT)
+    );
+
+    const ANY = new Rule('any', codec =>
+      codec.sequence(codec.character(['a', 'z']), DIGIT)
+    );
+
+    const PAIRS = Rule.any(EARLY, ANY);
+
+    const HOLDER = new Rule('holder', codec =>
+      codec.sequence(codec.literal('&'), codec.choice(EARLY, ANY))
+    );
+
+    const letter = (input: string) =>
+      HOLDER.in(parsed(HOLDER, input)).to(PAIRS).elements().at(0);
+
+    it('must set a part by the grammar of the rule the tree has', () => {
+      const set = letter('&a1').set('b');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('&b1');
+    });
+
+    it('must refuse a part the rule the tree has refuses', () => {
+      expect(letter('&a1').set('z').ok()).toBe(false);
+    });
+
+    it('must set a part where the tree has a rule that accepts it', () => {
+      const set = letter('&z1').set('y');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('&y1');
+    });
+
+    it('must step into the parts of the rules wherever the tree has them', () => {
+      expect(
+        PAIRS.in(parsed(HOLDER, '&a1'))
+          .elements()
+          .at(1)
+          .values()
+          .map(String)
+          .toArray()
+      ).toEqual(['1']);
+    });
+
+    it('must step into the parts of the rules it selects within', () => {
+      const set = HOLDER.in(parsed(HOLDER, '&a1'))
+        .within(PAIRS)
+        .elements()
+        .at(1)
+        .set('7');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('&a7');
+    });
+
+    it('must step into the parts of each item', () => {
+      const ENTRIES = new Rule('entries', codec =>
+        codec.list(EARLY, codec.literal(','), ANY).many()
+      );
+
+      expect(
+        ENTRIES.in(parsed(ENTRIES, 'a1,z2'))
+          .elements()
+          .items()
+          .elements()
+          .at(1)
+          .values()
+          .map(String)
+          .toArray()
+      ).toEqual(['1', '2']);
+    });
+
+    it('must step into what an option of each rule holds', () => {
+      const EARLY_KEY = new Rule('early key', codec =>
+        codec.character(['a', 'm']).optional()
+      );
+      const ANY_KEY = new Rule('any key', codec =>
+        codec.character(['a', 'z']).optional()
+      );
+      const KEYS = new Rule('keys', codec =>
+        codec.sequence(codec.literal('&'), codec.choice(EARLY_KEY, ANY_KEY))
+      );
+      const set = KEYS.in(parsed(KEYS, '&'))
+        .to(Rule.any(EARLY_KEY, ANY_KEY))
+        .elements()
+        .value()
+        .set('b');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('&b');
+    });
+
+    it('must type the parts by the rules', () => {
+      expectTypeOf(letter('&a1').find()).toEqualTypeOf<Maybe<Character>>();
+      expectTypeOf(
+        PAIRS.in(parsed(HOLDER, '&a1')).elements().at(1).find()
+      ).toEqualTypeOf<Maybe<Rule.Value<typeof DIGIT>>>();
     });
   });
 

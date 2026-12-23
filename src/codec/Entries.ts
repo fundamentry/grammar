@@ -4,9 +4,12 @@ import { type Expression } from '#project/expression';
 import { type Nonterminal } from '#project/tree';
 
 import { Move } from './Move.js';
+import { type Slots } from './Slots.js';
 import { type Steps } from './Steps.js';
 
 export const entry: unique symbol = Symbol('entry');
+
+export const narrow: unique symbol = Symbol('narrow');
 
 export namespace Entries {
   export type Fallbacks = (
@@ -14,6 +17,12 @@ export namespace Entries {
   ) => Steps.Fallback;
 
   export type Entry = readonly [Move, Expression<UnicodeScalarValue>];
+
+  export interface Narrowed<H> {
+    readonly step: (slots: Slots) => Steps.Step;
+
+    readonly grammar: H;
+  }
 }
 
 export class Entries implements Expression.Visitor<

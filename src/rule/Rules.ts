@@ -11,6 +11,8 @@ import {
   Junction,
   members,
   Misfit,
+  narrow,
+  type Entries,
   occurrences,
   Route,
   type Routing,
@@ -148,6 +150,10 @@ export class Rules<
       ),
       this.optic()
     );
+  }
+
+  [narrow](index: number): Entries.Narrowed<Union<Node>> {
+    return this.#union[narrow](index);
   }
 
   protected forwarded(): Union<Rule.Selected<R[number]>> {

@@ -21,7 +21,7 @@ import {
 import { CharacterSet } from './CharacterSet.js';
 import { Codec } from './Codec.js';
 import { preset } from './Defaults.js';
-import { entry } from './Entries.js';
+import { entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
@@ -484,6 +484,20 @@ describe('Union', () => {
 
       it('must type the union by the part at the index', () => {
         expectTypeOf(both().elements().at(1)).toEqualTypeOf<Union<Character>>();
+      });
+    });
+
+    describe('narrow', () => {
+      it('must keep its place and narrow each member to the part at the index', () => {
+        const tree = holding(1, any, 'z1');
+        const { step, grammar } = both().elements()[narrow](1);
+        const kept = step(Slots.edit).preview(tree);
+        const previewed = grammar.optic(Slots.edit).preview(tree);
+
+        assert(kept.ok());
+        assert(previewed.ok());
+        expect(kept.value()).toBe(tree);
+        expect(String(previewed.value())).toBe('1');
       });
     });
 

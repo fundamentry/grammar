@@ -48,7 +48,7 @@ import { CharacterClass } from './CharacterClass.js';
 import { alphabet, CharacterSet } from './CharacterSet.js';
 import { Defaults, preset } from './Defaults.js';
 import { Emptiable } from './Emptiable.js';
-import { Entries, entry } from './Entries.js';
+import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
 import { Items } from './Items.js';
@@ -319,6 +319,12 @@ export class Codec<in out Value extends Node> {
     const [move, part] = Codec.#entries.at(this.#expression, index);
 
     return [move, new Codec(part)];
+  }
+
+  [narrow](index: number): Entries.Narrowed<Codec<Node>> {
+    const [move, part] = this[entry](index);
+
+    return { step: slots => move.step(slots), grammar: part };
   }
 
   [route](target: Routing.Target): Junction<Found> {

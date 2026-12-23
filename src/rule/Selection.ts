@@ -13,13 +13,14 @@ import {
   type Codec,
   type Defaults,
   Displaced,
+  type Entries,
   Settlement,
   type Displacement,
   type Items,
   Misfit,
+  narrow,
   preset,
   type Routing,
-  Slot,
   Slots,
   Steps,
   type Union,
@@ -93,6 +94,24 @@ export namespace Selection {
     within<const R extends readonly Rule.Any[]>(
       rules: Rules<R>
     ): Selection.Any<T, Rule.Selected<R[number]>>;
+
+    elements<Name extends string, Elements extends Node>(
+      this: Selection.Any<T, Nonterminal<Name, Elements>, D>
+    ): Selection.Any<T, Elements>;
+
+    at<U extends readonly Node[], const I extends Node.Index<U>>(
+      this: Selection.Any<T, Sequence<U>, D>,
+      index: I
+    ): Selection.Any<T, U[I]>;
+
+    value<U extends Node>(
+      this: Selection.Any<T, Option<U>, D>
+    ): Selection.Any<T, U>;
+
+    alternative<U extends readonly Node[], const I extends Node.Index<U>>(
+      this: Selection.Any<T, Choice<U>, D>,
+      index: I
+    ): Selection.Any<T, U[I]>;
   }
 
   export type Keeping<
@@ -107,6 +126,8 @@ export namespace Selection {
     optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
 
     [preset](text: string): Defaults.Presets;
+
+    [narrow](index: number): Entries.Narrowed<Grammar<Node>>;
 
     [write]<T extends Node>(
       place: Focus<T, Node>,
@@ -606,23 +627,28 @@ export class Selection<
       Codec<Nonterminal<Name, Elements>>,
       D
     >
-  ): Selection<T, Elements> {
-    return new Selection(
-      slots => this.#path(slots).focus(Steps.elements()),
-      this.#grammar.elements(),
-      this.#gaps
-    );
+  ): Selection<T, Elements>;
+
+  elements<Name extends string, Elements extends Node>(
+    this: Selection.Any<T, Nonterminal<Name, Elements>, D>
+  ): Selection.Any<T, Elements>;
+
+  elements(): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#narrowed(0, []);
   }
 
   at<U extends readonly Node[], const I extends Node.Index<U>>(
     this: Selection<T, Sequence<U>, Codec<Sequence<U>>, D>,
     index: I
-  ): Selection<T, U[I]> {
-    return new Selection(
-      slots => this.#path(slots).focus(Steps.at(index)),
-      this.#grammar.at<U, I>(index),
-      this.#gaps
-    );
+  ): Selection<T, U[I]>;
+
+  at<U extends readonly Node[], const I extends Node.Index<U>>(
+    this: Selection.Any<T, Sequence<U>, D>,
+    index: I
+  ): Selection.Any<T, U[I]>;
+
+  at(index: number): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#narrowed(index, []);
   }
 
   element<E extends Node, S extends Node = never>(
@@ -675,27 +701,40 @@ export class Selection<
 
   value<U extends Node>(
     this: Selection<T, Option<U>, Codec<Option<U>>, D>
-  ): Selection<T, U> {
-    const codec = this.#grammar.value();
+  ): Selection<T, U>;
 
-    return new Selection(
-      slots => this.#path(slots).focus(Slot.value(codec).step(slots)),
-      codec,
-      [...this.#gaps, '/option']
-    );
+  value<U extends Node>(
+    this: Selection.Any<T, Option<U>, D>
+  ): Selection.Any<T, U>;
+
+  value(): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#narrowed(0, ['/option']);
   }
 
   alternative<U extends readonly Node[], const I extends Node.Index<U>>(
     this: Selection<T, Choice<U>, Codec<Choice<U>>, D>,
     index: I
-  ): Selection<T, U[I]> {
-    const codec = this.#grammar.alternative<U, I>(index);
+  ): Selection<T, U[I]>;
+
+  alternative<U extends readonly Node[], const I extends Node.Index<U>>(
+    this: Selection.Any<T, Choice<U>, D>,
+    index: I
+  ): Selection.Any<T, U[I]>;
+
+  alternative(index: number): Selection<T, Node, Selection.Grammar<Node>> {
+    return this.#narrowed(index, [`/choice[${String(index)}]`]);
+  }
+
+  #narrowed(
+    index: number,
+    gaps: readonly string[]
+  ): Selection<T, Node, Selection.Grammar<Node>> {
+    const { step, grammar } = this.#grammar[narrow](index);
 
     return new Selection(
-      slots =>
-        this.#path(slots).focus(Slot.alternative(index, codec).step(slots)),
-      codec,
-      [...this.#gaps, `/choice[${String(index)}]`]
+      slots => this.#path(slots).focus(step(slots)),
+      grammar,
+      [...this.#gaps, ...gaps]
     );
   }
 }

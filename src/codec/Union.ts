@@ -1,4 +1,4 @@
-import { Morphism, type Optional, Prism } from '@fundamentry/category';
+import { Morphism, Optional, Prism } from '@fundamentry/category';
 import {
   Failure,
   type Option as Maybe,
@@ -20,7 +20,7 @@ import {
 import { type Codec } from './Codec.js';
 import { type Defaults, preset } from './Defaults.js';
 import { type Displacement } from './Displacement.js';
-import { entry } from './Entries.js';
+import { type Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Junction } from './Junction.js';
 import { Misfit } from './Misfit.js';
@@ -126,6 +126,10 @@ export class Union<A extends Node> {
     return new Map(
       this.#junction.targets().flatMap(member => [...member[preset](text)])
     );
+  }
+
+  [narrow](index: number): Entries.Narrowed<Union<Node>> {
+    return { step: () => Optional.id(), grammar: this.#entering(index) };
   }
 
   [route](target: Routing.Target): Junction<Found> {
