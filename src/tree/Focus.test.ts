@@ -536,6 +536,72 @@ describe('Focus', () => {
     });
   });
 
+  describe('prune', () => {
+    const AMP = new Character(UnicodeScalarValue.of('&'));
+
+    const isFirst = (node: Node): node is Digit =>
+      isDigit(node) && node.equals(digit(A));
+
+    it('must drop the list items it empties, with their separators', () => {
+      const tree = new Repetition(
+        [new Option(digit(A)), new Option(digit(B))],
+        [AMP]
+      );
+
+      expect(removed(Focus.of(tree, isFirst).prune())).toEqual(
+        new Repetition([new Option(digit(B))], [])
+      );
+    });
+
+    it('must keep the list items that were empty already', () => {
+      const empty = new Option();
+      const tree = new Repetition(
+        [new Option(digit(A)), empty, new Option(digit(B))],
+        [AMP, AMP]
+      );
+      const pruned = removed(Focus.of(tree, isFirst).prune());
+
+      expect(pruned).toEqual(
+        new Repetition([empty, new Option(digit(B))], [AMP])
+      );
+      expect(pruned.elements()[0]).toBe(empty);
+    });
+
+    it('must keep the list items it leaves with content', () => {
+      const tree = new Repetition(
+        [new Option(new Repetition([digit(A), digit(B)], [AMP]))],
+        []
+      );
+
+      expect(removed(Focus.of(tree, isFirst).prune())).toEqual(
+        new Repetition([new Option(new Repetition([digit(B)], []))], [])
+      );
+    });
+
+    it('must drop the list items that dropping emptied items empties', () => {
+      const inner = new Repetition(
+        [new Option(digit(A)), new Option(digit(A))],
+        [AMP]
+      );
+      const tree = new Repetition(
+        [new Option(inner), new Option(digit(B))],
+        [AMP]
+      );
+
+      expect(removed(Focus.of(tree, isFirst).prune())).toEqual(
+        new Repetition([new Option(digit(B))], [])
+      );
+    });
+
+    it('must refuse what it cannot remove', () => {
+      const tree = new Sequence([digit(A)]);
+
+      expect(Focus.of(tree, isFirst).prune()).toEqual(
+        Focus.of(tree, isFirst).remove()
+      );
+    });
+  });
+
   describe('focus', () => {
     it('must narrow each focused node to a part of it', () => {
       expect(

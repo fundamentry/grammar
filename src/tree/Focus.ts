@@ -225,6 +225,37 @@ export class Focus<T extends Node, A> extends View<A> {
     return misfit ?? new Success(tree);
   }
 
+  prune<E = never>(
+    settle?: (node: Node) => Result<Node, E>,
+    rescue?: (node: Node) => Result<Node, Maybe<E>>
+  ): Result<T, Omission | Loss | E> {
+    const nodes = (node: Node): readonly Node[] => [
+      node,
+      ...node.children().flatMap(nodes),
+    ];
+
+    const original = new Set(nodes(this.#tree));
+
+    const emptied = (node: Node): readonly Node[] => [
+      ...(node instanceof Repetition ? node.elements() : []).filter(
+        element => !original.has(element) && String(element) === ''
+      ),
+      ...node.children().flatMap(emptied),
+    ];
+
+    const sweep = (tree: T): Result<T, Omission | Loss | E> => {
+      const items = new Set(emptied(tree));
+
+      return items.size > 0
+        ? Focus.of(tree, (node): node is Node => items.has(node))
+            .remove(settle, rescue)
+            .flatMap(sweep)
+        : new Success(tree);
+    };
+
+    return this.remove(settle, rescue).flatMap(sweep);
+  }
+
   static #root<T extends Node>(tree: T): Focus<T, Node> {
     return new Focus<T, Node>(
       tree,
