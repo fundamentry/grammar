@@ -2414,17 +2414,56 @@ describe('Selection', () => {
     it('must pass each value its index and all the values, in document order', () => {
       const seen: [string, number, string[]][] = [];
 
-      DIGIT.in(parsed(PORT, 'h:123')).where((digit, index, digits) => {
-        seen.push([String(digit), index, digits.map(String)]);
+      DIGIT.in(parsed(PORT, 'h:123'))
+        .where((digit, index, digits) => {
+          seen.push([String(digit), index, digits.map(String)]);
 
-        return true;
-      });
+          return true;
+        })
+        .values()
+        .toArray();
 
       expect(seen).toEqual([
         ['1', 0, ['1', '2', '3']],
         ['2', 1, ['1', '2', '3']],
         ['3', 2, ['1', '2', '3']],
       ]);
+    });
+
+    it('must decide which values pass once, however often it is read or written', () => {
+      let calls = 0;
+      const selected = DIGIT.in(parsed(PORT, 'h:123')).where(() => {
+        calls += 1;
+
+        return true;
+      });
+
+      const counts = [calls];
+
+      selected.values().toArray();
+      counts.push(calls);
+      selected.set('4');
+      counts.push(calls);
+
+      expect(counts).toEqual([0, 3, 3]);
+    });
+
+    it('must decide each where in a chain once', () => {
+      let calls = 0;
+
+      DIGIT.in(parsed(PORT, 'h:123'))
+        .where(() => {
+          calls += 1;
+
+          return true;
+        })
+        .where(() => true)
+        .where(() => true)
+        .where(() => true)
+        .values()
+        .toArray();
+
+      expect(calls).toBe(3);
     });
 
     it('must narrow to the values that pass by their position', () => {

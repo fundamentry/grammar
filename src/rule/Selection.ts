@@ -173,6 +173,8 @@ export namespace Selection {
     ): Codec.Parsed<T>;
   }
 
+  export type Route = <X extends Node>(tree: X, slots: Slots) => Focus<X, Node>;
+
   export type Keeping<
     T extends Node,
     A extends Node = Node,
@@ -225,8 +227,8 @@ export namespace Selection {
     slots: Slots
   ) => Result<Node, Maybe<Displacement>>;
 
-  export interface Source<T extends Node> {
-    readonly path: (slots: Slots) => Focus<T, Node>;
+  export interface Source {
+    readonly path: Route;
 
     readonly step: (slots: Slots) => Steps.Step;
 
@@ -253,39 +255,36 @@ export class Selection<
   extends View<A>
   implements Selection.Any<T, A, D>
 {
-  readonly #path: (slots: Slots) => Focus<T, Node>;
+  readonly #tree: T;
 
-  readonly #place: Focus<T, Node>;
+  readonly #path: Selection.Route;
 
   readonly #grammar: G;
-
-  readonly #focus: Focus<T, A>;
 
   readonly #gaps: readonly string[];
 
   readonly #kept?: readonly Rule.Any[];
 
-  readonly #source?: Selection.Source<T>;
+  readonly #source?: Selection.Source;
 
   readonly #destination?: Misfit.Candidate;
 
   private constructor(
-    path: (slots: Slots) => Focus<T, Node>,
+    tree: T,
+    path: Selection.Route,
     grammar: G,
     gaps: readonly string[],
     kept?: readonly Rule.Any[],
-    source?: Selection.Source<T>,
+    source?: Selection.Source,
     destination?: Misfit.Candidate
   ) {
-    const place = path(Slots.edit);
-    const focus = place.focus(grammar.optic(Slots.edit));
+    super(() =>
+      path(tree, Slots.edit).focus(grammar.optic(Slots.edit)).values()
+    );
 
-    super(() => focus.values());
-
+    this.#tree = tree;
     this.#path = path;
-    this.#place = place;
     this.#grammar = grammar;
-    this.#focus = focus;
     this.#gaps = gaps;
     this.#kept = kept;
     this.#source = source;
@@ -298,10 +297,19 @@ export class Selection<
     H extends Selection.Target<B>,
   >(tree: T, target: H): Selection<T, B, H> {
     return new Selection(
-      () => Focus.of(tree, (node): node is Node => target.is(node)),
+      tree,
+      root => Focus.of(root, (node): node is Node => target.is(node)),
       target,
       []
     );
+  }
+
+  #place(slots: Slots): Focus<T, Node> {
+    return this.#path(this.#tree, slots);
+  }
+
+  #focus(): Focus<T, A> {
+    return this.#place(Slots.edit).focus(this.#grammar.optic(Slots.edit));
   }
 
   only(): A {
@@ -327,7 +335,7 @@ export class Selection<
   set(value: A | string): T | Misfit.Written<T, Displacement> {
     const presets = Slots.fill.presetting(this.#grammar[preset](String(value)));
     const slots = this.#kept ? presets.keeping(this.#kept) : presets;
-    const place = this.#path(slots);
+    const place = this.#place(slots);
 
     return typeof value === 'string'
       ? this.#written(place, value, slots)
@@ -382,12 +390,13 @@ export class Selection<
 
   #held(): boolean {
     return Maybe.from(this.#source)
-      .filter(source => source.path(Slots.edit).find().present())
+      .filter(source => source.path(this.#tree, Slots.edit).find().present())
       .present();
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A, G> {
     return new Selection(
+      this.#tree,
       this.#path,
       this.#grammar,
       this.#gaps,
@@ -398,25 +407,27 @@ export class Selection<
   }
 
   modify(update: (value: A) => A): T {
-    return this.#focus.modify(update);
+    return this.#focus().modify(update);
   }
 
   edit(update: (text: string) => string): Misfit.Written<T> {
-    return this.#grammar[write](this.#place, update, Slots.edit);
+    return this.#grammar[write](this.#place(Slots.edit), update, Slots.edit);
   }
 
   remove(): Codec.Removed<T, D>;
 
   remove(): Codec.Removed<T, Displacement> {
     return this.#removed((settle, rescue) =>
-      this.#focus.remove(settle, rescue)
+      this.#focus().remove(settle, rescue)
     );
   }
 
   prune(): Codec.Removed<T, D>;
 
   prune(): Codec.Removed<T, Displacement> {
-    return this.#removed((settle, rescue) => this.#focus.prune(settle, rescue));
+    return this.#removed((settle, rescue) =>
+      this.#focus().prune(settle, rescue)
+    );
   }
 
   #removed(removal: Selection.Removal<T>): Codec.Removed<T, Displacement> {
@@ -429,7 +440,9 @@ export class Selection<
     );
     const sources = new Set<Node>(
       switching
-        .map(({ source }) => source.path(Slots.edit).values().toArray())
+        .map(({ source }) =>
+          source.path(this.#tree, Slots.edit).values().toArray()
+        )
         .getOr([])
     );
 
@@ -448,7 +461,7 @@ export class Selection<
       switching.match<Codec.Removed<T, Displacement>>({
         onPresent: ({ source, slots }) =>
           Selection.#switched(
-            source.path(Slots.edit),
+            source.path(this.#tree, Slots.edit),
             source.removing,
             slots
           ).mapError(blame => blame.getOr(objection)),
@@ -511,7 +524,7 @@ export class Selection<
 
   insert(index: number, element: Node | string): T | Codec.Parsed<T> {
     const place = this.#grammar[insert](
-      this.#path(Slots.fill),
+      this.#place(Slots.fill),
       index,
       Slots.fill
     );
@@ -572,36 +585,58 @@ export class Selection<
   where(
     predicate: (value: A, index: number, values: readonly A[]) => boolean
   ): Selection<T, A, G, D> {
-    const passed = new Set<Node>(this.values().toArray().filter(predicate));
+    const decided = new WeakMap<Node, ReadonlySet<Node>>();
 
-    const passing = (step: (slots: Slots) => Steps.Step) => (slots: Slots) => {
-      const values = Optional.id<Node>()
-        .andThen(step(slots))
-        .andThen(this.#grammar.optic(slots));
+    const passed = (tree: Node): ReadonlySet<Node> =>
+      Maybe.from(decided.get(tree)).match({
+        onPresent: values => values,
+        onAbsent: () => {
+          const values = new Set<Node>(
+            this.#path(tree, Slots.edit)
+              .focus(this.#grammar.optic(Slots.edit))
+              .values()
+              .toArray()
+              .filter(predicate)
+          );
 
-      return Prism.fromPredicate(
-        (node: Node): node is Node =>
-          values.preview(node).match({
-            onSuccess: value => passed.has(value),
-            onFailure: () => false,
-          }),
-        () => undefined
-      );
-    };
+          decided.set(tree, values);
+
+          return values;
+        },
+      });
+
+    const passing =
+      (step: (slots: Slots) => Steps.Step) =>
+      (slots: Slots, kept: ReadonlySet<Node>) => {
+        const values = Optional.id<Node>()
+          .andThen(step(slots))
+          .andThen(this.#grammar.optic(slots));
+
+        return Prism.fromPredicate(
+          (node: Node): node is Node =>
+            values.preview(node).match({
+              onSuccess: value => kept.has(value),
+              onFailure: () => false,
+            }),
+          () => undefined
+        );
+      };
 
     const here = passing(() => Optional.id<Node>());
 
-    const narrowed = (source: Selection.Source<T>): Selection.Source<T> => {
+    const narrowed = (source: Selection.Source): Selection.Source => {
       const holding = passing(source.step);
 
       return {
         ...source,
-        path: slots => source.path(slots).focus(holding(slots)),
+        path: (tree, slots) =>
+          source.path(tree, slots).focus(holding(slots, passed(tree))),
       };
     };
 
     return new Selection(
-      slots => this.#path(slots).focus(here(slots)),
+      this.#tree,
+      (tree, slots) => this.#path(tree, slots).focus(here(slots, passed(tree))),
       this.#grammar,
       [...this.#gaps, '/where'],
       this.#kept,
@@ -614,7 +649,7 @@ export class Selection<
   }
 
   focus<B>(optic: Optic<Optic.Kind, A, B, unknown>): Focus<T, B> {
-    return this.#focus.focus(optic);
+    return this.#focus().focus(optic);
   }
 
   to<Name extends string, Elements extends Node>(
@@ -635,7 +670,8 @@ export class Selection<
     const { step, grammar, gaps, removing } = target[reach](this.#grammar);
 
     return new Selection(
-      slots => this.#path(slots).focus(step(slots)),
+      this.#tree,
+      (tree, slots) => this.#path(tree, slots).focus(step(slots)),
       grammar,
       [...this.#gaps, ...gaps],
       undefined,
@@ -656,8 +692,9 @@ export class Selection<
     target: Selection.Enclosed<B, H>
   ): Selection<T, B, H> {
     return new Selection(
-      slots =>
-        this.#path(slots)
+      this.#tree,
+      (tree, slots) =>
+        this.#path(tree, slots)
           .focus(this.#grammar.optic(slots))
           .within((node): node is Node => target.is(node)),
       target[enclose](this.#grammar),
@@ -714,7 +751,8 @@ export class Selection<
     this: Selection<T, Repetition<E, S>, Codec<Repetition<E, S>>, D>
   ): Selection<T, E, Items<E>> {
     return new Selection(
-      slots => this.#path(slots).items(),
+      this.#tree,
+      (tree, slots) => this.#path(tree, slots).items(),
       this.#grammar.items(),
       [...this.#gaps, '/items']
     );
@@ -798,7 +836,8 @@ export class Selection<
     const { step, grammar } = this.#grammar[narrow](way);
 
     return new Selection(
-      slots => this.#path(slots).focus(step(slots)),
+      this.#tree,
+      (tree, slots) => this.#path(tree, slots).focus(step(slots)),
       grammar,
       [...this.#gaps, ...gaps]
     );
