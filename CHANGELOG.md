@@ -1,3 +1,11 @@
+## 14.2.0
+
+### 🚀 Features
+
+- pass where the index and values of each value ([ad26621](https://github.com/fundamentry/grammar/commit/ad26621))
+- rebind a selection to another tree ([ca57e88](https://github.com/fundamentry/grammar/commit/ca57e88))
+- select by paths that are in no tree yet ([20bb026](https://github.com/fundamentry/grammar/commit/20bb026))
+
 ## 14.1.1
 
 ### 🩹 Fixes
