@@ -2836,6 +2836,83 @@ describe('Selection', () => {
     });
   });
 
+  describe('name', () => {
+    const NAME = new Rule('name', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const VALUE = new Rule('value', codec =>
+      codec.character(['0', '9']).oneOrMore()
+    );
+
+    const PAIR = new Rule('pair', codec =>
+      codec.choice(
+        codec.sequence(
+          NAME,
+          codec.sequence(codec.literal('='), VALUE).optional()
+        ),
+        codec.sequence(codec.literal('='), VALUE)
+      )
+    );
+
+    const FORM = new Rule('form', codec =>
+      codec.list(PAIR.optional(), codec.literal('&'), PAIR.optional()).many()
+    );
+
+    const QUERY = new Rule('query', codec =>
+      codec.sequence(
+        codec.literal('?'),
+        codec.list(NAME, codec.literal('&'), NAME).many().optional()
+      )
+    );
+
+    it('must be the name of the rule it starts from', () => {
+      expect([
+        FORM.path().name(),
+        FORM.in(parsed(FORM, 'a=1')).name(),
+        Rule.any(NAME, VALUE).path().name(),
+      ]).toEqual(['form', 'form', 'name / value']);
+    });
+
+    it('must be the name of the rule it steps to, as it is named there', () => {
+      expect([
+        PAIR.path().to(NAME.as('key')).name(),
+        FORM.path().within(PAIR).name(),
+        FORM.path().within(PAIR.as('parameter')).name(),
+        FORM.path().within(PAIR).to(VALUE).name(),
+        FORM.path().within(Rule.any(NAME, VALUE)).name(),
+      ]).toEqual(['key', 'pair', 'parameter', 'value', 'name / value']);
+    });
+
+    it('must stay the name of its rule while it narrows', () => {
+      const pairs = FORM.path().within(PAIR);
+
+      expect([
+        pairs.keeping(NAME).name(),
+        pairs.where(() => true).name(),
+        FORM.path().elements().element(0).name(),
+        FORM.path().elements().first().name(),
+        FORM.path().elements().last().name(),
+      ]).toEqual(['pair', 'pair', 'form', 'form', 'form']);
+    });
+
+    it('must stay the name of its rule while it steps into its parts', () => {
+      expect([
+        FORM.path().elements().name(),
+        FORM.path().elements().first().value().name(),
+        PAIR.path().elements().alternative(1).at(1).name(),
+        QUERY.path().elements().at(1).list().name(),
+        FORM.in(parsed(FORM, 'a=1')).elements().items().name(),
+      ]).toEqual(['form', 'form', 'pair', 'query', 'form']);
+    });
+
+    it('must keep its name in another tree', () => {
+      expect(FORM.path().within(PAIR).in(parsed(FORM, 'a=1')).name()).toBe(
+        'pair'
+      );
+    });
+  });
+
   describe('characters', () => {
     const KEY = new Rule('key', codec => codec.character(['a', 'z']).many());
 

@@ -144,6 +144,8 @@ export namespace Selection {
   > extends Navigation<'unbound', never, A, D> {
     in<X extends Node>(tree: X): Any<X, A, D>;
 
+    name(): string;
+
     characters(): RangeSet<UnicodeScalarValue>;
   }
 
@@ -154,6 +156,8 @@ export namespace Selection {
   >
     extends View<A>, Navigation<'bound', T, A, D> {
     only(): A;
+
+    name(): string;
 
     in<X extends Node>(tree: X): Any<X, A, D>;
 
@@ -241,6 +245,8 @@ export namespace Selection {
   }
 
   export interface Target<A> extends Grammar<A> {
+    name(): string;
+
     is(node: Node): node is A & Node;
   }
 
@@ -277,6 +283,8 @@ export namespace Selection {
   }
 
   export interface Enclosed<B, H> {
+    name(): string;
+
     is(node: Node): node is B & Node;
 
     [enclose](routes: Routing): H;
@@ -302,6 +310,8 @@ export class Selection<
 
   readonly #passes: (tree: Node) => boolean;
 
+  readonly #name: string;
+
   readonly #kept?: readonly Rule.Any[];
 
   readonly #source?: Selection.Source;
@@ -314,6 +324,7 @@ export class Selection<
     grammar: G,
     gaps: readonly string[],
     passes: (tree: Node) => boolean,
+    name: string,
     kept?: readonly Rule.Any[],
     source?: Selection.Source,
     destination?: Misfit.Candidate
@@ -327,6 +338,7 @@ export class Selection<
     this.#grammar = grammar;
     this.#gaps = gaps;
     this.#passes = passes;
+    this.#name = name;
     this.#kept = kept;
     this.#source = source;
     this.#destination = destination;
@@ -350,7 +362,8 @@ export class Selection<
       root => Focus.of(root, (node): node is Node => target.is(node)),
       target,
       [],
-      () => true
+      () => true,
+      target.name()
     );
   }
 
@@ -361,6 +374,7 @@ export class Selection<
       this.#grammar,
       this.#gaps,
       this.#passes,
+      this.#name,
       this.#kept,
       this.#source,
       this.#destination
@@ -464,6 +478,7 @@ export class Selection<
       this.#grammar,
       this.#gaps,
       this.#passes,
+      this.#name,
       parts,
       this.#source,
       this.#destination
@@ -704,9 +719,14 @@ export class Selection<
       this.#grammar,
       [...this.#gaps, '/where'],
       tree => passed(tree).size > 0,
+      this.#name,
       this.#kept,
       this.#source && narrowed(this.#source)
     );
+  }
+
+  name(): string {
+    return this.#name;
   }
 
   characters(): RangeSet<UnicodeScalarValue> {
@@ -740,6 +760,7 @@ export class Selection<
       grammar,
       [...this.#gaps, ...gaps],
       this.#passes,
+      target.name(),
       undefined,
       { path: this.#path, step, removing },
       target
@@ -765,7 +786,8 @@ export class Selection<
           .within((node): node is Node => target.is(node)),
       target[enclose](this.#grammar),
       [...this.#gaps, '/within'],
-      this.#passes
+      this.#passes,
+      target.name()
     );
   }
 
@@ -822,7 +844,8 @@ export class Selection<
       (tree, slots) => this.#path(tree, slots).items(),
       this.#grammar.items(),
       [...this.#gaps, '/items'],
-      this.#passes
+      this.#passes,
+      this.#name
     );
   }
 
@@ -908,7 +931,8 @@ export class Selection<
       (tree, slots) => this.#path(tree, slots).focus(step(slots)),
       grammar,
       [...this.#gaps, ...gaps],
-      this.#passes
+      this.#passes,
+      this.#name
     );
   }
 }
