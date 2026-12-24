@@ -1,3 +1,9 @@
+## 14.4.0
+
+### 🚀 Features
+
+- tell the characters of a path's place before it is in a tree ([d28a1ab](https://github.com/fundamentry/grammar/commit/d28a1ab))
+
 ## 14.3.0
 
 ### 🚀 Features
