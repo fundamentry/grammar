@@ -1,3 +1,9 @@
+## 14.3.0
+
+### 🚀 Features
+
+- start a path from any rule ([4e3120f](https://github.com/fundamentry/grammar/commit/4e3120f))
+
 ## 14.2.1
 
 ### 🩹 Fixes
