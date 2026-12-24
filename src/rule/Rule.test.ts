@@ -400,6 +400,33 @@ describe('Rule', () => {
         Selection.Any<Rule.Selected<typeof LIST>>
       >();
     });
+
+    it('must select from the path of any rule in each tree it is put in', () => {
+      const first = LIST.parse('1,2');
+      const second = LIST.parse('3');
+
+      assert(first.ok());
+      assert(second.ok());
+
+      const root: Rule.Any = LIST;
+      const digits = root.restricted(['0', '9'], ',').path().within(DIGIT);
+
+      expect([
+        digits.in(first.value()).map(String).values().toArray(),
+        digits.in(second.value()).map(String).values().toArray(),
+      ]).toEqual([['1', '2'], ['3']]);
+    });
+
+    it('must type the path of any rule by the nodes it selects', () => {
+      const root: Rule.Any<'list', Rule.Selected<typeof LIST>> = LIST;
+
+      expectTypeOf(root.path()).toEqualTypeOf<
+        Selection.Path<Rule.Selected<typeof LIST>>
+      >();
+      expectTypeOf(root.restricted(['0', '9']).path()).toEqualTypeOf<
+        Selection.Path<Rule.Selected<typeof LIST>>
+      >();
+    });
   });
 
   describe('Value', () => {

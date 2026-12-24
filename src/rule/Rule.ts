@@ -33,6 +33,8 @@ export namespace Rule {
 
     in<T extends Node>(tree: T): Selection.Any<T>;
 
+    path(): Selection.Path<N>;
+
     [members](): readonly Union.Member[];
 
     [alphabet](): RangeSet<UnicodeScalarValue>;
