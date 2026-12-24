@@ -65,6 +65,8 @@ export namespace Selection {
   > extends View<A> {
     only(): A;
 
+    in<X extends Node>(tree: X): Selection.Any<X, A, D>;
+
     characters(): RangeSet<UnicodeScalarValue>;
 
     set(value: A): T;
@@ -301,6 +303,18 @@ export class Selection<
       root => Focus.of(root, (node): node is Node => target.is(node)),
       target,
       []
+    );
+  }
+
+  in<X extends Node>(tree: X): Selection<X, A, G, D> {
+    return new Selection(
+      tree,
+      this.#path,
+      this.#grammar,
+      this.#gaps,
+      this.#kept,
+      this.#source,
+      this.#destination
     );
   }
 

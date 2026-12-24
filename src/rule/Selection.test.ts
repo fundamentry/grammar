@@ -2638,6 +2638,69 @@ describe('Selection', () => {
     });
   });
 
+  describe('in', () => {
+    const NAME = new Rule('name', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const VALUE = new Rule('value', codec =>
+      codec.character(['0', '9']).oneOrMore()
+    );
+
+    const PAIR = new Rule('pair', codec =>
+      codec.sequence(NAME, codec.sequence(codec.literal('='), VALUE).optional())
+    );
+
+    const FORM = new Rule('form', codec =>
+      codec.list(PAIR.optional(), codec.literal('&'), PAIR.optional()).many()
+    );
+
+    it('must select in the tree it is given', () => {
+      const values = PAIR.in(parsed(FORM, 'a=1')).to(VALUE);
+
+      expect(
+        values.in(parsed(FORM, 'b=2&c=3')).values().map(String).toArray()
+      ).toEqual(['2', '3']);
+    });
+
+    it('must write the tree it is given', () => {
+      const values = PAIR.in(parsed(FORM, 'a=1')).to(VALUE);
+
+      const set = values.in(parsed(FORM, 'b=2&c=3')).set('9');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('b=9&c=9');
+    });
+
+    it('must keep the parts it keeps', () => {
+      const values = PAIR.in(parsed(FORM, 'a=1')).to(VALUE).keeping(NAME);
+
+      const set = values.in(parsed(FORM, 'b')).set('2');
+
+      assert(set.ok());
+      expect(String(set.value())).toBe('b=2');
+    });
+
+    it('must decide which values pass on the tree it is given', () => {
+      const last = DIGIT.in(parsed(PORT, 'h:12')).where(
+        (_, index, digits) => index === digits.length - 1
+      );
+
+      expect(last.values().map(String).toArray()).toEqual(['2']);
+      expect(
+        last.in(parsed(PORT, 'h:345')).values().map(String).toArray()
+      ).toEqual(['5']);
+    });
+
+    it('must type the selection by the tree it is given', () => {
+      const tree = parsed(PORT, 'h:1');
+
+      expectTypeOf(DIGIT.in(parsed(PORT, 'h:2')).in(tree)).toEqualTypeOf<
+        Selection<typeof tree, Rule.Value<typeof DIGIT>>
+      >();
+    });
+  });
+
   describe('characters', () => {
     const KEY = new Rule('key', codec => codec.character(['a', 'z']).many());
 
