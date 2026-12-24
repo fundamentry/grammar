@@ -27,7 +27,7 @@ import {
 import { type Focus, type Node } from '#project/tree';
 
 import { type Rule } from './Rule.js';
-import { enclose, reach, select, Selection } from './Selection.js';
+import { enclose, reach, select, Selection, trace } from './Selection.js';
 
 export namespace Rules {
   export type Of<R extends readonly Rule.Any[]> = R &
@@ -108,6 +108,10 @@ export class Rules<
       node => this.is(node),
       () => undefined
     );
+  }
+
+  path(): Selection.Path<Rule.Selected<R[number]>> {
+    return Selection[trace](this);
   }
 
   in<T extends Node>(

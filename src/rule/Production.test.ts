@@ -1,11 +1,11 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import { Success } from '@fundamentry/coproduct';
 
 import { members, preset } from '#project/codec';
 
 import { Rule } from './Rule.js';
-import { enclose } from './Selection.js';
+import { enclose, type Selection } from './Selection.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
@@ -21,6 +21,31 @@ describe('Production', () => {
         '1',
         '2',
       ]);
+    });
+  });
+
+  describe('path', () => {
+    it('must select its nodes in any tree it is put in', () => {
+      const digits = DIGIT.path();
+      const first = PAIR.parse('12');
+      const second = PAIR.parse('34');
+
+      assert(first.ok());
+      assert(second.ok());
+      expect(digits.in(first.value()).values().map(String).toArray()).toEqual([
+        '1',
+        '2',
+      ]);
+      expect(digits.in(second.value()).values().map(String).toArray()).toEqual([
+        '3',
+        '4',
+      ]);
+    });
+
+    it('must be a path to its nodes', () => {
+      expectTypeOf(DIGIT.path()).toEqualTypeOf<
+        Selection.Path<Rule.Value<typeof DIGIT>>
+      >();
     });
   });
 

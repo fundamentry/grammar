@@ -21,7 +21,7 @@ import {
 } from '#project/tree';
 
 import { Rule } from './Rule.js';
-import { type Selection } from './Selection.js';
+import { Selection } from './Selection.js';
 
 const DIGIT = new Rule('DIGIT', codec => codec.character(['0', '9']));
 
@@ -2690,6 +2690,77 @@ describe('Selection', () => {
       expect(
         last.in(parsed(PORT, 'h:345')).values().map(String).toArray()
       ).toEqual(['5']);
+    });
+
+    describe('from a path', () => {
+      const value = (name: string) =>
+        FORM.path()
+          .within(PAIR)
+          .where(pair => String(pair).startsWith(name))
+          .to(VALUE)
+          .keeping(NAME);
+
+      it('must write a tree as the selection in it does', () => {
+        const tree = parsed(FORM, 'a=1&b');
+        const unbound = value('b').in(tree).set('2');
+        const bound = FORM.in(tree)
+          .within(PAIR)
+          .where(pair => String(pair).startsWith('b'))
+          .to(VALUE)
+          .keeping(NAME)
+          .set('2');
+
+        assert(unbound.ok());
+        assert(bound.ok());
+        expect(String(unbound.value())).toBe('a=1&b=2');
+        expect(String(bound.value())).toBe('a=1&b=2');
+      });
+
+      it('must select in each tree it is put in', () => {
+        const path = value('a');
+
+        expect(
+          path.in(parsed(FORM, 'a=1')).values().map(String).toArray()
+        ).toEqual(['1']);
+        expect(
+          path.in(parsed(FORM, 'b&a=7')).values().map(String).toArray()
+        ).toEqual(['7']);
+      });
+
+      it('must step into the parts of what it selects', () => {
+        const second = FORM.path().elements().element(1);
+
+        expect(
+          second.in(parsed(FORM, 'a=1&b')).values().map(String).toArray()
+        ).toEqual(['b']);
+      });
+
+      it('must refuse to read before it is in a tree', () => {
+        const path = DIGIT.path();
+
+        assert(path instanceof Selection);
+        expect(() => {
+          path.values();
+        }).toThrow(
+          new RangeError('A path selects nothing until it is in a tree')
+        );
+      });
+
+      it('must offer only steps until it is in a tree', () => {
+        expectTypeOf(value('a')).toEqualTypeOf<
+          Selection.Path<Rule.Value<typeof VALUE>, Displacement>
+        >();
+        expectTypeOf(value('a')).not.toHaveProperty('values');
+        expectTypeOf(value('a')).not.toHaveProperty('set');
+        expectTypeOf(value('a')).not.toHaveProperty('remove');
+        expectTypeOf(value('a').in(parsed(FORM, 'a'))).toExtend<
+          Selection.Any<
+            Rule.Value<typeof FORM>,
+            Rule.Value<typeof VALUE>,
+            Displacement
+          >
+        >();
+      });
     });
 
     it('must type the selection by the tree it is given', () => {

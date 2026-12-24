@@ -53,19 +53,107 @@ export const reach: unique symbol = Symbol('reach');
 
 export const enclose: unique symbol = Symbol('enclose');
 
+export const trace: unique symbol = Symbol('trace');
+
 export namespace Selection {
   export type Of<S> = [Rule.Selected<S>] extends [never]
     ? Node
     : Rule.Selected<S>;
 
+  export interface Kinds<
+    T extends Node,
+    A extends Node,
+    D extends Displacement,
+  > {
+    bound: Any<T, A, D>;
+    unbound: Path<A, D>;
+  }
+
+  export interface Exact<T extends Node, A extends Node> {
+    bound: Selection<T, A>;
+    unbound: Path<A>;
+  }
+
+  export type Kind = keyof Kinds<Node, Node, never>;
+
+  export interface Navigation<
+    K extends Kind,
+    T extends Node,
+    A extends Node,
+    D extends Displacement,
+  > {
+    keeping(...parts: readonly Rule.Any[]): Kinds<T, A, Displacement>[K];
+
+    where(
+      predicate: (value: A, index: number, values: readonly A[]) => boolean
+    ): Kinds<T, A, D>[K];
+
+    to<Name extends string, Elements extends Node>(
+      rule: Production<Name, Elements>
+    ): Exact<T, Nonterminal<Name, Elements>>[K];
+
+    to<S extends Rule.Any>(rule: S): Kinds<T, Selection.Of<S>, never>[K];
+
+    within<Name extends string, Elements extends Node>(
+      rule: Production<Name, Elements>
+    ): Exact<T, Nonterminal<Name, Elements>>[K];
+
+    within<const R extends readonly Rule.Any[]>(
+      rules: Rules<R>
+    ): Kinds<T, Rule.Selected<R[number]>, never>[K];
+
+    elements<Name extends string, Elements extends Node>(
+      this: Kinds<T, Nonterminal<Name, Elements>, D>[K]
+    ): Kinds<T, Elements, never>[K];
+
+    at<U extends readonly Node[], const I extends Node.Index<U>>(
+      this: Kinds<T, Sequence<U>, D>[K],
+      index: I
+    ): Kinds<T, U[I], never>[K];
+
+    value<U extends Node>(
+      this: Kinds<T, Option<U>, D>[K]
+    ): Kinds<T, U, never>[K];
+
+    alternative<U extends readonly Node[], const I extends Node.Index<U>>(
+      this: Kinds<T, Choice<U>, D>[K],
+      index: I
+    ): Kinds<T, U[I], never>[K];
+
+    element<E extends Node, S extends Node = never>(
+      this: Kinds<T, Repetition<E, S>, D>[K],
+      index: number
+    ): Kinds<T, E, never>[K];
+
+    first<E extends Node, S extends Node = never>(
+      this: Kinds<T, Repetition<E, S>, D>[K]
+    ): Kinds<T, E, never>[K];
+
+    last<E extends Node, S extends Node = never>(
+      this: Kinds<T, Repetition<E, S>, D>[K]
+    ): Kinds<T, E, never>[K];
+
+    list<E extends Node, S extends Node = never>(
+      this: Kinds<T, Option<Repetition<E, S>>, D>[K]
+    ): Kinds<T, Repetition<E, S>, never>[K];
+  }
+
+  export interface Path<
+    A extends Node = Node,
+    D extends Displacement = never,
+  > extends Navigation<'unbound', never, A, D> {
+    in<X extends Node>(tree: X): Any<X, A, D>;
+  }
+
   export interface Any<
     T extends Node,
     A extends Node = Node,
     D extends Displacement = never,
-  > extends View<A> {
+  >
+    extends View<A>, Navigation<'bound', T, A, D> {
     only(): A;
 
-    in<X extends Node>(tree: X): Selection.Any<X, A, D>;
+    in<X extends Node>(tree: X): Any<X, A, D>;
 
     characters(): RangeSet<UnicodeScalarValue>;
 
@@ -80,61 +168,6 @@ export namespace Selection {
     remove(): Codec.Removed<T, D>;
 
     prune(): Codec.Removed<T, D>;
-
-    keeping(...parts: readonly Rule.Any[]): Selection.Any<T, A, Displacement>;
-
-    where(
-      predicate: (value: A, index: number, values: readonly A[]) => boolean
-    ): Selection.Any<T, A, D>;
-
-    to<Name extends string, Elements extends Node>(
-      rule: Production<Name, Elements>
-    ): Selection<T, Nonterminal<Name, Elements>>;
-
-    to<S extends Rule.Any>(rule: S): Selection.Any<T, Selection.Of<S>>;
-
-    within<Name extends string, Elements extends Node>(
-      rule: Production<Name, Elements>
-    ): Selection<T, Nonterminal<Name, Elements>>;
-
-    within<const R extends readonly Rule.Any[]>(
-      rules: Rules<R>
-    ): Selection.Any<T, Rule.Selected<R[number]>>;
-
-    elements<Name extends string, Elements extends Node>(
-      this: Selection.Any<T, Nonterminal<Name, Elements>, D>
-    ): Selection.Any<T, Elements>;
-
-    at<U extends readonly Node[], const I extends Node.Index<U>>(
-      this: Selection.Any<T, Sequence<U>, D>,
-      index: I
-    ): Selection.Any<T, U[I]>;
-
-    value<U extends Node>(
-      this: Selection.Any<T, Option<U>, D>
-    ): Selection.Any<T, U>;
-
-    alternative<U extends readonly Node[], const I extends Node.Index<U>>(
-      this: Selection.Any<T, Choice<U>, D>,
-      index: I
-    ): Selection.Any<T, U[I]>;
-
-    element<E extends Node, S extends Node = never>(
-      this: Selection.Any<T, Repetition<E, S>, D>,
-      index: number
-    ): Selection.Any<T, E>;
-
-    first<E extends Node, S extends Node = never>(
-      this: Selection.Any<T, Repetition<E, S>, D>
-    ): Selection.Any<T, E>;
-
-    last<E extends Node, S extends Node = never>(
-      this: Selection.Any<T, Repetition<E, S>, D>
-    ): Selection.Any<T, E>;
-
-    list<E extends Node, S extends Node = never>(
-      this: Selection.Any<T, Option<Repetition<E, S>>, D>
-    ): Selection.Any<T, Repetition<E, S>>;
 
     insert<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Repetition<E, S>, D>,
@@ -257,7 +290,7 @@ export class Selection<
   extends View<A>
   implements Selection.Any<T, A, D>
 {
-  readonly #tree: T;
+  readonly #tree: () => T;
 
   readonly #path: Selection.Route;
 
@@ -272,7 +305,7 @@ export class Selection<
   readonly #destination?: Misfit.Candidate;
 
   private constructor(
-    tree: T,
+    tree: () => T,
     path: Selection.Route,
     grammar: G,
     gaps: readonly string[],
@@ -281,7 +314,7 @@ export class Selection<
     destination?: Misfit.Candidate
   ) {
     super(() =>
-      path(tree, Slots.edit).focus(grammar.optic(Slots.edit)).values()
+      path(tree(), Slots.edit).focus(grammar.optic(Slots.edit)).values()
     );
 
     this.#tree = tree;
@@ -298,8 +331,16 @@ export class Selection<
     B extends Node,
     H extends Selection.Target<B>,
   >(tree: T, target: H): Selection<T, B, H> {
+    return Selection[trace]<B, H>(target).in(tree);
+  }
+
+  static [trace]<B extends Node, H extends Selection.Target<B>>(
+    target: H
+  ): Selection<never, B, H> {
     return new Selection(
-      tree,
+      () => {
+        throw new RangeError('A path selects nothing until it is in a tree');
+      },
       root => Focus.of(root, (node): node is Node => target.is(node)),
       target,
       []
@@ -308,7 +349,7 @@ export class Selection<
 
   in<X extends Node>(tree: X): Selection<X, A, G, D> {
     return new Selection(
-      tree,
+      () => tree,
       this.#path,
       this.#grammar,
       this.#gaps,
@@ -319,7 +360,7 @@ export class Selection<
   }
 
   #place(slots: Slots): Focus<T, Node> {
-    return this.#path(this.#tree, slots);
+    return this.#path(this.#tree(), slots);
   }
 
   #focus(): Focus<T, A> {
@@ -404,7 +445,7 @@ export class Selection<
 
   #held(): boolean {
     return Maybe.from(this.#source)
-      .filter(source => source.path(this.#tree, Slots.edit).find().present())
+      .filter(source => source.path(this.#tree(), Slots.edit).find().present())
       .present();
   }
 
@@ -455,7 +496,7 @@ export class Selection<
     const sources = new Set<Node>(
       switching
         .map(({ source }) =>
-          source.path(this.#tree, Slots.edit).values().toArray()
+          source.path(this.#tree(), Slots.edit).values().toArray()
         )
         .getOr([])
     );
@@ -475,7 +516,7 @@ export class Selection<
       switching.match<Codec.Removed<T, Displacement>>({
         onPresent: ({ source, slots }) =>
           Selection.#switched(
-            source.path(this.#tree, Slots.edit),
+            source.path(this.#tree(), Slots.edit),
             source.removing,
             slots
           ).mapError(blame => blame.getOr(objection)),

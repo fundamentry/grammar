@@ -13,7 +13,7 @@ import {
 } from '#project/codec';
 import { type Node, type Nonterminal } from '#project/tree';
 
-import { enclose, reach, select, Selection } from './Selection.js';
+import { enclose, reach, select, Selection, trace } from './Selection.js';
 
 export abstract class Production<
   const Name extends string,
@@ -24,6 +24,10 @@ export abstract class Production<
   abstract rule(): Nonterminal.Rule<Name>;
 
   abstract restricting<V extends Node>(grammar: Codec<V>): Codec<V>;
+
+  path(): Selection.Path<Nonterminal<Name, Elements>> {
+    return Selection[trace](this);
+  }
 
   in<T extends Node>(tree: T): Selection<T, Nonterminal<Name, Elements>> {
     return Selection[select](tree, this);

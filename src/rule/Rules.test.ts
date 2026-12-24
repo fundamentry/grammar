@@ -110,6 +110,28 @@ describe('Rules', () => {
     });
   });
 
+  describe('path', () => {
+    it('must select the outermost nodes of any of its rules in any tree it is put in', () => {
+      const digits = new Rules([DIGIT], 'DIGIT').path();
+
+      expect(digits.in(parsed('a1b2')).map(String).values().toArray()).toEqual([
+        '1',
+        '2',
+      ]);
+      expect(digits.in(parsed('3c')).map(String).values().toArray()).toEqual([
+        '3',
+      ]);
+    });
+
+    it('must be a path to the nodes of its rules', () => {
+      expectTypeOf(
+        new Rules([DIGIT, ALPHA], 'DIGIT / ALPHA').path()
+      ).toEqualTypeOf<
+        Selection.Path<Rule.Value<typeof DIGIT> | Rule.Value<typeof ALPHA>>
+      >();
+    });
+  });
+
   describe('restricted', () => {
     it('must parse only the characters it keeps', () => {
       const restricted = Rule.any(ALPHA, DIGIT).restricted(['a', 'm'], '7');
