@@ -298,6 +298,8 @@ export class Selection<
 
   readonly #gaps: readonly string[];
 
+  readonly #passes: (tree: Node) => boolean;
+
   readonly #kept?: readonly Rule.Any[];
 
   readonly #source?: Selection.Source;
@@ -309,6 +311,7 @@ export class Selection<
     path: Selection.Route,
     grammar: G,
     gaps: readonly string[],
+    passes: (tree: Node) => boolean,
     kept?: readonly Rule.Any[],
     source?: Selection.Source,
     destination?: Misfit.Candidate
@@ -321,6 +324,7 @@ export class Selection<
     this.#path = path;
     this.#grammar = grammar;
     this.#gaps = gaps;
+    this.#passes = passes;
     this.#kept = kept;
     this.#source = source;
     this.#destination = destination;
@@ -343,7 +347,8 @@ export class Selection<
       },
       root => Focus.of(root, (node): node is Node => target.is(node)),
       target,
-      []
+      [],
+      () => true
     );
   }
 
@@ -353,6 +358,7 @@ export class Selection<
       this.#path,
       this.#grammar,
       this.#gaps,
+      this.#passes,
       this.#kept,
       this.#source,
       this.#destination
@@ -410,7 +416,7 @@ export class Selection<
       onPresent: refusal => {
         throw new RangeError(String(refusal.error()));
       },
-      onAbsent: () => tree,
+      onAbsent: () => this.#settled(placed, tree),
     });
   }
 
@@ -432,21 +438,21 @@ export class Selection<
     ).flatMap(tree =>
       this.#refusal(placed, text)
         .map<Misfit.Written<T, Displacement>>(refusal => refusal)
-        .getOr(new Success(tree))
+        .getOr(new Success(this.#settled(placed, tree)))
     );
   }
 
   #refusal(placed: readonly unknown[], text: string) {
     return Maybe.from(this.#destination)
       .filter(() => placed.length === 0)
-      .filter(() => this.#held())
+      .filter(() => this.#passes(this.#tree()))
       .map(destination => Misfit.of(destination, text));
   }
 
-  #held(): boolean {
-    return Maybe.from(this.#source)
-      .filter(source => source.path(this.#tree(), Slots.edit).find().present())
-      .present();
+  #settled(placed: readonly unknown[], tree: T): T {
+    return Maybe.from(tree)
+      .filter(() => placed.length > 0)
+      .getOr(this.#tree());
   }
 
   keeping(...parts: readonly Rule.Any[]): Selection.Keeping<T, A, G> {
@@ -455,6 +461,7 @@ export class Selection<
       this.#path,
       this.#grammar,
       this.#gaps,
+      this.#passes,
       parts,
       this.#source,
       this.#destination
@@ -694,6 +701,7 @@ export class Selection<
       (tree, slots) => this.#path(tree, slots).focus(here(slots, passed(tree))),
       this.#grammar,
       [...this.#gaps, '/where'],
+      tree => passed(tree).size > 0,
       this.#kept,
       this.#source && narrowed(this.#source)
     );
@@ -729,6 +737,7 @@ export class Selection<
       (tree, slots) => this.#path(tree, slots).focus(step(slots)),
       grammar,
       [...this.#gaps, ...gaps],
+      this.#passes,
       undefined,
       { path: this.#path, step, removing },
       target
@@ -753,7 +762,8 @@ export class Selection<
           .focus(this.#grammar.optic(slots))
           .within((node): node is Node => target.is(node)),
       target[enclose](this.#grammar),
-      [...this.#gaps, '/within']
+      [...this.#gaps, '/within'],
+      this.#passes
     );
   }
 
@@ -809,7 +819,8 @@ export class Selection<
       this.#tree,
       (tree, slots) => this.#path(tree, slots).items(),
       this.#grammar.items(),
-      [...this.#gaps, '/items']
+      [...this.#gaps, '/items'],
+      this.#passes
     );
   }
 
@@ -894,7 +905,8 @@ export class Selection<
       this.#tree,
       (tree, slots) => this.#path(tree, slots).focus(step(slots)),
       grammar,
-      [...this.#gaps, ...gaps]
+      [...this.#gaps, ...gaps],
+      this.#passes
     );
   }
 }

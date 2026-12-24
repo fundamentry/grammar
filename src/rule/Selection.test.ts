@@ -559,6 +559,35 @@ describe('Selection', () => {
       ).toThrow(new RangeError("Cannot place number '5'"));
     });
 
+    describe('from a place that is missing', () => {
+      const MINUS = new Rule('minus', codec =>
+        codec.sequence(codec.literal('-'), NUMBER)
+      );
+
+      const AMOUNT = new Rule('amount', codec =>
+        codec.choice(codec.literal('+'), MINUS)
+      );
+
+      it('must refuse text where another alternative would create the place', () => {
+        const result = AMOUNT.in(parsed(AMOUNT, '+'))
+          .to(MINUS)
+          .to(NUMBER)
+          .set('5');
+
+        assert(!result.ok());
+        expect(result.error()).toEqual(new Misfit('number', '5'));
+      });
+
+      it('must refuse a node where another alternative would create the place', () => {
+        expect(() =>
+          AMOUNT.in(parsed(AMOUNT, '+'))
+            .to(MINUS)
+            .to(NUMBER)
+            .set(parsed(NUMBER, '5'))
+        ).toThrow(new RangeError("Cannot place number '5'"));
+      });
+    });
+
     it('must leave a missing place it cannot create when edited', () => {
       const AMOUNT = new Rule('amount', codec =>
         codec.choice(
@@ -2384,6 +2413,23 @@ describe('Selection', () => {
         codec.list(PAIR.optional(), codec.literal('&'), PAIR.optional()).many()
       );
 
+      const QUERY = new Rule('query', codec =>
+        codec.sequence(codec.literal('?'), FORM)
+      );
+
+      const LINK = new Rule('link', codec =>
+        codec.sequence(NAME, QUERY.optional())
+      );
+
+      const linked = (input: string) =>
+        LINK.in(parsed(LINK, input))
+          .to(QUERY)
+          .to(FORM)
+          .within(PAIR)
+          .where(pair => String(pair).startsWith('a'))
+          .to(VALUE)
+          .keeping(NAME);
+
       const pairs = (input: string, name: string) =>
         FORM.in(parsed(FORM, input))
           .within(PAIR)
@@ -2401,6 +2447,24 @@ describe('Selection', () => {
 
         assert(set.ok());
         expect(String(set.value())).toBe('a=1');
+      });
+
+      it('must write nothing where the list it narrows is missing', () => {
+        const set = linked('l').set('2');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('l');
+      });
+
+      it('must put nothing where the list it narrows is missing', () => {
+        expect(String(linked('l').set(parsed(VALUE, '2')))).toBe('l');
+      });
+
+      it('must write the values that pass within a list it creates nothing in', () => {
+        const set = linked('l?b=1&a=2').set('3');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('l?b=1&a=3');
       });
 
       it('must create a missing place within a value that passes', () => {
