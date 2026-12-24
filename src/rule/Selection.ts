@@ -143,6 +143,8 @@ export namespace Selection {
     D extends Displacement = never,
   > extends Navigation<'unbound', never, A, D> {
     in<X extends Node>(tree: X): Any<X, A, D>;
+
+    characters(): RangeSet<UnicodeScalarValue>;
   }
 
   export interface Any<

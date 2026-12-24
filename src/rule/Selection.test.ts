@@ -2878,6 +2878,21 @@ describe('Selection', () => {
         new CharacterSet(['=', ['a', 'z']]).ranges()
       );
     });
+
+    it('must hold every character its place can contain before it is in a tree', () => {
+      expect(PAIR.path().to(VALUE).characters()).toEqual(
+        new CharacterSet([
+          ['a', 'z'],
+          [0xe0, 0xff],
+        ]).ranges()
+      );
+    });
+
+    it('must hold only the characters a restricted root keeps before it is in a tree', () => {
+      expect(
+        PAIR.restricted([0x01, 0x7f]).path().to(VALUE).characters()
+      ).toEqual(new CharacterSet([['a', 'z']]).ranges());
+    });
   });
 
   describe('focus', () => {
