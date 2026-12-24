@@ -1,3 +1,9 @@
+## 14.2.1
+
+### 🩹 Fixes
+
+- refuse writes through missing places, and change nothing where no value passes ([adbba49](https://github.com/fundamentry/grammar/commit/adbba49))
+
 ## 14.2.0
 
 ### 🚀 Features
