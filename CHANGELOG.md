@@ -1,3 +1,9 @@
+## 14.5.0
+
+### 🚀 Features
+
+- tell the name of the rule a selection is at ([a94f99c](https://github.com/fundamentry/grammar/commit/a94f99c))
+
 ## 14.4.0
 
 ### 🚀 Features
