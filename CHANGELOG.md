@@ -1,3 +1,12 @@
+## 14.5.1
+
+### 🩹 Fixes
+
+- upgrade '@fundamentry/category' to 1.2.0 and '@fundamentry/coproduct' to 1.5.0 ([1042a19](https://github.com/fundamentry/grammar/commit/1042a19))
+- place the text being written once when creating a missing place ([31dfdf1](https://github.com/fundamentry/grammar/commit/31dfdf1))
+- create a missing list with one item to set its last ([b238a21](https://github.com/fundamentry/grammar/commit/b238a21))
+- create a missing list with only the item inserted into it ([6aa22f2](https://github.com/fundamentry/grammar/commit/6aa22f2))
+
 ## 14.5.0
 
 ### 🚀 Features
