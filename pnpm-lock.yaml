@@ -190,11 +190,11 @@ catalogs:
       specifier: 21.3.0
       version: 21.3.0
     '@fundamentry/category':
-      specifier: 1.1.3
-      version: 1.1.3
+      specifier: 1.2.0
+      version: 1.2.0
     '@fundamentry/coproduct':
-      specifier: 1.4.0
-      version: 1.4.0
+      specifier: 1.5.0
+      version: 1.5.0
     '@fundamentry/eslint-config-json':
       specifier: 1.4.7
       version: 1.4.7
@@ -311,10 +311,10 @@ importers:
         version: 21.3.0
       '@fundamentry/category':
         specifier: 'catalog:'
-        version: 1.1.3(@fundamentry/coproduct@1.4.0)
+        version: 1.2.0(@fundamentry/coproduct@1.5.0)
       '@fundamentry/coproduct':
         specifier: 'catalog:'
-        version: 1.4.0
+        version: 1.5.0
       '@fundamentry/eslint-config-json':
         specifier: 'catalog:'
         version: 1.4.7(eslint-plugin-json-format@2.0.1(eslint@8.57.1(supports-color@7.2.0))(supports-color@7.2.0))(eslint@8.57.1(supports-color@7.2.0))
@@ -1138,14 +1138,14 @@ packages:
   '@fundamentry/brand@2.0.1':
     resolution: {integrity: sha512-3Mc2rK5/YPTuJYKu5VNYSbrXA9H0cxMRFhRB4y8hPe83pCBrm0jyJtm1WUttQuuxsLTYqScj1vuYpByzxl1gmg==, tarball: https://npm.pkg.github.com/download/@fundamentry/brand/2.0.1/4350c0dc19e5c9051be9de44a56bfabc6502aec0}
 
-  '@fundamentry/category@1.1.3':
-    resolution: {integrity: sha512-oPeUEyJ1aZS1rm03ltaY+hpBuWTlPBzXk4wOzO0XDTylQqaMxHBaN4gOPPW9UIJjAMjhb91g34y6ObX8vpZGKA==, tarball: https://npm.pkg.github.com/download/@fundamentry/category/1.1.3/94256e28de6febfa0b416f3e4bd6388e90442a48}
+  '@fundamentry/category@1.2.0':
+    resolution: {integrity: sha512-RVQB1pn0S60jLiWMxPY4yd2PzG61GVjZrpHNW6jQ7vmsddSbbHADT30C6Qav0YJ1vKV0JGPy0cnJAODMEiDqkw==, tarball: https://npm.pkg.github.com/download/@fundamentry/category/1.2.0/01b0b613cd35c0398f278a5fc9aa1b45a76f5f97}
     engines: {node: '>=26'}
     peerDependencies:
-      '@fundamentry/coproduct': ^1.4.0
+      '@fundamentry/coproduct': ^1.5.0
 
-  '@fundamentry/coproduct@1.4.0':
-    resolution: {integrity: sha512-/CU00T1t5ygUazrfFlm/g6/88b8zqB57TE1yQbfG7TcWQQ42idYz9FFi6hg3wOqHWO5yADydwWw8y+kZyeLY8A==, tarball: https://npm.pkg.github.com/download/@fundamentry/coproduct/1.4.0/3b12743276d837ab257f24a6b5955e2986e990d3}
+  '@fundamentry/coproduct@1.5.0':
+    resolution: {integrity: sha512-pGoUfRADfnWdvmDPKtM8/LR376NSx3vbNrdkN+X0qumz07M3mKaWNDkKRg4XiVdymzngr11qzMWb++Sa4FN/4w==, tarball: https://npm.pkg.github.com/download/@fundamentry/coproduct/1.5.0/3d2f6f038c91f878cce211eea52a862ab4ec6daa}
 
   '@fundamentry/eslint-config-base@1.1.8':
     resolution: {integrity: sha512-frbTHjKHozhwjSkiwHLemqaceu1u4MIR9H7SfBKa0Gm8v2+dYwB9sDMltFM7KUiG0FWH3Ywq9clRtRXG5o6XyA==, tarball: https://npm.pkg.github.com/download/@fundamentry/eslint-config-base/1.1.8/c67dfda7e64fc84edf5e0bcd518f3002e3699c39}
@@ -5204,11 +5204,11 @@ snapshots:
 
   '@fundamentry/brand@2.0.1': {}
 
-  '@fundamentry/category@1.1.3(@fundamentry/coproduct@1.4.0)':
+  '@fundamentry/category@1.2.0(@fundamentry/coproduct@1.5.0)':
     dependencies:
-      '@fundamentry/coproduct': 1.4.0
+      '@fundamentry/coproduct': 1.5.0
 
-  '@fundamentry/coproduct@1.4.0':
+  '@fundamentry/coproduct@1.5.0':
     dependencies:
       '@fundamentry/trait': 3.1.0
 

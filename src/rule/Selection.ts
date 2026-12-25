@@ -225,7 +225,9 @@ export namespace Selection {
   export interface Grammar<A> extends Routing {
     characters(): RangeSet<UnicodeScalarValue>;
 
-    optic(slots: Slots): Optic<Optic.Kind, Node, A, unknown>;
+    optic(
+      slots: Slots
+    ): Optic<Exclude<Optic.Kind, 'traversal'>, Node, A, unknown>;
 
     [preset](text: string): Defaults.Presets;
 
@@ -733,7 +735,9 @@ export class Selection<
     return this.#grammar.characters();
   }
 
-  focus<B>(optic: Optic<Optic.Kind, A, B, unknown>): Focus<T, B> {
+  focus<B>(
+    optic: Optic<Exclude<Optic.Kind, 'traversal'>, A, B, unknown>
+  ): Focus<T, B> {
     return this.#focus().focus(optic);
   }
 

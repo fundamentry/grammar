@@ -37,7 +37,9 @@ export class Focus<T extends Node, A> extends View<A> {
     return Focus.#root(tree).within(is);
   }
 
-  focus<B>(optic: Optic<Optic.Kind, A, B, unknown>): Focus<T, B> {
+  focus<B>(
+    optic: Optic<Exclude<Optic.Kind, 'traversal'>, A, B, unknown>
+  ): Focus<T, B> {
     const optional = Optional.id<A>().andThen(optic);
 
     return new Focus(
