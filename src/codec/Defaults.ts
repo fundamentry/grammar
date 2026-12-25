@@ -30,15 +30,14 @@ export namespace Defaults {
 
   export type Rules = ReadonlySet<Nonterminal.Rule<string>>;
 
-  export type Presets = ReadonlyMap<
-    Expression<UnicodeScalarValue> | Nonterminal.Rule<string>,
-    string
-  >;
+  export type Key = Expression<UnicodeScalarValue> | Nonterminal.Rule<string>;
+
+  export type Presets = ReadonlyMap<Key, string>;
 
   export interface Draft {
     readonly text: string;
 
-    readonly presets: number;
+    readonly held: ReadonlySet<Key>;
 
     readonly ambiguity: readonly Expectation[];
   }
@@ -53,7 +52,7 @@ export class Defaults implements Expression.Visitor<
 > {
   static readonly #empty: Defaults.Draft = {
     text: '',
-    presets: 0,
+    held: new Set(),
     ambiguity: [],
   };
 
@@ -85,7 +84,11 @@ export class Defaults implements Expression.Visitor<
       .filter(first =>
         expectation.equals(new Characters(RangeSet.of(Range.singleton(first))))
       )
-      .map(first => ({ text: String(first), presets: 0, ambiguity: [] }))
+      .map(first => ({
+        text: String(first),
+        held: new Set<Defaults.Key>(),
+        ambiguity: [],
+      }))
       .orFail(expectation);
   }
 
@@ -96,7 +99,7 @@ export class Defaults implements Expression.Visitor<
     return elements.reduce<Defaults.Drafted>(
       (drafted, element) =>
         drafted.flatMap(prefix =>
-          this.#visit(element, rules).map(suffix =>
+          this.#following(prefix, element, rules).map(suffix =>
             Defaults.#joined(prefix, suffix)
           )
         ),
@@ -109,7 +112,8 @@ export class Defaults implements Expression.Visitor<
     rules: Defaults.Rules
   ): Defaults.Drafted {
     const ranked = (draft: Defaults.Draft, other: Defaults.Draft) =>
-      draft.presets - other.presets || other.text.length - draft.text.length;
+      draft.held.size - other.held.size ||
+      other.text.length - draft.text.length;
 
     const candidates = ({ text, ambiguity }: Defaults.Draft) =>
       ambiguity.length > 0 ? ambiguity : [Quoted.of(text)];
@@ -216,19 +220,34 @@ export class Defaults implements Expression.Visitor<
     return this.#preset(expression, () => expression.accept(this, rules));
   }
 
+  #following(
+    prefix: Defaults.Draft,
+    element: Expression<UnicodeScalarValue>,
+    rules: Defaults.Rules
+  ): Defaults.Drafted {
+    const remaining = new Defaults(
+      new Map([...this.#presets].filter(([key]) => !prefix.held.has(key)))
+    );
+
+    return remaining
+      .#visit(element, rules)
+      .orElse(() => this.#visit(element, rules));
+  }
+
   #preset(
-    key: Expression<UnicodeScalarValue> | Nonterminal.Rule<string>,
+    key: Defaults.Key,
     otherwise: () => Defaults.Drafted
   ): Defaults.Drafted {
     return Option.from(this.#presets.get(key)).match<Defaults.Drafted>({
-      onPresent: text => new Success({ text, presets: 1, ambiguity: [] }),
+      onPresent: text =>
+        new Success({ text, held: new Set([key]), ambiguity: [] }),
       onAbsent: otherwise,
     });
   }
 
   static #holds(drafted: Defaults.Drafted): boolean {
     return drafted.match({
-      onSuccess: ({ presets }) => presets > 0,
+      onSuccess: ({ held }) => held.size > 0,
       onFailure: () => false,
     });
   }
@@ -252,7 +271,7 @@ export class Defaults implements Expression.Visitor<
   ): Defaults.Draft {
     return {
       text: prefix.text + suffix.text,
-      presets: prefix.presets + suffix.presets,
+      held: new Set([...prefix.held, ...suffix.held]),
       ambiguity: [...prefix.ambiguity, ...suffix.ambiguity],
     };
   }

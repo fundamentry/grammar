@@ -349,6 +349,44 @@ describe('Defaults', () => {
       ).toBe('-5');
     });
 
+    it('must place a preset once, in the first option that holds it', () => {
+      expect(
+        around(new Concatenation([new Optional(digit), new Optional(digit)]), [
+          [digit, '5'],
+        ])
+      ).toBe('5');
+    });
+
+    it('must not repeat an element for a preset held before it', () => {
+      expect(
+        around(
+          new Concatenation([
+            new Optional(digit),
+            new Repetition(
+              new Concatenation([letter('&'), new Optional(digit)]),
+              Range.atLeast(NonNegativeInteger.of(0))
+            ),
+          ]),
+          [[digit, '5']]
+        )
+      ).toBe('5');
+    });
+
+    it('must default what follows a held preset as if nothing were preset', () => {
+      expect(
+        around(
+          new Concatenation([digit, new Optional(letter('-')), letter('a')]),
+          [[digit, '5']]
+        )
+      ).toBe('5a');
+    });
+
+    it('must fill a required expression after a held preset with its text when it has no other default', () => {
+      expect(
+        around(new Concatenation([digit, letter('-'), digit]), [[digit, '5']])
+      ).toBe('5-5');
+    });
+
     it('must leave an option absent when it holds no preset', () => {
       expect(
         around(new Concatenation([letter('a'), new Optional(letter('b'))]), [

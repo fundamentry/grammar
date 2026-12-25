@@ -3155,6 +3155,42 @@ describe('Selection', () => {
     });
   });
 
+  describe('in a list that is missing', () => {
+    const ITEM = new Rule('item', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const LIST = new Rule('list', codec =>
+      codec.list(ITEM.optional(), codec.literal('&'), ITEM.optional()).many()
+    );
+
+    const LINK = new Rule('link', codec =>
+      codec.sequence(
+        codec.literal('a'),
+        codec.sequence(codec.literal('?'), LIST).optional()
+      )
+    );
+
+    const items = LINK.path().to(LIST).elements();
+
+    const written = (set: Misfit.Written<Rule.Value<typeof LINK>>) => {
+      assert(set.ok());
+
+      return String(set.value());
+    };
+
+    it('must create the list with one item to set a part of an item', () => {
+      const tree = parsed(LINK, 'a');
+
+      expect([
+        written(items.first().to(ITEM).in(tree).set('q')),
+        written(items.element(0).to(ITEM).in(tree).set('q')),
+        written(items.last().to(ITEM).in(tree).set('q')),
+        written(LINK.path().to(LIST).within(ITEM).in(tree).set('q')),
+      ]).toEqual(['a?q', 'a?q', 'a?q', 'a?q']);
+    });
+  });
+
   describe('insert, append and prepend', () => {
     const digits = (input: string) =>
       PORT.in(parsed(PORT, input)).elements().at(1).value().at(1);
