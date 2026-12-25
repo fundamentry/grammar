@@ -177,34 +177,42 @@ export class Junction<R extends Route.Target> {
     const stage = (reason: Junction.Reason) =>
       Junction.#stages.findIndex(kind => reason instanceof kind);
 
+    const preferred = (
+      best: Junction.Attempt,
+      next: Junction.Attempt
+    ): Junction.Attempt =>
+      best.match({
+        onSuccess: created =>
+          next.match({
+            onSuccess: other =>
+              String(other).length < String(created).length ? next : best,
+            onFailure: () => best,
+          }),
+        onFailure: reason =>
+          next.match({
+            onSuccess: () => next,
+            onFailure: other => (stage(other) > stage(reason) ? next : best),
+          }),
+      });
+
     return slots.kept().flatMap(parts => {
       const [first, ...others] = this.#routes.flatMap(route =>
         route
           .path()
           .switching(node)
-          .map(holder => [() => attempt(route, new Kept(parts, holder))])
+          .map(holder => [attempt(route, new Kept(parts, holder))])
           .getOr([])
       );
 
       return Option.from(first).map(firstAttempt =>
-        others
-          .reduce(
-            (result, next) =>
-              result.orElse(reason =>
-                next().mapError(other =>
-                  stage(other) > stage(reason) ? other : reason
-                )
-              ),
-            firstAttempt()
-          )
-          .match({
-            onSuccess: created => created,
-            onFailure: reason =>
-              slots.unbuilt(
-                node,
-                reason instanceof Unbuilt ? reason.mismatch() : reason
-              ),
-          })
+        others.reduce(preferred, firstAttempt).match({
+          onSuccess: created => created,
+          onFailure: reason =>
+            slots.unbuilt(
+              node,
+              reason instanceof Unbuilt ? reason.mismatch() : reason
+            ),
+        })
       );
     });
   }

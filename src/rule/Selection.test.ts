@@ -1350,6 +1350,59 @@ describe('Selection', () => {
       expect(authority('a://g/p', 'h')).toBe('a://h/p');
     });
 
+    describe('among alternatives that each hold the place', () => {
+      const AMOUNT = new Rule('amount', () => DIGIT.oneOrMore());
+
+      it('must switch to the alternative that adds the least text', () => {
+        const PRICE = new Rule('price', codec =>
+          codec.choice(
+            codec.literal('-'),
+            codec.sequence(codec.literal('['), AMOUNT, codec.literal(']')),
+            AMOUNT
+          )
+        );
+
+        const set = PRICE.in(parsed(PRICE, '-')).to(AMOUNT).keeping().set('5');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('5');
+      });
+
+      it('must switch to the first of the alternatives that add as much text', () => {
+        const PRICE = new Rule('price', codec =>
+          codec.choice(
+            codec.literal('-'),
+            codec.sequence(codec.literal('['), AMOUNT, codec.literal(']')),
+            codec.sequence(codec.literal('('), AMOUNT, codec.literal(')'))
+          )
+        );
+
+        const set = PRICE.in(parsed(PRICE, '-')).to(AMOUNT).keeping().set('5');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('[5]');
+      });
+
+      it('must switch to an alternative it can build over a later one it cannot', () => {
+        const CURRENCY = new Rule('currency', codec =>
+          codec.character(['a', 'z']).oneOrMore()
+        );
+
+        const PRICE = new Rule('price', codec =>
+          codec.choice(
+            codec.literal('-'),
+            codec.sequence(codec.literal('['), AMOUNT, codec.literal(']')),
+            codec.sequence(AMOUNT, CURRENCY)
+          )
+        );
+
+        const set = PRICE.in(parsed(PRICE, '-')).to(AMOUNT).keeping().set('5');
+
+        assert(set.ok());
+        expect(String(set.value())).toBe('[5]');
+      });
+    });
+
     it('must switch around all of the text set', () => {
       expect(authority('a:/p', 'h:80')).toBe('a://h:80/p');
     });
