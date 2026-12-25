@@ -15,7 +15,7 @@ import {
   Displaced,
   Entries,
   insert,
-  type Insertion,
+  Insertion,
   Settlement,
   type Displacement,
   type Items,
@@ -614,26 +614,49 @@ export class Selection<
     const lists = new Set<Node>(this.values());
     const slots = Slots.fill.presetting(this.#grammar[preset](String(element)));
     const place = this.#grammar[insert](this.#place(slots), index, slots);
-    const begun = (list: Repetition<Node, Node>) =>
-      lists.has(list) ? list : new Repetition<Node, Node>([]);
+    const inserted: Node[] = [];
+    const begun = (list: Repetition<Node, Node>) => {
+      inserted.push(list);
+
+      return lists.has(list) ? list : new Repetition<Node, Node>([]);
+    };
+    const refusal = () =>
+      Maybe.from(Insertion.missing(this.#name)).filter(
+        () => inserted.length === 0 && this.#passes(this.#tree())
+      );
+    const refused = (tree: T) =>
+      refusal().match({
+        onPresent: mismatch => {
+          throw new RangeError(String(mismatch));
+        },
+        onAbsent: () => tree,
+      });
 
     return typeof element === 'string'
       ? new Writer<Insertion.Site>(site =>
           site.insertion
             .text(begun(site.list), element)
             .map(list => ({ ...site, list }))
-        ).write(place)
-      : place.modify(site => ({
-          ...site,
-          list: site.insertion.node(begun(site.list), element).match({
-            onSuccess: list => list,
-            onFailure: mismatch => {
-              throw new RangeError(
-                `Cannot demote the head: ${String(mismatch)}`
-              );
-            },
-          }),
-        }));
+        )
+          .write(place)
+          .flatMap(tree =>
+            refusal()
+              .map<Codec.Parsed<T>>(mismatch => new Failure(mismatch))
+              .getOr(new Success(tree))
+          )
+      : refused(
+          place.modify(site => ({
+            ...site,
+            list: site.insertion.node(begun(site.list), element).match({
+              onSuccess: list => list,
+              onFailure: mismatch => {
+                throw new RangeError(
+                  `Cannot demote the head: ${String(mismatch)}`
+                );
+              },
+            }),
+          }))
+        );
   }
 
   append<E extends Node, S extends Node = never>(

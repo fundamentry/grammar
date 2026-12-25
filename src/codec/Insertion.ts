@@ -1,5 +1,7 @@
 import { Option as Maybe, Success } from '@fundamentry/coproduct';
 
+import { Named } from '#project/expectation';
+import { Mismatch } from '#project/mismatch';
 import { type Node, type Repetition } from '#project/tree';
 
 import { type Codec } from './Codec.js';
@@ -48,6 +50,10 @@ export class Insertion {
     this.#head = head;
     this.#item = item;
     this.#separating = separating;
+  }
+
+  static missing(name: string): Mismatch {
+    return new Mismatch(0, [new Named(name)], 'nothing');
   }
 
   text(

@@ -3364,7 +3364,8 @@ describe('Selection', () => {
     const PATH = new Rule('path', codec =>
       codec.choice(
         codec.sequence(codec.literal('//h'), AFTER_HOST),
-        codec.sequence(codec.literal('/'), SEGMENTS.optional())
+        codec.sequence(codec.literal('/'), SEGMENTS.optional()),
+        codec.literal('-')
       )
     );
 
@@ -3399,6 +3400,36 @@ describe('Selection', () => {
         written(lists.in(parsed(PATH, '//h')).append('q')),
         written(lists.in(parsed(PATH, '/a')).append('q')),
       ]).toEqual(['//h/q', '/a/q']);
+    });
+
+    it('must refuse to insert where no rule can be placed', () => {
+      const appended = lists.in(parsed(PATH, '-')).append('q');
+
+      assert(!appended.ok());
+      expect(String(appended.error())).toBe(
+        'Expected after host / segments, got nothing'
+      );
+    });
+
+    it('must refuse to insert a node where no rule can be placed', () => {
+      const [segment] = lists.first().in(parsed(PATH, '/z')).values();
+
+      assert(segment);
+
+      expect(() => lists.in(parsed(PATH, '-')).append(segment)).toThrow(
+        new RangeError('Expected after host / segments, got nothing')
+      );
+    });
+
+    it('must leave the tree as it is where it passes no list', () => {
+      const tree = parsed(PATH, '/a');
+      const appended = lists
+        .where(() => false)
+        .in(tree)
+        .append('q');
+
+      assert(appended.ok());
+      expect(appended.value()).toBe(tree);
     });
   });
 

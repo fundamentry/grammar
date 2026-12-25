@@ -5,7 +5,7 @@ import { UnicodeScalarValue } from '@fundamentry/scalar';
 import { Character, type Node, Repetition } from '#project/tree';
 
 import { Codec } from './Codec.js';
-import { insertion } from './Insertion.js';
+import { Insertion, insertion } from './Insertion.js';
 
 class Exposed extends Codec<never> {
   static readonly build = Codec.builder;
@@ -32,6 +32,14 @@ const list = <H extends Node, E extends Node>(
 const character = (text: string) => new Character(UnicodeScalarValue.of(text));
 
 describe('Insertion', () => {
+  describe('missing', () => {
+    it('must expect the list by its name, finding nothing', () => {
+      expect(String(Insertion.missing('list'))).toBe(
+        'Expected list, got nothing'
+      );
+    });
+  });
+
   describe('text', () => {
     it('must insert an element parsed by the element grammar, separated', () => {
       const { codec, list: letters } = list(letter, letter, 'a,b');
