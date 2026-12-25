@@ -3260,6 +3260,52 @@ describe('Selection', () => {
     });
   });
 
+  describe('in a list that is missing and cannot be empty', () => {
+    const SEGMENT = new Rule('segment', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const SEGMENTS = new Rule('segments', codec =>
+      codec.list(SEGMENT, codec.literal('/'), SEGMENT).many()
+    );
+
+    const ABSOLUTE = new Rule('absolute', codec =>
+      codec.sequence(codec.literal('/'), SEGMENTS.optional())
+    );
+
+    const segments = ABSOLUTE.path().to(SEGMENTS).elements();
+
+    const written = (inserted: Codec.Parsed<Rule.Value<typeof ABSOLUTE>>) => {
+      assert(inserted.ok());
+
+      return String(inserted.value());
+    };
+
+    it('must create the list with only the item it appends, prepends or inserts', () => {
+      const tree = parsed(ABSOLUTE, '/');
+
+      expect([
+        written(segments.in(tree).append('q')),
+        written(segments.in(tree).prepend('q')),
+        written(segments.in(tree).insert(0, 'q')),
+      ]).toEqual(['/q', '/q', '/q']);
+    });
+
+    it('must create the list with only the node it appends', () => {
+      const [segment] = segments.first().in(parsed(ABSOLUTE, '/z')).values();
+
+      assert(segment);
+
+      expect(String(segments.in(parsed(ABSOLUTE, '/')).append(segment))).toBe(
+        '/z'
+      );
+    });
+
+    it('must refuse an item the list refuses', () => {
+      expect(segments.in(parsed(ABSOLUTE, '/')).append('').ok()).toBe(false);
+    });
+  });
+
   describe('insert, append and prepend', () => {
     const digits = (input: string) =>
       PORT.in(parsed(PORT, input)).elements().at(1).value().at(1);

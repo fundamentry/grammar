@@ -605,11 +605,8 @@ export class Selection<
 
   insert(index: number, element: Node | string): T | Codec.Parsed<T> {
     const lists = new Set<Node>(this.values());
-    const place = this.#grammar[insert](
-      this.#place(Slots.fill),
-      index,
-      Slots.fill
-    );
+    const slots = Slots.fill.presetting(this.#grammar[preset](String(element)));
+    const place = this.#grammar[insert](this.#place(slots), index, slots);
     const begun = (list: Repetition<Node, Node>) =>
       lists.has(list) ? list : new Repetition<Node, Node>([]);
 
