@@ -711,6 +711,17 @@ describe('Codec', () => {
     it('must refuse a node it cannot print', () => {
       expect(digit.many().is(new Repetition(characters('1a')))).toBe(false);
     });
+
+    it('must accept the head an item counted from the end may be', () => {
+      const [, last] = build
+        .list(letter, build.literal('&'), digit)
+        .many()
+        [entry](Entries.item(-1));
+
+      expect(last.is(character('1'))).toBe(true);
+      expect(last.is(character('a'))).toBe(true);
+      expect(last.is(character('&'))).toBe(false);
+    });
   });
 
   describe('optic', () => {
@@ -1154,6 +1165,34 @@ describe('Codec', () => {
 
       assert(written.ok());
       expect(String(written.value())).toBe('77');
+    });
+
+    it('must write the head an item counted from the end is by the grammar of the head', () => {
+      const list = build.list(letter, build.literal('&'), digit).many();
+      const [, last] = list[entry](Entries.item(-1));
+      const rewritten = (input: string, text: string) => {
+        const tree = list.parse(input);
+
+        assert(tree.ok());
+
+        const [node] = tree.value().elements().slice(-1);
+
+        return last[write](
+          Focus.of(tree.value(), (held): held is Node => held === node),
+          () => text
+        );
+      };
+
+      const head = rewritten('a', 'b');
+      const element = rewritten('a&1', '2');
+
+      assert(head.ok());
+      assert(element.ok());
+      expect([String(head.value()), String(element.value())]).toEqual([
+        'b',
+        'a&2',
+      ]);
+      expect(rewritten('a', '2').ok()).toBe(false);
     });
   });
 

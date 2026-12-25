@@ -3348,6 +3348,70 @@ describe('Selection', () => {
     });
   });
 
+  describe('the last item of a list whose head has a rule of its own', () => {
+    const FIRST = new Rule('first', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const NEXT = new Rule('next', codec => codec.character(['a', 'z']).many());
+
+    const SEGMENTS = new Rule('segments', codec =>
+      codec.list(FIRST, codec.literal('/'), NEXT).many()
+    );
+
+    const AFTER_HOST = new Rule('after host', codec =>
+      codec.list(codec.literal('/'), NEXT).many()
+    );
+
+    const PATH = new Rule('path', codec =>
+      codec.choice(
+        codec.sequence(codec.literal('//h'), AFTER_HOST),
+        codec.sequence(codec.literal('/'), SEGMENTS.optional())
+      )
+    );
+
+    const written = (set: Misfit.Written<Rule.Value<typeof PATH>>) => {
+      assert(set.ok());
+
+      return String(set.value());
+    };
+
+    it('must set the head where it is the only item', () => {
+      const last = PATH.path().to(SEGMENTS).elements().last();
+
+      expect([
+        written(last.in(parsed(PATH, '/a')).set('z')),
+        written(last.in(parsed(PATH, '/')).set('z')),
+        written(last.in(parsed(PATH, '/a/b')).set('z')),
+      ]).toEqual(['/z', '/z', '/a/z']);
+    });
+
+    it('must set the head where it is the only item of a rule among several', () => {
+      const last = PATH.path()
+        .to(Rule.any(AFTER_HOST, SEGMENTS))
+        .elements()
+        .last();
+
+      expect([
+        written(last.in(parsed(PATH, '/a')).set('z')),
+        written(last.in(parsed(PATH, '/')).set('z')),
+        written(last.in(parsed(PATH, '//h/a')).set('z')),
+      ]).toEqual(['/z', '/z', '//h/z']);
+    });
+
+    it('must refuse what the head refuses where it is the only item', () => {
+      expect(
+        PATH.path()
+          .to(SEGMENTS)
+          .elements()
+          .last()
+          .in(parsed(PATH, '/a'))
+          .set('')
+          .ok()
+      ).toBe(false);
+    });
+  });
+
   describe('in a list of rules that is missing', () => {
     const SEGMENT = new Rule('segment', codec =>
       codec.character(['a', 'z']).oneOrMore()

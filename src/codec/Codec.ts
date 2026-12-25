@@ -1,5 +1,10 @@
 import { FallibleMorphism, PartialIso, Prism } from '@fundamentry/category';
-import { Failure, type Result, Success } from '@fundamentry/coproduct';
+import {
+  Failure,
+  Option as Maybe,
+  type Result,
+  Success,
+} from '@fundamentry/coproduct';
 import { Range, type RangeSet } from '@fundamentry/range';
 import { NonNegativeInteger, UnicodeScalarValue } from '@fundamentry/scalar';
 import { Point } from '@fundamentry/stream';
@@ -107,6 +112,8 @@ export class Codec<in out Value extends Node> {
   #parser?: Parser<UnicodeScalarValue>;
 
   #printer?: Printer<UnicodeScalarValue>;
+
+  #formCodecs?: readonly Codec<Node>[];
 
   static readonly #entries = new Entries(expression => new Codec(expression));
 
@@ -415,13 +422,32 @@ export class Codec<in out Value extends Node> {
     place: Focus<T, Node>,
     update: (text: string) => string
   ): Codec.Parsed<T> {
-    return new Writer(node => this.parse(update(String(node)))).write(place);
+    return new Writer(node => {
+      const text = update(String(node));
+
+      return this.#formed(node)
+        .filter(() => !this.#holds(node))
+        .match<Codec.Parsed<Node>>({
+          onPresent: form => form.parse(text),
+          onAbsent: () => this.parse(text),
+        });
+    }).write(place);
   }
 
   is(node: Node): node is Value {
+    return this.#holds(node) || this.#formed(node).present();
+  }
+
+  #holds(node: Node): boolean {
     this.#printer ??= new Printer(this.#expression);
 
     return this.#printer.print(node).ok();
+  }
+
+  #formed(node: Node): Maybe<Codec<Node>> {
+    this.#formCodecs ??= this.#forms.map(form => new Codec(form));
+
+    return Maybe.from(this.#formCodecs.find(form => form.#holds(node)));
   }
 
   optic(): Prism<Node, Value, undefined> {
