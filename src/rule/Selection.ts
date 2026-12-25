@@ -185,13 +185,13 @@ export namespace Selection {
       this: Selection.Any<T, Repetition<E, S>, D>,
       index: number,
       text: string
-    ): Codec.Parsed<T>;
+    ): Displacement.Parsed<T, D>;
 
     insert<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Repetition<E, S>, D>,
       index: number,
       element: E | string
-    ): T | Codec.Parsed<T>;
+    ): T | Displacement.Parsed<T, D>;
 
     append<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Repetition<E, S>, D>,
@@ -201,7 +201,7 @@ export namespace Selection {
     append<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Repetition<E, S>, D>,
       text: string
-    ): Codec.Parsed<T>;
+    ): Displacement.Parsed<T, D>;
 
     prepend<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Repetition<E, S>, D>,
@@ -211,7 +211,7 @@ export namespace Selection {
     prepend<E extends Node, S extends Node = never>(
       this: Selection.Any<T, Repetition<E, S>, D>,
       text: string
-    ): Codec.Parsed<T>;
+    ): Displacement.Parsed<T, D>;
   }
 
   export type Route = <X extends Node>(tree: X, slots: Slots) => Focus<X, Node>;
@@ -633,17 +633,20 @@ export class Selection<
     this: Selection.Any<T, Repetition<E, S>, D>,
     index: number,
     text: string
-  ): Codec.Parsed<T>;
+  ): Displacement.Parsed<T, D>;
 
   insert<E extends Node, S extends Node = never>(
     this: Selection.Any<T, Repetition<E, S>, D>,
     index: number,
     element: E | string
-  ): T | Codec.Parsed<T>;
+  ): T | Displacement.Parsed<T, D>;
 
-  insert(index: number, element: Node | string): T | Codec.Parsed<T> {
+  insert(index: number, element: Node | string): T | Displacement.Parsed<T> {
     const lists = new Set<Node>(this.values());
-    const slots = Slots.fill.presetting(this.#grammar[preset](String(element)));
+    const presets = Slots.fill.presetting(
+      this.#grammar[preset](String(element))
+    );
+    const slots = this.#kept ? presets.keeping(this.#kept) : presets;
     const place = this.#grammar[insert](this.#place(slots), index, slots);
     const inserted: Node[] = [];
     const begun = (list: Repetition<Node, Node>) => {
@@ -664,17 +667,17 @@ export class Selection<
       });
 
     return typeof element === 'string'
-      ? new Writer<Insertion.Site>(site =>
-          site.insertion
-            .text(begun(site.list), element)
-            .map(list => ({ ...site, list }))
+      ? Displaced.caught(() =>
+          new Writer<Insertion.Site>(site =>
+            site.insertion
+              .text(begun(site.list), element)
+              .map(list => ({ ...site, list }))
+          ).write(place)
+        ).flatMap(tree =>
+          refusal()
+            .map<Displacement.Parsed<T>>(mismatch => new Failure(mismatch))
+            .getOr(new Success(tree))
         )
-          .write(place)
-          .flatMap(tree =>
-            refusal()
-              .map<Codec.Parsed<T>>(mismatch => new Failure(mismatch))
-              .getOr(new Success(tree))
-          )
       : refused(
           place.modify(site => ({
             ...site,
@@ -698,12 +701,12 @@ export class Selection<
   append<E extends Node, S extends Node = never>(
     this: Selection.Any<T, Repetition<E, S>, D>,
     text: string
-  ): Codec.Parsed<T>;
+  ): Displacement.Parsed<T, D>;
 
   append(
     this: Selection.Any<T, Repetition<Node, Node>, D>,
     element: Node | string
-  ): T | Codec.Parsed<T> {
+  ): T | Displacement.Parsed<T, D> {
     return this.insert(Infinity, element);
   }
 
@@ -715,12 +718,12 @@ export class Selection<
   prepend<E extends Node, S extends Node = never>(
     this: Selection.Any<T, Repetition<E, S>, D>,
     text: string
-  ): Codec.Parsed<T>;
+  ): Displacement.Parsed<T, D>;
 
   prepend(
     this: Selection.Any<T, Repetition<Node, Node>, D>,
     element: Node | string
-  ): T | Codec.Parsed<T> {
+  ): T | Displacement.Parsed<T, D> {
     return this.insert(0, element);
   }
 

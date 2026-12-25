@@ -196,6 +196,29 @@ export class Union<A extends Node> {
             .apply(node)
         )
       )
+      .orElse(() =>
+        this.#junction.switching(
+          node,
+          slots,
+          (taken, switched) =>
+            new Success(
+              taken
+                .path()
+                .optic(switched)
+                .andThen(Steps.repetition())
+                .modify(
+                  Morphism.of(
+                    list =>
+                      update({
+                        list,
+                        insertion: taken.target()[insertion](index),
+                      }).list
+                  )
+                )
+                .apply(node)
+            )
+        )
+      )
       .getOr(node);
   }
 

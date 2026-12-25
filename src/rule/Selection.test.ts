@@ -3592,6 +3592,67 @@ describe('Selection', () => {
       );
     });
 
+    it('must switch to the alternative that holds a list to insert into, when keeping', () => {
+      const appended = lists.keeping().in(parsed(PATH, '-')).append('q');
+
+      assert(appended.ok());
+      expect(String(appended.value())).toBe('/q');
+    });
+
+    it('must switch to the alternative that holds a list to insert a node into, when keeping', () => {
+      const [segment] = lists.first().in(parsed(PATH, '/z')).values();
+
+      assert(segment);
+
+      expect(
+        String(lists.keeping().in(parsed(PATH, '-')).append(segment))
+      ).toBe('/z');
+    });
+
+    describe('where a switch would lose a part it keeps', () => {
+      const LABEL = new Rule('label', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+
+      const LABELLED = new Rule('labelled', codec =>
+        codec.choice(
+          codec.sequence(LABEL, codec.literal(':')),
+          codec.sequence(codec.literal('/'), SEGMENTS)
+        )
+      );
+
+      const kept = LABELLED.path().to(SEGMENTS).elements().keeping(LABEL);
+
+      it('must refuse to insert text', () => {
+        const appended = kept.in(parsed(LABELLED, 'n:')).append('q');
+
+        assert(!appended.ok());
+        expect(appended.error()).toEqual(new Displacement('label', 'n'));
+      });
+
+      it('must report a lost part only where it keeps parts', () => {
+        const tree = parsed(LABELLED, 'n:');
+        const elements = LABELLED.path().to(SEGMENTS).elements();
+
+        expectTypeOf(kept.in(tree).append('q')).toEqualTypeOf<
+          Displacement.Parsed<typeof tree>
+        >();
+        expectTypeOf(elements.in(tree).append('q')).toEqualTypeOf<
+          Codec.Parsed<typeof tree>
+        >();
+      });
+
+      it('must refuse to insert a node', () => {
+        const [segment] = kept.first().in(parsed(LABELLED, '/z')).values();
+
+        assert(segment);
+
+        expect(() => kept.in(parsed(LABELLED, 'n:')).append(segment)).toThrow(
+          new RangeError("Cannot keep label 'n'")
+        );
+      });
+    });
+
     it('must refuse to insert a node where no rule can be placed', () => {
       const [segment] = lists.first().in(parsed(PATH, '/z')).values();
 
