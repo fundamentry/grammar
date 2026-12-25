@@ -297,6 +297,59 @@ describe('Focus', () => {
       ).toEqual(new Failure('unsettled'));
     });
 
+    describe('a part it empties and cannot settle', () => {
+      const unsettledPair = (node: Node) =>
+        isPair(node) ? new Failure('unsettled') : new Success(node);
+
+      it('must make the option that holds it absent', () => {
+        const tree = new Sequence([
+          A,
+          new Option(pair(new Repetition([digit(A)], []))),
+        ]);
+
+        expect(removed(Focus.of(tree, isDigit).remove(unsettledPair))).toEqual(
+          new Sequence([A, new Option()])
+        );
+      });
+
+      it('must make the option absent along with the parts within it', () => {
+        const tree = new Option(pair(pair(new Repetition([digit(A)], []))));
+
+        expect(removed(Focus.of(tree, isDigit).remove(unsettledPair))).toEqual(
+          new Option()
+        );
+      });
+
+      it('must refuse it where no option holds it', () => {
+        const tree = new Sequence([A, pair(new Repetition([digit(A)], []))]);
+
+        expect(Focus.of(tree, isDigit).remove(unsettledPair)).toEqual(
+          new Failure('unsettled')
+        );
+      });
+
+      it('must refuse it as an element of a repetition', () => {
+        const tree = new Repetition([
+          pair(new Repetition([digit(A)], [])),
+          pair(new Repetition([digit(B)], [])),
+        ]);
+
+        expect(Focus.of(tree, isFirst).remove(unsettledPair)).toEqual(
+          new Failure('unsettled')
+        );
+      });
+
+      it('must refuse what it cannot settle while it holds content', () => {
+        const tree = new Option(
+          pair(new Repetition([digit(A), digit(B)], [A]))
+        );
+
+        expect(Focus.of(tree, isFirst).remove(unsettledPair)).toEqual(
+          new Failure('unsettled')
+        );
+      });
+    });
+
     it('must not settle a node that held nothing it removed', () => {
       const tree = new Sequence([
         new Repetition([A], []),

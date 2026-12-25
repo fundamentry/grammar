@@ -113,6 +113,7 @@ export class Focus<T extends Node, A> extends View<A> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
     const misfits: Failure<E>[] = [];
+    const unsettled = new Map<Node, Failure<E>>();
 
     const unremovable = (node: Node): readonly Node[] => {
       if (node instanceof Option || node instanceof Repetition) return [];
@@ -161,12 +162,23 @@ export class Focus<T extends Node, A> extends View<A> {
       });
     };
 
+    const vanished = (node: Node) => {
+      const empty = String(node) === '' && unsettled.has(node);
+
+      if (empty) for (const inner of node.nodes()) unsettled.delete(inner);
+
+      return empty;
+    };
+
+    const emptied = (node: Option<Node>) =>
+      node.value().map(vanished).getOr(false) ? new Option() : node;
+
     const option = (node: Option<Node>, rewrite: Node.Transform) => {
       if (targets.has(node)) return new Option();
 
-      if (!node.children().some(holds)) return node.map(rewrite);
-
-      return node.children().some(rescues) ? node.map(rewrite) : new Option();
+      return node.children().some(holds) && !node.children().some(rescues)
+        ? new Option()
+        : emptied(node.map(rewrite));
     };
 
     const kept = (element: Node) => !holds(element) || rescues(element);
@@ -203,7 +215,7 @@ export class Focus<T extends Node, A> extends View<A> {
       settle(node).match({
         onSuccess: read => read,
         onFailure: misfit => {
-          misfits.push(new Failure(misfit));
+          unsettled.set(node, new Failure(misfit));
 
           return node;
         },
@@ -220,7 +232,7 @@ export class Focus<T extends Node, A> extends View<A> {
       (node, rewrite) => rescued.get(node) ?? rewritten(node, rewrite)
     );
 
-    const [misfit] = misfits;
+    const [misfit] = [...misfits, ...unsettled.values()];
 
     if (lost.length > 0) return new Failure(new Loss(lost));
 

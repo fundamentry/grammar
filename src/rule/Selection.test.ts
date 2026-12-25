@@ -1955,6 +1955,32 @@ describe('Selection', () => {
       ).toBe('h');
     });
 
+    describe('of the last element of a named list in an option', () => {
+      const SEGMENT = new Rule('segment', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+
+      const SEGMENTS = new Rule('segments', codec =>
+        codec.list(SEGMENT, codec.literal('/'), SEGMENT).many()
+      );
+
+      const ABSOLUTE = new Rule('absolute', codec =>
+        codec.sequence(codec.literal('/'), SEGMENTS.optional())
+      );
+
+      const segments = (input: string) =>
+        ABSOLUTE.in(parsed(ABSOLUTE, input)).within(SEGMENT);
+
+      it('must make the option absent', () => {
+        expect(String(removed(segments('/a').remove()))).toBe('/');
+        expect(String(removed(segments('/a/b').remove()))).toBe('/');
+      });
+
+      it('must make the option absent when pruning', () => {
+        expect(String(removed(segments('/a').prune()))).toBe('/');
+      });
+    });
+
     describe('of a list', () => {
       const PARAM = new Rule('param', codec =>
         codec.character(['a', 'z']).oneOrMore()
