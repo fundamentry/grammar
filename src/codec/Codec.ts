@@ -50,6 +50,7 @@ import { Defaults, preset } from './Defaults.js';
 import { Entries, entry, narrow } from './Entries.js';
 import { Found } from './Found.js';
 import { Gaps } from './Gaps.js';
+import { Insertable } from './Insertable.js';
 import { Insertion, insert, insertion } from './Insertion.js';
 import { Items } from './Items.js';
 import { Junction } from './Junction.js';
@@ -337,6 +338,8 @@ export class Codec<in out Value extends Node> {
   }
 
   [insertion](index: number): Insertion {
+    this.#expression.accept(new Insertable(), undefined);
+
     return new Insertion(
       index,
       this.#separators(),

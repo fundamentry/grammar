@@ -1011,6 +1011,17 @@ describe('Codec', () => {
       assert(written.ok());
       expect(String(written.value())).toBe('a,c,b');
     });
+
+    it('must refuse to insert into what is not a list', () => {
+      const tree = new Sequence([]);
+
+      expect(() =>
+        letter[insert](
+          Focus.of(tree, (node): node is Node => node === tree),
+          0
+        )
+      ).toThrow(new RangeError('Cannot insert into what is not a list'));
+    });
   });
 
   describe('route', () => {

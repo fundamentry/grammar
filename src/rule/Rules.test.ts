@@ -1,4 +1,4 @@
-import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { assert, describe, expect, expectTypeOf, it } from 'vitest';
 
 import {
   Absent,
@@ -14,7 +14,6 @@ import {
   CharacterSet,
   type Codec,
   insert,
-  type Insertion,
   members,
   Misfit,
   preset,
@@ -362,19 +361,16 @@ describe('Rules', () => {
   });
 
   describe('insert', () => {
-    it('must leave the nodes of its rules as they are, holding no list', () => {
-      const update = vi.fn((site: Insertion.Site) => site);
+    it('must refuse rules that are not lists', () => {
       const tree = parsed('a1');
 
-      Rule.any(DIGIT, ALPHA)
-        [insert](
+      expect(() =>
+        Rule.any(DIGIT, ALPHA)[insert](
           Focus.of(tree, (node): node is Node => node !== tree),
           0,
           Slots.fill
         )
-        .modify(update);
-
-      expect(update).not.toHaveBeenCalled();
+      ).toThrow(new RangeError('Cannot insert into what is not a list'));
     });
   });
 

@@ -80,15 +80,13 @@ export class Items<A extends Node> implements Routing {
     index: number
   ): Writer.Place<T, Insertion.Site> {
     const lists = place.focus(Steps.repetition());
-    const codec = (list: Node) =>
-      this.#head.is(list) ? this.#head : this.#element;
+    const head = this.#head[insertion](index);
+    const element = this.#element[insertion](index);
+    const site = (list: Node) => (this.#head.is(list) ? head : element);
 
     return {
       modify: update =>
-        lists.modify(
-          list =>
-            update({ list, insertion: codec(list)[insertion](index) }).list
-        ),
+        lists.modify(list => update({ list, insertion: site(list) }).list),
     };
   }
 

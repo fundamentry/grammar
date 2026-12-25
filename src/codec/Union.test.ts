@@ -564,6 +564,18 @@ describe('Union', () => {
 
         expect(update).not.toHaveBeenCalled();
       });
+
+      it('must refuse members that are not lists, even where it selects nothing', () => {
+        const tree = new Sequence([]);
+
+        expect(() =>
+          among([first, second])[insert](
+            Focus.of(tree, (node): node is Node => node !== tree),
+            0,
+            Slots.fill
+          )
+        ).toThrow(new RangeError('Cannot insert into what is not a list'));
+      });
     });
 
     describe('narrow', () => {

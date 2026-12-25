@@ -148,6 +148,8 @@ export class Union<A extends Node> {
     index: number,
     slots: Slots
   ): Writer.Place<T, Insertion.Site> {
+    this.#junction.targets().forEach(member => member[insertion](index));
+
     return {
       modify: update =>
         place.modify(holder =>

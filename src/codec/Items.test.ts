@@ -175,6 +175,18 @@ describe('Items', () => {
       expect(String(written.value())).toBe('a,b1,2');
       expect(inserted(() => 'b').ok()).toBe(false);
     });
+
+    it('must refuse to insert into items that are not lists', () => {
+      const letter = build.character(['a', 'z']);
+      const tree = new Sequence([]);
+
+      expect(() =>
+        new Items(letter, letter)[insert](
+          Focus.of(tree, (held): held is Node => held === tree),
+          0
+        )
+      ).toThrow(new RangeError('Cannot insert into what is not a list'));
+    });
   });
 
   describe('characters', () => {
