@@ -550,6 +550,36 @@ describe('Union', () => {
         expect(String(result.value())).toBe('a,z');
       });
 
+      it('must create the member along the route that fits a missing place', () => {
+        const missing = new Union(
+          new Junction([
+            Route.to<Union.Member>(anyList).after(
+              Move.option(fallback(anyList.parse('a')))
+            ),
+          ]),
+          Prism.fromPredicate(
+            (node: Node): node is Nonterminal<string, Node> =>
+              node instanceof Nonterminal,
+            () => undefined
+          )
+        ).elements();
+        const result = new Writer<Insertion.Site>(site =>
+          site.insertion.text(site.list, 'b').map(list => ({ ...site, list }))
+        ).write(
+          missing[insert](
+            Focus.of(
+              new Option(),
+              (node): node is Node => node instanceof Option
+            ),
+            Infinity,
+            Slots.fill
+          )
+        );
+
+        assert(result.ok());
+        expect(String(result.value())).toBe('a,b');
+      });
+
       it('must leave a node no route leads from as it is', () => {
         const update = vi.fn((site: Insertion.Site) => site);
         const tree = new Sequence([]);

@@ -152,27 +152,51 @@ export class Union<A extends Node> {
 
     return {
       modify: update =>
-        place.modify(holder =>
-          this.#junction
-            .along(holder, taken =>
-              taken
-                .path()
-                .optic(slots)
-                .andThen(Steps.repetition())
-                .modify(
-                  Morphism.of(
-                    list =>
-                      update({
-                        list,
-                        insertion: taken.target()[insertion](index),
-                      }).list
-                  )
-                )
-                .apply(holder)
-            )
-            .getOr(holder)
-        ),
+        place.modify(holder => this.#inserted(holder, index, slots, update)),
     };
+  }
+
+  #inserted(
+    node: Node,
+    index: number,
+    slots: Slots,
+    update: (site: Insertion.Site) => Insertion.Site
+  ): Node {
+    return this.#junction
+      .along(node, taken =>
+        taken
+          .path()
+          .optic(slots)
+          .andThen(Steps.repetition())
+          .modify(
+            Morphism.of(
+              list =>
+                update({
+                  list,
+                  insertion: taken.target()[insertion](index),
+                }).list
+            )
+          )
+          .apply(node)
+      )
+      .orElse(() =>
+        this.#junction.opening(node).map(([entrance, rest]) =>
+          entrance
+            .optic(slots)
+            .modify(
+              Morphism.of(inner =>
+                new Union(rest, this.#witness).#inserted(
+                  inner,
+                  index,
+                  slots,
+                  update
+                )
+              )
+            )
+            .apply(node)
+        )
+      )
+      .getOr(node);
   }
 
   [route](target: Routing.Target): Junction<Found> {

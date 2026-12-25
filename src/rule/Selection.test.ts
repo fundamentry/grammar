@@ -3348,6 +3348,60 @@ describe('Selection', () => {
     });
   });
 
+  describe('in a list of rules that is missing', () => {
+    const SEGMENT = new Rule('segment', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const AFTER_HOST = new Rule('after host', codec =>
+      codec.list(codec.literal('/'), SEGMENT).many()
+    );
+
+    const SEGMENTS = new Rule('segments', codec =>
+      codec.list(SEGMENT, codec.literal('/'), SEGMENT).many()
+    );
+
+    const PATH = new Rule('path', codec =>
+      codec.choice(
+        codec.sequence(codec.literal('//h'), AFTER_HOST),
+        codec.sequence(codec.literal('/'), SEGMENTS.optional())
+      )
+    );
+
+    const lists = PATH.path().to(Rule.any(AFTER_HOST, SEGMENTS)).elements();
+
+    const written = (inserted: Codec.Parsed<Rule.Value<typeof PATH>>) => {
+      assert(inserted.ok());
+
+      return String(inserted.value());
+    };
+
+    it('must create the rule its place lacks with only the item it appends, prepends or inserts', () => {
+      const tree = parsed(PATH, '/');
+
+      expect([
+        written(lists.in(tree).append('q')),
+        written(lists.in(tree).prepend('q')),
+        written(lists.in(tree).insert(0, 'q')),
+      ]).toEqual(['/q', '/q', '/q']);
+    });
+
+    it('must create the rule its place lacks with only the node it appends', () => {
+      const [segment] = lists.first().in(parsed(PATH, '/z')).values();
+
+      assert(segment);
+
+      expect(String(lists.in(parsed(PATH, '/')).append(segment))).toBe('/z');
+    });
+
+    it('must append to the rule the tree holds', () => {
+      expect([
+        written(lists.in(parsed(PATH, '//h')).append('q')),
+        written(lists.in(parsed(PATH, '/a')).append('q')),
+      ]).toEqual(['//h/q', '/a/q']);
+    });
+  });
+
   describe('insert, append and prepend', () => {
     const digits = (input: string) =>
       PORT.in(parsed(PORT, input)).elements().at(1).value().at(1);
