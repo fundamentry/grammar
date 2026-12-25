@@ -1,3 +1,12 @@
+## 14.5.2
+
+### 🩹 Fixes
+
+- refuse to insert into what is not a list ([ac8dd3a](https://github.com/fundamentry/grammar/commit/ac8dd3a))
+- make an option absent when removing empties a part it cannot re-read ([54e8ef1](https://github.com/fundamentry/grammar/commit/54e8ef1))
+- create a missing list that cannot be empty with the item inserted into it ([7f1ddf5](https://github.com/fundamentry/grammar/commit/7f1ddf5))
+- keep a selection's characters within the characters of the one it came from ([cd1758b](https://github.com/fundamentry/grammar/commit/cd1758b))
+
 ## 14.5.1
 
 ### 🩹 Fixes
