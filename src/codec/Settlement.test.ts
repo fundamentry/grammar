@@ -74,6 +74,10 @@ const part = (codec: Omit<Kept.Part, typeof preset>): Kept.Part => ({
 
 const SOME = new Named('some', () => LETTERS.optional());
 
+const NONE = new Named('none', codec => codec.character(['a', 'z']).times(0));
+
+const BLANK = new Named('blank', codec => codec.choice(LETTERS, NONE));
+
 const emptied = new Nonterminal(LETTERS, new Sequence([]));
 
 describe('Settlement', () => {
@@ -134,11 +138,45 @@ describe('Settlement', () => {
 
   it('must refuse what holds a left node when no kept part reads its text', () => {
     const settlement = new Settlement([part(LETTERS)]);
+    const node = new Nonterminal(
+      LETTERS,
+      new Sequence([character('1'), character('2')])
+    );
+
+    settlement.settle(node);
+
+    expect(settlement.settle(new Nonterminal(WORD, node))).toEqual(
+      new Failure(new Displacement('letters', '12'))
+    );
+  });
+
+  it('must take what holds an emptied node when no part reads its place', () => {
+    const settlement = new Settlement([part(LETTERS)]);
 
     settlement.settle(emptied);
 
     expect(
       settlement.settle(new Nonterminal(SOME, new Option(emptied)))
-    ).toEqual(new Failure(new Displacement('letters', '')));
+    ).toEqual(new Success(parsed(SOME, '')));
+  });
+
+  it('must refuse what holds an emptied node when a part it does not keep reads its place', () => {
+    const settlement = new Settlement([part(LETTERS)]);
+
+    settlement.settle(emptied);
+
+    expect(settlement.settle(new Nonterminal(BLANK, emptied))).toEqual(
+      new Failure(new Displacement('letters', ''))
+    );
+  });
+
+  it('must take what holds an emptied node when a kept part reads its place', () => {
+    const settlement = new Settlement([part(LETTERS), part(NONE)]);
+
+    settlement.settle(emptied);
+
+    expect(settlement.settle(new Nonterminal(BLANK, emptied))).toEqual(
+      new Success(parsed(BLANK, ''))
+    );
   });
 });

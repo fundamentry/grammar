@@ -4206,6 +4206,42 @@ describe('Selection', () => {
         expect(steps('a').remove().ok()).toBe(false);
         expect(steps('a').keeping(ABSOLUTE).remove().ok()).toBe(false);
       });
+
+      describe('that an optional part also holds', () => {
+        const ROOTED = new Rule('rooted', codec =>
+          codec.sequence(codec.literal('/'), ROOTLESS.optional())
+        );
+
+        const ROUTE = new Rule('route', codec =>
+          codec.choice(ROOTED, ROOTLESS, EMPTY)
+        );
+
+        const only = (input: string) =>
+          ROOTLESS.in(parsed(ROUTE, input))
+            .elements()
+            .items()
+            .keeping(ROOTLESS, EMPTY)
+            .remove();
+
+        it('must leave out the optional part it empties', () => {
+          expect(written(only('/a'))).toBe('/');
+        });
+
+        it('must switch to the kept part that reads the list it empties', () => {
+          expect(written(only('a'))).toBe('');
+        });
+
+        it('must refuse to switch to a part it does not keep', () => {
+          expect(
+            ROOTLESS.in(parsed(ROUTE, 'a'))
+              .elements()
+              .items()
+              .keeping(ROOTLESS)
+              .remove()
+              .ok()
+          ).toBe(false);
+        });
+      });
     });
 
     it('must remove what it keeps the parts of', () => {
