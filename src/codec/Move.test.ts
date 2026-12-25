@@ -8,6 +8,7 @@ import { Named } from '#project/expectation';
 import {
   Character,
   Choice,
+  type Node,
   Nonterminal,
   Option,
   Repetition,
@@ -57,6 +58,52 @@ describe('Move', () => {
       assert(previewed.ok());
       expect(previewed.value()).toBe(B);
       expect(String(move)).toBe('element[1]');
+    });
+
+    describe('where the repetition lacks the element', () => {
+      const B = new Character(UnicodeScalarValue.of('b'));
+      const longer = (list: Repetition<Node, Node>) =>
+        new Success(new Repetition([...list.elements(), A]));
+      const set = (move: Move, slots: Slots, list: Node) =>
+        move.step(slots).set(list, B);
+
+      it('must grow the repetition to hold it', () => {
+        expect(
+          set(Move.element(1, longer), Slots.fill, new Repetition([A]))
+        ).toEqual(new Repetition([A, B]));
+      });
+
+      it('must leave the repetition as it is where it cannot grow to hold it', () => {
+        const list = new Repetition([A]);
+
+        expect(set(Move.element(2, longer), Slots.fill, list)).toBe(list);
+        expect(set(Move.element(1), Slots.fill, list)).toBe(list);
+      });
+
+      it('must leave the repetition as it is where the element keeps its default', () => {
+        const list = new Repetition([A]);
+        const kept = Move.element(1, longer)
+          .step(Slots.edit)
+          .modify(Morphism.of(element => element))
+          .apply(list);
+
+        expect(kept).toBe(list);
+      });
+
+      it('must refuse to grow where it cannot build the element', () => {
+        const refused = Move.element(
+          1,
+          () => new Failure(new Named('an item'))
+        );
+
+        expect(() => set(refused, Slots.fill, new Repetition([A]))).toThrow(
+          RangeError
+        );
+      });
+
+      it('must leave what is not a repetition as it is', () => {
+        expect(set(Move.element(0, longer), Slots.fill, A)).toBe(A);
+      });
     });
   });
 

@@ -1,7 +1,8 @@
-import { Present, type Result } from '@fundamentry/coproduct';
+import { FallibleMorphism, Morphism, Optional } from '@fundamentry/category';
+import { Present, type Result, Success } from '@fundamentry/coproduct';
 
 import { Data } from '#project/data';
-import { type Node, Nonterminal } from '#project/tree';
+import { type Node, Nonterminal, Repetition } from '#project/tree';
 
 import { Slot } from './Slot.js';
 import { type Slots } from './Slots.js';
@@ -13,6 +14,11 @@ export namespace Move {
 
     step(slots: Slots): Steps.Step;
   }
+
+  export type Growth = (
+    list: Repetition<Node, Node>,
+    slots: Slots
+  ) => Result<Repetition<Node, Node>, Slots.Reason>;
 }
 
 export class Move extends Data {
@@ -86,11 +92,53 @@ export class Move extends Data {
     );
   }
 
-  static element(index: number): Move {
-    return new Move(
-      `element[${String(index)}]`,
-      Move.#through(Steps.element(index))
-    );
+  static element(
+    index: number,
+    grow: Move.Growth = list => new Success(list)
+  ): Move {
+    const element = Steps.element(index);
+    const at = Repetition.at<Node, Node>(index);
+
+    const grown = (
+      list: Repetition<Node, Node>,
+      update: Morphism<Node, Node>,
+      slots: Slots
+    ) =>
+      grow(list, slots).match({
+        onSuccess: longer =>
+          at.preview(longer).match({
+            onSuccess: initial => {
+              const updated = update.apply(initial);
+
+              return slots.keeps(updated, initial)
+                ? list
+                : longer.with(longer.position(index), updated);
+            },
+            onFailure: () => list,
+          }),
+        onFailure: reason => slots.unbuilt(list, reason),
+      });
+
+    return new Move(`element[${String(index)}]`, {
+      preview: node => element.preview(node),
+      step: slots =>
+        Optional.of(
+          FallibleMorphism.of((node: Node) => element.preview(node)),
+          Morphism.of(update =>
+            Morphism.of((node: Node) =>
+              Steps.repetition()
+                .preview(node)
+                .match({
+                  onSuccess: list =>
+                    at.preview(list).ok()
+                      ? element.modify(update).apply(list)
+                      : grown(list, update, slots),
+                  onFailure: () => node,
+                })
+            )
+          )
+        ),
+    });
   }
 
   static listed(): Move {

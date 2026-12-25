@@ -28,6 +28,7 @@ import {
 } from '#project/tree';
 
 import { Entries } from './Entries.js';
+import { insertion } from './Insertion.js';
 import { type Route } from './Route.js';
 import { Routes } from './Routes.js';
 import { Slots } from './Slots.js';
@@ -42,7 +43,12 @@ const ruleNamed = (name: string): Routes.Target => {
   return rule;
 };
 
-const fallback = <T>(result: T) => ({ default: () => result });
+const fallback = <T>(result: T) => ({
+  default: () => result,
+  [insertion]: () => {
+    throw new Error('Unused');
+  },
+});
 
 const itself = (target: Route.Target) => target;
 

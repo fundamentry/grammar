@@ -1,10 +1,11 @@
-import { Option as Maybe, Success } from '@fundamentry/coproduct';
+import { Option as Maybe, type Result, Success } from '@fundamentry/coproduct';
 
-import { Named } from '#project/expectation';
+import { type Expectation, Named } from '#project/expectation';
 import { Mismatch } from '#project/mismatch';
 import { type Node, type Repetition } from '#project/tree';
 
 import { type Codec } from './Codec.js';
+import { type Defaults } from './Defaults.js';
 
 export const insert: unique symbol = Symbol('insert');
 
@@ -62,6 +63,15 @@ export class Insertion {
   ): Codec.Parsed<Repetition<Node, Node>> {
     return (list.position(this.#index) === 0 ? this.#head : this.#item)
       .parse(text)
+      .flatMap(value => this.node(list, value));
+  }
+
+  default(
+    list: Repetition<Node, Node>,
+    presets: Defaults.Presets
+  ): Result<Repetition<Node, Node>, Expectation | Mismatch> {
+    return (list.position(this.#index) === 0 ? this.#head : this.#item)
+      .default(presets)
       .flatMap(value => this.node(list, value));
   }
 

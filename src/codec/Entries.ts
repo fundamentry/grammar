@@ -1,9 +1,11 @@
+import { Present, type Result, Success } from '@fundamentry/coproduct';
 import { type UnicodeScalarValue } from '@fundamentry/scalar';
 
 import { type Expression } from '#project/expression';
-import { type Nonterminal } from '#project/tree';
+import { type Node, type Nonterminal, type Repetition } from '#project/tree';
 
 import { Emptiable } from './Emptiable.js';
+import { type Insertion, insertion } from './Insertion.js';
 import { Move } from './Move.js';
 import { Parts } from './Parts.js';
 import { type Slots } from './Slots.js';
@@ -14,9 +16,13 @@ export const entry: unique symbol = Symbol('entry');
 export const narrow: unique symbol = Symbol('narrow');
 
 export namespace Entries {
+  export interface Fallback extends Steps.Fallback {
+    [insertion](index: number): Insertion;
+  }
+
   export type Fallbacks = (
     expression: Expression<UnicodeScalarValue>
-  ) => Steps.Fallback;
+  ) => Fallback;
 
   export type Entry = readonly [
     Move,
@@ -79,9 +85,30 @@ export class Entries implements Expression.Visitor<
     const [head] = parts.from(2);
     const heads = head ? [head] : [];
 
+    const grow = this.#growing(expression, index);
+
     return index === 0 && head
-      ? [Move.element(index), head]
-      : [Move.element(index), parts.at(0), heads.filter(() => index < 0)];
+      ? [Move.element(index, grow), head]
+      : [Move.element(index, grow), parts.at(0), heads.filter(() => index < 0)];
+  }
+
+  #growing(
+    expression: Expression<UnicodeScalarValue>,
+    index: number
+  ): Move.Growth {
+    return (list, slots) =>
+      new Present(list)
+        .filter(() => [-1, list.elements().length].includes(index))
+        .match<Result<Repetition<Node, Node>, Slots.Reason>>({
+          onPresent: () =>
+            slots.default({
+              default: presets =>
+                this.#fallbacks(expression)
+                  [insertion](Infinity)
+                  .default(list, presets),
+            }),
+          onAbsent: () => new Success(list),
+        });
   }
 
   listed(expression: Expression<UnicodeScalarValue>): Entries.Entry {

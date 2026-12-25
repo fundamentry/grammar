@@ -8,7 +8,6 @@ import { type Defaults } from './Defaults.js';
 import { Displaced } from './Displaced.js';
 import { Displacement } from './Displacement.js';
 import { type Kept } from './Kept.js';
-import { type Steps } from './Steps.js';
 import { Unbuilt } from './Unbuilt.js';
 
 export namespace Slots {
@@ -73,7 +72,9 @@ export class Slots {
     return this.#keeps(created, initial);
   }
 
-  default(fallback: Steps.Fallback): Result<Node, Slots.Reason> {
+  default<N extends Node>(fallback: {
+    default(presets: Defaults.Presets): Result<N, Expectation | Mismatch>;
+  }): Result<N, Slots.Reason> {
     return fallback
       .default(this.#presets)
       .orElse(reason => fallback.default(new Map()).mapError(() => reason));

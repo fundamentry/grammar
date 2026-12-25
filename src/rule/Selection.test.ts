@@ -3412,6 +3412,72 @@ describe('Selection', () => {
     });
   });
 
+  describe('in a list that is empty', () => {
+    const NEXT = new Rule('next', codec => codec.character(['a', 'z']).many());
+
+    const FIRST = new Rule('first', codec =>
+      codec.character(['a', 'z']).oneOrMore()
+    );
+
+    const AFTER_HOST = new Rule('after host', codec =>
+      codec.list(codec.literal('/'), NEXT).many()
+    );
+
+    const SEGMENTS = new Rule('segments', codec =>
+      codec.list(FIRST, codec.literal('/'), NEXT).many()
+    );
+
+    const PATH = new Rule('path', codec =>
+      codec.choice(
+        codec.sequence(codec.literal('//h'), AFTER_HOST),
+        codec.sequence(codec.literal('/'), SEGMENTS.optional())
+      )
+    );
+
+    const written = (set: Misfit.Written<Rule.Value<typeof PATH>>) => {
+      assert(set.ok());
+
+      return String(set.value());
+    };
+
+    const items = PATH.path().to(AFTER_HOST).elements();
+
+    it('must create the item it sets where it is the next one', () => {
+      const tree = parsed(PATH, '//h');
+
+      expect([
+        written(items.first().in(tree).set('z')),
+        written(items.last().in(tree).set('z')),
+        written(items.element(0).in(tree).set('z')),
+        written(items.element(1).in(parsed(PATH, '//h/a')).set('z')),
+        written(items.first().to(NEXT).in(tree).set('z')),
+      ]).toEqual(['//h/z', '//h/z', '//h/z', '//h/a/z', '//h/z']);
+    });
+
+    it('must create the item it sets in a rule among several', () => {
+      const lists = PATH.path().to(Rule.any(AFTER_HOST, SEGMENTS)).elements();
+
+      expect([
+        written(lists.first().in(parsed(PATH, '//h')).set('z')),
+        written(lists.last().in(parsed(PATH, '//h')).set('z')),
+        written(lists.first().in(parsed(PATH, '/')).set('z')),
+      ]).toEqual(['//h/z', '//h/z', '/z']);
+    });
+
+    it('must leave the list as it is where the item would not be the next one', () => {
+      const tree = parsed(PATH, '//h/a');
+
+      expect([
+        written(items.element(1).in(parsed(PATH, '//h')).set('z')),
+        written(items.element(-2).in(tree).set('z')),
+      ]).toEqual(['//h', '//h/a']);
+    });
+
+    it('must refuse an item the list refuses', () => {
+      expect(items.first().in(parsed(PATH, '//h')).set('Z').ok()).toBe(false);
+    });
+  });
+
   describe('in a list of rules that is missing', () => {
     const SEGMENT = new Rule('segment', codec =>
       codec.character(['a', 'z']).oneOrMore()

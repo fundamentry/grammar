@@ -5,6 +5,7 @@ import { UnicodeScalarValue } from '@fundamentry/scalar';
 import { Character, type Node, Repetition } from '#project/tree';
 
 import { Codec } from './Codec.js';
+import { preset } from './Defaults.js';
 import { Insertion, insertion } from './Insertion.js';
 
 class Exposed extends Codec<never> {
@@ -75,6 +76,38 @@ describe('Insertion', () => {
       const { codec, list: items } = list(letter, digit, 'a,1');
 
       expect(codec[insertion](0).text(items, 'b').ok()).toBe(false);
+    });
+  });
+
+  describe('default', () => {
+    it('must insert the default of the head into an empty list', () => {
+      const codec = build.list(letter, build.literal(','), digit).many();
+      const inserted = codec[insertion](Infinity).default(
+        new Repetition([]),
+        letter[preset]('b')
+      );
+
+      assert(inserted.ok());
+      expect(String(inserted.value())).toBe('b');
+    });
+
+    it('must insert the default of an element after the head, separated', () => {
+      const { codec, list: items } = list(letter, digit, 'a');
+      const inserted = codec[insertion](Infinity).default(
+        items,
+        digit[preset]('5')
+      );
+
+      assert(inserted.ok());
+      expect(String(inserted.value())).toBe('a,5');
+    });
+
+    it('must refuse where the grammar of the place has no default', () => {
+      const { codec, list: items } = list(letter, digit, 'a');
+
+      expect(codec[insertion](Infinity).default(items, new Map()).ok()).toBe(
+        false
+      );
     });
   });
 

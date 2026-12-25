@@ -21,6 +21,7 @@ import {
 import { Character, Choice } from '#project/tree';
 
 import { Entries } from './Entries.js';
+import { insertion } from './Insertion.js';
 import { Slots } from './Slots.js';
 
 const conversion = PartialIso.of<UnicodeScalarValue, Character, string, string>(
@@ -38,7 +39,14 @@ const letter = (character: string) =>
 
 const A = new Character(UnicodeScalarValue.of('a'));
 
-const entries = () => new Entries(() => ({ default: () => new Success(A) }));
+const fallback = (): Entries.Fallback => ({
+  default: () => new Success(A),
+  [insertion]: () => {
+    throw new Error('Unused');
+  },
+});
+
+const entries = () => new Entries(fallback);
 
 const moves = (found: readonly Entries.Entry[]) =>
   found.map(([move]) => String(move));
@@ -89,7 +97,7 @@ describe('Entries', () => {
       new Entries(expression => {
         seen.push(expression);
 
-        return { default: () => new Success(A) };
+        return fallback();
       }).from(new Alternation([a, b]));
 
       expect(new Set(seen)).toEqual(new Set([a, b]));
@@ -101,7 +109,7 @@ describe('Entries', () => {
       const found = new Entries(expression => {
         seen.push(expression);
 
-        return { default: () => new Success(A) };
+        return fallback();
       }).from(new Optional(a));
 
       expect(moves(found)).toEqual(['option']);
