@@ -442,7 +442,9 @@ export class Selection<
       return value;
     });
 
-    return this.#refusal(placed, String(value)).match({
+    return this.#refusal(placed, candidate =>
+      Misfit.of(candidate, String(value))
+    ).match({
       onPresent: refusal => {
         throw new RangeError(String(refusal.error()));
       },
@@ -466,18 +468,21 @@ export class Selection<
     return Displaced.caught(() =>
       this.#grammar[write](place, update, slots)
     ).flatMap(tree =>
-      this.#refusal(placed, text)
+      this.#refusal(placed, candidate => Misfit.of(candidate, text))
         .map<Misfit.Written<T, Displacement>>(refusal => refusal)
         .getOr(new Success(this.#settled(placed, tree)))
     );
   }
 
-  #refusal(placed: readonly unknown[], text: string) {
+  #refusal(
+    placed: readonly unknown[],
+    refuse: (candidate: Misfit.Candidate) => ReturnType<typeof Misfit.of>
+  ) {
     return Maybe.from(this.#required)
       .filter(() => placed.length === 0)
       .filter(() => this.#passes(this.#tree()))
       .filter(required => !required.reached(this.#tree()))
-      .map(required => Misfit.of(required.candidate, text));
+      .map(required => refuse(required.candidate));
   }
 
   #settled(placed: readonly unknown[], tree: T): T {
@@ -506,7 +511,26 @@ export class Selection<
   }
 
   edit(update: (text: string) => string): Misfit.Written<T> {
-    return this.#grammar[write](this.#place(Slots.edit), update, Slots.edit);
+    const placed: string[] = [];
+
+    return this.#grammar
+      [write](
+        this.#place(Slots.edit),
+        text => {
+          placed.push(text);
+
+          return update(text);
+        },
+        Slots.edit
+      )
+      .flatMap(tree =>
+        this.#refusal(
+          placed,
+          candidate => new Failure(Insertion.missing(candidate.name()))
+        )
+          .map<Misfit.Written<T>>(refusal => refusal)
+          .getOr(new Success(this.#settled(placed, tree)))
+      );
   }
 
   remove(): Codec.Removed<T, D>;

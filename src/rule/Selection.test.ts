@@ -419,14 +419,13 @@ describe('Selection', () => {
         );
       });
 
-      it('must leave the place missing when edited', () => {
-        const tree = parsed(VERSION, '1');
-        const edited = VERSION.in(tree)
+      it('must refuse to edit', () => {
+        const edited = VERSION.in(parsed(VERSION, '1'))
           .to(RELEASE)
           .edit(text => `${text}2`);
 
-        assert(edited.ok());
-        expect(edited.value()).toEqual(tree);
+        assert(!edited.ok());
+        expect(String(edited.error())).toBe('Expected release, got nothing');
       });
     });
   });
@@ -588,7 +587,7 @@ describe('Selection', () => {
       });
     });
 
-    it('must leave a missing place it cannot create when edited', () => {
+    it('must refuse to edit a missing place it cannot create', () => {
       const AMOUNT = new Rule('amount', codec =>
         codec.choice(
           codec.literal('+'),
@@ -596,13 +595,12 @@ describe('Selection', () => {
         )
       );
 
-      const tree = parsed(AMOUNT, '+');
-      const result = AMOUNT.in(tree)
+      const result = AMOUNT.in(parsed(AMOUNT, '+'))
         .to(NUMBER)
         .edit(() => '5');
 
-      assert(result.ok());
-      expect(result.value()).toBe(tree);
+      assert(!result.ok());
+      expect(String(result.error())).toBe('Expected number, got nothing');
     });
 
     describe('on routes that cannot meet in one tree', () => {
@@ -3585,6 +3583,29 @@ describe('Selection', () => {
 
       assert(set.ok());
       expect(set.value()).toBe(tree);
+    });
+
+    it('must refuse to edit an item where no rule can be placed', () => {
+      const edited = lists
+        .last()
+        .in(parsed(PATH, '-'))
+        .edit(text => `${text}q`);
+
+      assert(!edited.ok());
+      expect(String(edited.error())).toBe(
+        'Expected after host / segments, got nothing'
+      );
+    });
+
+    it('must leave the tree as it is where a rule holds no item to edit', () => {
+      const tree = parsed(PATH, '/a');
+      const edited = lists
+        .element(3)
+        .in(tree)
+        .edit(text => `${text}q`);
+
+      assert(edited.ok());
+      expect(edited.value()).toBe(tree);
     });
   });
 
