@@ -38,7 +38,7 @@ import {
   type Loss,
   Objection,
   type Omission,
-  type Repetition,
+  Repetition,
   type Sequence,
   View,
 } from '#project/tree';
@@ -604,21 +604,24 @@ export class Selection<
   ): T | Codec.Parsed<T>;
 
   insert(index: number, element: Node | string): T | Codec.Parsed<T> {
+    const lists = new Set<Node>(this.values());
     const place = this.#grammar[insert](
       this.#place(Slots.fill),
       index,
       Slots.fill
     );
+    const begun = (list: Repetition<Node, Node>) =>
+      lists.has(list) ? list : new Repetition<Node, Node>([]);
 
     return typeof element === 'string'
       ? new Writer<Insertion.Site>(site =>
           site.insertion
-            .text(site.list, element)
+            .text(begun(site.list), element)
             .map(list => ({ ...site, list }))
         ).write(place)
       : place.modify(site => ({
           ...site,
-          list: site.insertion.node(site.list, element).match({
+          list: site.insertion.node(begun(site.list), element).match({
             onSuccess: list => list,
             onFailure: mismatch => {
               throw new RangeError(

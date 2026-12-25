@@ -3200,6 +3200,31 @@ describe('Selection', () => {
       );
     });
 
+    it('must create the list with only the item it appends, prepends or inserts', () => {
+      const tree = parsed(LINK, 'a');
+
+      expect([
+        written(items.in(tree).append('q')),
+        written(items.in(tree).prepend('q')),
+        written(items.in(tree).insert(0, 'q')),
+      ]).toEqual(['a?q', 'a?q', 'a?q']);
+    });
+
+    it('must create the list with only the node it appends', () => {
+      const [item] = items.first().in(parsed(LINK, 'a?z')).values();
+
+      assert(item);
+
+      expect(String(items.in(parsed(LINK, 'a')).append(item))).toBe('a?z');
+    });
+
+    it('must append after the items of a list that is there', () => {
+      expect([
+        written(items.in(parsed(LINK, 'a?')).append('q')),
+        written(items.in(parsed(LINK, 'a?x&')).append('q')),
+      ]).toEqual(['a?&q', 'a?x&&q']);
+    });
+
     it('must set the last item of a list that is there', () => {
       expect([
         written(items.last().in(parsed(LINK, 'a?')).set('q')),
