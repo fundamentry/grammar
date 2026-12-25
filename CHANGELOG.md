@@ -1,3 +1,17 @@
+## 14.5.3
+
+### 🩹 Fixes
+
+- create the member a union lacks to insert into its list ([40e23df](https://github.com/fundamentry/grammar/commit/40e23df))
+- refuse an insert that finds no list to insert into ([ded949c](https://github.com/fundamentry/grammar/commit/ded949c))
+- set the last item of a list where it is the head, by the grammar of the head ([871e769](https://github.com/fundamentry/grammar/commit/871e769))
+- create the next item of a list to set it ([942f5c2](https://github.com/fundamentry/grammar/commit/942f5c2))
+- refuse to set a part of a place that cannot be placed ([701310d](https://github.com/fundamentry/grammar/commit/701310d))
+- refuse to edit a part of a place that cannot be placed ([01ca9fb](https://github.com/fundamentry/grammar/commit/01ca9fb))
+- let a kept part that removal empties leave its place empty ([38034d8](https://github.com/fundamentry/grammar/commit/38034d8))
+- switch to the alternative that adds the least text ([07c9030](https://github.com/fundamentry/grammar/commit/07c9030))
+- insert into a missing list by switching to an alternative it keeps ([8b2a275](https://github.com/fundamentry/grammar/commit/8b2a275))
+
 ## 14.5.2
 
 ### 🩹 Fixes
