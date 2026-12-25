@@ -309,7 +309,7 @@ describe('Union', () => {
   });
 
   describe('preset', () => {
-    it('must preset the text of each of its members', () => {
+    it('must preset the text of each of its members as one place', () => {
       const presetting = (name: string): Union.Member => {
         const expression: Expression<UnicodeScalarValue> = new Reference(
           () => expression
@@ -317,7 +317,7 @@ describe('Union', () => {
 
         return {
           ...member(name, /^$/u),
-          [preset]: text => new Map([[expression, text]]),
+          [preset]: text => new Map([[expression, { text }]]),
         };
       };
 
@@ -330,7 +330,11 @@ describe('Union', () => {
           ),
       })[preset]('t');
 
-      expect([...presets.values()]).toEqual(['t', 't']);
+      const [ofFirst, ofSecond] = presets.values();
+
+      expect(presets.size).toBe(2);
+      expect(ofFirst).toEqual({ text: 't' });
+      expect(ofSecond).toBe(ofFirst);
     });
   });
 

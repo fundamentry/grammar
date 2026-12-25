@@ -46,10 +46,13 @@ export class Items<A extends Node> implements Routing {
   }
 
   [preset](text: string): Defaults.Presets {
-    return new Map([
-      ...this.#head[preset](text),
-      ...this.#element[preset](text),
-    ]);
+    const shared = { text };
+
+    return new Map(
+      [this.#head, this.#element].flatMap(codec =>
+        [...codec[preset](text).keys()].map(key => [key, shared] as const)
+      )
+    );
   }
 
   [narrow](way: Entries.Way): Entries.Narrowed<Items<Node>> {

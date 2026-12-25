@@ -21,7 +21,7 @@ const expression: Expression<UnicodeScalarValue> = new Reference(
 const path: Kept.Part = {
   name: () => 'path',
   is: (node: Node) => node instanceof Nonterminal && node.rule() === PATH,
-  [preset]: text => new Map([[expression, text]]),
+  [preset]: text => new Map([[expression, { text }]]),
 };
 
 const holding = (...texts: readonly string[]) =>
@@ -35,13 +35,13 @@ describe('Kept', () => {
   describe('presets', () => {
     it('must preset each part to its text in the holder', () => {
       expect(new Kept([path], holding('/p')).presets()).toEqual(
-        new Map([[expression, '/p']])
+        new Map([[expression, { text: '/p' }]])
       );
     });
 
     it('must keep the first node of a part', () => {
       expect(new Kept([path], holding('/p', '/q')).presets()).toEqual(
-        new Map([[expression, '/p']])
+        new Map([[expression, { text: '/p' }]])
       );
     });
 

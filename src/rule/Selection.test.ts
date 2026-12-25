@@ -3189,6 +3189,24 @@ describe('Selection', () => {
         written(LINK.path().to(LIST).within(ITEM).in(tree).set('q')),
       ]).toEqual(['a?q', 'a?q', 'a?q', 'a?q']);
     });
+
+    it('must create the list with one item to set its last item', () => {
+      expect(written(items.last().in(parsed(LINK, 'a')).set('q'))).toBe('a?q');
+    });
+
+    it('must create the items before a later item it sets', () => {
+      expect(written(items.element(1).in(parsed(LINK, 'a')).set('q'))).toBe(
+        'a?&q'
+      );
+    });
+
+    it('must set the last item of a list that is there', () => {
+      expect([
+        written(items.last().in(parsed(LINK, 'a?')).set('q')),
+        written(items.last().in(parsed(LINK, 'a?x&')).set('q')),
+        written(items.last().to(ITEM).in(parsed(LINK, 'a?x&')).set('q')),
+      ]).toEqual(['a?q', 'a?x&q', 'a?x&q']);
+    });
   });
 
   describe('insert, append and prepend', () => {

@@ -106,13 +106,15 @@ describe('Slots', () => {
       );
       const fallback = {
         default: (presets: Defaults.Presets) =>
-          presets.get(expression) === 'a'
+          presets.get(expression)?.text === 'a'
             ? new Success(a)
             : new Failure(new Named('default')),
       };
 
       expect(
-        Slots.fill.presetting(new Map([[expression, 'a']])).default(fallback)
+        Slots.fill
+          .presetting(new Map([[expression, { text: 'a' }]]))
+          .default(fallback)
       ).toEqual(new Success(a));
     });
 
@@ -129,7 +131,9 @@ describe('Slots', () => {
       };
 
       expect(
-        Slots.fill.presetting(new Map([[expression, 'b']])).default(fallback)
+        Slots.fill
+          .presetting(new Map([[expression, { text: 'b' }]]))
+          .default(fallback)
       ).toEqual(new Success(a));
     });
 
@@ -143,7 +147,9 @@ describe('Slots', () => {
       };
 
       expect(
-        Slots.fill.presetting(new Map([[expression, 'b']])).default(fallback)
+        Slots.fill
+          .presetting(new Map([[expression, { text: 'b' }]]))
+          .default(fallback)
       ).toEqual(new Failure(new Named('preset')));
     });
 
@@ -154,15 +160,15 @@ describe('Slots', () => {
       );
       const fallback = {
         default: (presets: Defaults.Presets) =>
-          presets.get(first) === 'a' && presets.get(second) === 'b'
+          presets.get(first)?.text === 'a' && presets.get(second)?.text === 'b'
             ? new Success(new Character(UnicodeScalarValue.of('a')))
             : new Failure(new Named('default')),
       };
 
       expect(
         Slots.fill
-          .presetting(new Map([[first, 'a']]))
-          .presetting(new Map([[second, 'b']]))
+          .presetting(new Map([[first, { text: 'a' }]]))
+          .presetting(new Map([[second, { text: 'b' }]]))
           .default(fallback)
           .ok()
       ).toBe(true);

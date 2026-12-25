@@ -18,7 +18,11 @@ export namespace Entries {
     expression: Expression<UnicodeScalarValue>
   ) => Steps.Fallback;
 
-  export type Entry = readonly [Move, Expression<UnicodeScalarValue>];
+  export type Entry = readonly [
+    Move,
+    Expression<UnicodeScalarValue>,
+    (readonly Expression<UnicodeScalarValue>[])?,
+  ];
 
   export type Way = (
     entries: Entries,
@@ -73,8 +77,11 @@ export class Entries implements Expression.Visitor<
   ): Entries.Entry {
     const parts = new Parts(expression);
     const [head] = parts.from(2);
+    const heads = head ? [head] : [];
 
-    return [Move.element(index), index === 0 && head ? head : parts.at(0)];
+    return index === 0 && head
+      ? [Move.element(index), head]
+      : [Move.element(index), parts.at(0), heads.filter(() => index < 0)];
   }
 
   listed(expression: Expression<UnicodeScalarValue>): Entries.Entry {

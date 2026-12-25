@@ -175,6 +175,29 @@ describe('Entries', () => {
       expect(entries().item(list, -1)[1]).toBe(a);
     });
 
+    it('must enter an item counted from the end as the head too, which it may be', () => {
+      const head = letter('h');
+      const list = new Separated(
+        letter('a'),
+        letter(','),
+        Range.atLeast(NonNegativeInteger.of(1)),
+        head
+      );
+
+      expect(entries().item(list, -1)[2]).toEqual([head]);
+      expect(entries().item(list, 1)[2]).toEqual([]);
+      expect(entries().item(list, 0)[2]).toBeUndefined();
+    });
+
+    it('must enter an item counted from the end of a list without a head as its element only', () => {
+      expect(
+        entries().item(
+          new Repetition(letter('a'), Range.atLeast(NonNegativeInteger.of(0))),
+          -1
+        )[2]
+      ).toEqual([]);
+    });
+
     it('must enter the element of a list without a head as its first item', () => {
       const a = letter('a');
 

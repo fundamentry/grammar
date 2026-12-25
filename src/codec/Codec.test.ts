@@ -933,6 +933,18 @@ describe('Codec', () => {
       assert(parsed.ok());
       expect(parsed.value()).toEqual(character('5'));
     });
+
+    it('must preset an item counted from the end as one place with the head it may be', () => {
+      const list = build.list(letter, build.literal('&'), digit).many();
+      const [, last] = list[entry](Entries.item(-1));
+      const presets = last[preset]('5');
+      const [ofElement, ofHead] = presets.values();
+
+      expect(presets.size).toBe(2);
+      expect(ofElement).toEqual({ text: '5' });
+      expect(ofHead).toBe(ofElement);
+      expect(list[entry](Entries.item(1))[1][preset]('5').size).toBe(1);
+    });
   });
 
   describe('entry', () => {

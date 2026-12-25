@@ -101,6 +101,8 @@ export class Codec<in out Value extends Node> {
 
   readonly #alternatives: Expression.Alternatives<UnicodeScalarValue>;
 
+  readonly #forms: readonly Expression<UnicodeScalarValue>[];
+
   #parser?: Parser<UnicodeScalarValue>;
 
   #printer?: Printer<UnicodeScalarValue>;
@@ -128,10 +130,12 @@ export class Codec<in out Value extends Node> {
 
   protected constructor(
     expression: Expression<UnicodeScalarValue>,
-    alternatives?: Expression.Alternatives<UnicodeScalarValue>
+    alternatives?: Expression.Alternatives<UnicodeScalarValue>,
+    forms: readonly Expression<UnicodeScalarValue>[] = []
   ) {
     this.#expression = expression;
     this.#alternatives = alternatives ?? [expression];
+    this.#forms = forms;
   }
 
   protected static terminal<Value extends Node>(
@@ -313,13 +317,17 @@ export class Codec<in out Value extends Node> {
   }
 
   [preset](text: string): Defaults.Presets {
-    return new Map([[this.#expression, text]]);
+    const shared = { text };
+
+    return new Map(
+      [this.#expression, ...this.#forms].map(key => [key, shared] as const)
+    );
   }
 
   [entry](way: Entries.Way): readonly [Move, Codec<Node>] {
-    const [move, part] = way(Codec.#entries, this.#expression);
+    const [move, part, forms] = way(Codec.#entries, this.#expression);
 
-    return [move, new Codec(part)];
+    return [move, new Codec(part, [part], forms)];
   }
 
   [narrow](way: Entries.Way): Entries.Narrowed<Codec<Node>> {

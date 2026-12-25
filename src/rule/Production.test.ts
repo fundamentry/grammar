@@ -82,7 +82,7 @@ describe('Production', () => {
   describe('preset', () => {
     it('must preset its rule wherever a grammar has it', () => {
       expect(DIGIT.restricted(['0', '5'])[preset]('3')).toEqual(
-        new Map([[DIGIT, '3']])
+        new Map([[DIGIT, { text: '3' }]])
       );
     });
   });

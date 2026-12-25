@@ -308,7 +308,9 @@ describe('Defaults', () => {
       expression: Expression<UnicodeScalarValue>,
       presets: readonly (readonly [Expression<UnicodeScalarValue>, string])[]
     ) => {
-      const result = new Defaults(new Map(presets)).text(expression);
+      const result = new Defaults(
+        new Map(presets.map(([key, given]) => [key, { text: given }]))
+      ).text(expression);
 
       assert(result.ok());
 
@@ -323,7 +325,7 @@ describe('Defaults', () => {
 
     it('must default each expression of a preset rule to its text', () => {
       const DIGIT = { name: () => 'DIGIT' };
-      const defaults = new Defaults(new Map([[DIGIT, '7']]));
+      const defaults = new Defaults(new Map([[DIGIT, { text: '7' }]]));
 
       expect(defaults.text(new Rule(digit, () => DIGIT))).toEqual(
         new Success('7')
@@ -387,6 +389,22 @@ describe('Defaults', () => {
       ).toBe('5-5');
     });
 
+    it('must place a preset under several expressions once', () => {
+      const shared = { text: '5' };
+      const other = characters(
+        Range.closed(UnicodeScalarValue.of('0'), UnicodeScalarValue.of('9'))
+      );
+
+      expect(
+        new Defaults(
+          new Map([
+            [digit, shared],
+            [other, shared],
+          ])
+        ).text(new Concatenation([new Optional(digit), new Optional(other)]))
+      ).toEqual(new Success('5'));
+    });
+
     it('must leave an option absent when it holds no preset', () => {
       expect(
         around(new Concatenation([letter('a'), new Optional(letter('b'))]), [
@@ -419,7 +437,7 @@ describe('Defaults', () => {
 
     it('must refuse to fill the fewest elements without a default', () => {
       expect(
-        new Defaults(new Map([[digit, '5']]))
+        new Defaults(new Map([[digit, { text: '5' }]]))
           .text(new Repetition(digit, Range.atLeast(NonNegativeInteger.of(2))))
           .ok()
       ).toBe(false);

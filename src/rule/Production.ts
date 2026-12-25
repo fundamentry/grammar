@@ -34,7 +34,7 @@ export abstract class Production<
   }
 
   override [preset](text: string): Defaults.Presets {
-    return new Map([[this.rule(), text]]);
+    return new Map([[this.rule(), { text }]]);
   }
 
   [members](): readonly Union.Member[] {

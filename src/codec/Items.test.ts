@@ -199,8 +199,13 @@ describe('Items', () => {
   });
 
   describe('preset', () => {
-    it('must preset the text of the head and the element', () => {
-      expect(items()[preset]('a').size).toBe(2);
+    it('must preset the text of the head and the element as one place', () => {
+      const presets = items()[preset]('a');
+      const [ofHead, ofElement] = presets.values();
+
+      expect(presets.size).toBe(2);
+      expect(ofHead).toEqual({ text: 'a' });
+      expect(ofElement).toBe(ofHead);
     });
   });
 

@@ -128,8 +128,14 @@ export class Union<A extends Node> {
   }
 
   [preset](text: string): Defaults.Presets {
+    const shared = { text };
+
     return new Map(
-      this.#junction.targets().flatMap(member => [...member[preset](text)])
+      this.#junction
+        .targets()
+        .flatMap(member =>
+          [...member[preset](text).keys()].map(key => [key, shared] as const)
+        )
     );
   }
 

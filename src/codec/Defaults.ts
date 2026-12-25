@@ -32,12 +32,16 @@ export namespace Defaults {
 
   export type Key = Expression<UnicodeScalarValue> | Nonterminal.Rule<string>;
 
-  export type Presets = ReadonlyMap<Key, string>;
+  export interface Preset {
+    readonly text: string;
+  }
+
+  export type Presets = ReadonlyMap<Key, Preset>;
 
   export interface Draft {
     readonly text: string;
 
-    readonly held: ReadonlySet<Key>;
+    readonly held: ReadonlySet<Preset>;
 
     readonly ambiguity: readonly Expectation[];
   }
@@ -86,7 +90,7 @@ export class Defaults implements Expression.Visitor<
       )
       .map(first => ({
         text: String(first),
-        held: new Set<Defaults.Key>(),
+        held: new Set<Defaults.Preset>(),
         ambiguity: [],
       }))
       .orFail(expectation);
@@ -226,7 +230,7 @@ export class Defaults implements Expression.Visitor<
     rules: Defaults.Rules
   ): Defaults.Drafted {
     const remaining = new Defaults(
-      new Map([...this.#presets].filter(([key]) => !prefix.held.has(key)))
+      new Map([...this.#presets].filter(([, given]) => !prefix.held.has(given)))
     );
 
     return remaining
@@ -239,8 +243,12 @@ export class Defaults implements Expression.Visitor<
     otherwise: () => Defaults.Drafted
   ): Defaults.Drafted {
     return Option.from(this.#presets.get(key)).match<Defaults.Drafted>({
-      onPresent: text =>
-        new Success({ text, held: new Set([key]), ambiguity: [] }),
+      onPresent: found =>
+        new Success({
+          text: found.text,
+          held: new Set([found]),
+          ambiguity: [],
+        }),
       onAbsent: otherwise,
     });
   }
