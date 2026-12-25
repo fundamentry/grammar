@@ -280,6 +280,12 @@ export namespace Selection {
     readonly removing: Removing;
   }
 
+  export interface Required {
+    readonly candidate: Misfit.Candidate;
+
+    reached(tree: Node): boolean;
+  }
+
   export interface Destination<H> extends Misfit.Candidate {
     [reach](routes: Routing): Reached<H>;
   }
@@ -320,7 +326,7 @@ export class Selection<
 
   readonly #source?: Selection.Source;
 
-  readonly #destination?: Misfit.Candidate;
+  readonly #required?: Selection.Required;
 
   private constructor(
     tree: () => T,
@@ -332,7 +338,7 @@ export class Selection<
     bound: () => RangeSet<UnicodeScalarValue>,
     kept?: readonly Rule.Any[],
     source?: Selection.Source,
-    destination?: Misfit.Candidate
+    required?: Selection.Required
   ) {
     super(() =>
       path(tree(), Slots.edit).focus(grammar.optic(Slots.edit)).values()
@@ -347,7 +353,7 @@ export class Selection<
     this.#bound = bound;
     this.#kept = kept;
     this.#source = source;
-    this.#destination = destination;
+    this.#required = required;
   }
 
   static [select]<
@@ -385,7 +391,7 @@ export class Selection<
       this.#bound,
       this.#kept,
       this.#source,
-      this.#destination
+      this.#required
     );
   }
 
@@ -467,10 +473,11 @@ export class Selection<
   }
 
   #refusal(placed: readonly unknown[], text: string) {
-    return Maybe.from(this.#destination)
+    return Maybe.from(this.#required)
       .filter(() => placed.length === 0)
       .filter(() => this.#passes(this.#tree()))
-      .map(destination => Misfit.of(destination, text));
+      .filter(required => !required.reached(this.#tree()))
+      .map(required => Misfit.of(required.candidate, text));
   }
 
   #settled(placed: readonly unknown[], tree: T): T {
@@ -490,7 +497,7 @@ export class Selection<
       this.#bound,
       parts,
       this.#source,
-      this.#destination
+      this.#required
     );
   }
 
@@ -788,10 +795,12 @@ export class Selection<
     target: Selection.Destination<H>
   ): Selection<T, B, H> {
     const { step, grammar, gaps, removing } = target[reach](this.#grammar);
+    const path: Selection.Route = (tree, slots) =>
+      this.#path(tree, slots).focus(step(slots));
 
     return new Selection(
       this.#tree,
-      (tree, slots) => this.#path(tree, slots).focus(step(slots)),
+      path,
       grammar,
       [...this.#gaps, ...gaps],
       this.#passes,
@@ -799,7 +808,14 @@ export class Selection<
       () => this.characters(),
       undefined,
       { path: this.#path, step, removing },
-      target
+      {
+        candidate: target,
+        reached: tree =>
+          path(tree, Slots.edit)
+            .focus(grammar.optic(Slots.edit))
+            .values()
+            .some(() => true),
+      }
     );
   }
 
@@ -883,7 +899,10 @@ export class Selection<
       [...this.#gaps, '/items'],
       this.#passes,
       this.#name,
-      () => this.characters()
+      () => this.characters(),
+      undefined,
+      undefined,
+      this.#required
     );
   }
 
@@ -971,7 +990,10 @@ export class Selection<
       [...this.#gaps, ...gaps],
       this.#passes,
       this.#name,
-      () => this.characters()
+      () => this.characters(),
+      undefined,
+      undefined,
+      this.#required
     );
   }
 }

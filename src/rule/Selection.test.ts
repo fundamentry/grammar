@@ -3561,6 +3561,31 @@ describe('Selection', () => {
       assert(appended.ok());
       expect(appended.value()).toBe(tree);
     });
+
+    it('must refuse to set an item where no rule can be placed', () => {
+      const set = lists.last().in(parsed(PATH, '-')).set('q');
+
+      assert(!set.ok());
+      expect(set.error()).toEqual(new Misfit('after host / segments', 'q'));
+    });
+
+    it('must refuse to set a node where no rule can be placed', () => {
+      const [segment] = lists.first().in(parsed(PATH, '/z')).values();
+
+      assert(segment);
+
+      expect(() => lists.first().in(parsed(PATH, '-')).set(segment)).toThrow(
+        new RangeError("Cannot place after host / segments 'z'")
+      );
+    });
+
+    it('must leave the tree as it is where a rule holds no such item', () => {
+      const tree = parsed(PATH, '/a');
+      const set = lists.element(3).in(tree).set('q');
+
+      assert(set.ok());
+      expect(set.value()).toBe(tree);
+    });
   });
 
   describe('insert, append and prepend', () => {
