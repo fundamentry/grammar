@@ -6,7 +6,7 @@ catalog:
   '@fundamentry/eslint-config-json': 1.4.7
   '@fundamentry/eslint-config-prettier': 1.0.6
   '@fundamentry/eslint-config-typescript': 1.1.11
-  '@fundamentry/range': 3.5.1
+  '@fundamentry/range': 3.6.0
   '@fundamentry/scalar': 5.0.1
   '@fundamentry/stream': 2.0.1
   '@fundamentry/trait': 3.1.0

@@ -69,7 +69,7 @@
   "peerDependencies": {
     "@fundamentry/category": "^1.1.3",
     "@fundamentry/coproduct": "^1.4.0",
-    "@fundamentry/range": "^3.5.1",
+    "@fundamentry/range": "^3.6.0",
     "@fundamentry/scalar": "^5.0.1",
     "@fundamentry/trait": "^3.1.0"
   },

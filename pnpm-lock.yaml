@@ -205,8 +205,8 @@ catalogs:
       specifier: 1.1.11
       version: 1.1.11
     '@fundamentry/range':
-      specifier: 3.5.1
-      version: 3.5.1
+      specifier: 3.6.0
+      version: 3.6.0
     '@fundamentry/scalar':
       specifier: 5.0.1
       version: 5.0.1
@@ -326,7 +326,7 @@ importers:
         version: 1.1.11(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@8.57.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@8.57.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/parser@8.77.0(eslint@8.57.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint-config-airbnb-base@15.0.0(eslint-plugin-import@2.32.0)(eslint@8.57.1(supports-color@7.2.0)))(eslint-import-resolver-typescript@4.4.6)(eslint-plugin-deprecation@3.0.0(eslint@8.57.1(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint-plugin-import@2.32.0)(eslint@8.57.1(supports-color@7.2.0))(typescript@6.0.3)
       '@fundamentry/range':
         specifier: 'catalog:'
-        version: 3.5.1
+        version: 3.6.0
       '@fundamentry/scalar':
         specifier: 'catalog:'
         version: 5.0.1
@@ -1190,8 +1190,8 @@ packages:
   '@fundamentry/order@1.0.2':
     resolution: {integrity: sha512-TLDG/EWFDzJ0lYXKlcGRy12asoJmx5oW5OTkxiLvTbi8S5KKiWtz+8Od+BK/+lygcFd+/1Yws18NYtqxjPKuGw==, tarball: https://npm.pkg.github.com/download/@fundamentry/order/1.0.2/81af19d319ea9a99d78678c2722e102148373cd8}
 
-  '@fundamentry/range@3.5.1':
-    resolution: {integrity: sha512-LOCT11+jhC9IGGq5a/EdUr3MWWtvnHixGjhj2p1WSPitx7PX327k7JLWhOJvSmawM8KRwK0u9NCKDxW8yNmSYQ==, tarball: https://npm.pkg.github.com/download/@fundamentry/range/3.5.1/07c41a4baf27075cad1bd8db06a18f1ccc08d1f2}
+  '@fundamentry/range@3.6.0':
+    resolution: {integrity: sha512-dRpzbV+qe3fDO6NVwl70Ur0WHVqfkrn4DCDrPpe1ea18krH3BeBKYwqR+MPrQHxtw3uCG2EDSDXi9TksqzzWSw==, tarball: https://npm.pkg.github.com/download/@fundamentry/range/3.6.0/0f608723151346ccbb6995ceb480a519fcdc7b8f}
     engines: {node: '>=26'}
 
   '@fundamentry/scalar@5.0.1':
@@ -5250,7 +5250,7 @@ snapshots:
     dependencies:
       '@fundamentry/trait': 3.1.0
 
-  '@fundamentry/range@3.5.1':
+  '@fundamentry/range@3.6.0':
     dependencies:
       '@fundamentry/order': 1.0.2
       '@fundamentry/trait': 3.1.0
