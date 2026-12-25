@@ -2982,6 +2982,48 @@ describe('Selection', () => {
       );
     });
 
+    it('must hold only the characters a restricted root keeps, for rules it does not hold', () => {
+      const NOTE = new Rule('note', codec =>
+        codec.character([0xe0, 0xff]).many()
+      );
+      const root = PAIR.restricted([0x01, 0x7f]).path();
+
+      expect(root.within(Rule.any(VALUE, NOTE)).characters()).toEqual(
+        new CharacterSet([['a', 'z']]).ranges()
+      );
+      expect(root.within(NOTE).characters()).toEqual(
+        new CharacterSet([]).ranges()
+      );
+    });
+
+    it('must hold only the characters a restricted root keeps, in the parts of what it selects', () => {
+      const NOTES = new Rule('notes', codec =>
+        codec.character([0xe0, 0xff]).many()
+      );
+
+      expect(
+        PAIR.restricted([0x01, 0x7f])
+          .path()
+          .within(Rule.any(VALUE, NOTES))
+          .elements()
+          .characters()
+      ).toEqual(new CharacterSet([['a', 'z']]).ranges());
+    });
+
+    it('must hold only the characters a restricted root keeps, in the items of a list', () => {
+      const VALUES = new Rule('values', codec =>
+        codec.list(VALUE, codec.literal(','), VALUE).many()
+      );
+
+      expect(
+        VALUES.restricted([0x01, 0x7f])
+          .in(parsed(VALUES, 'a'))
+          .elements()
+          .items()
+          .characters()
+      ).toEqual(new CharacterSet([['a', 'z']]).ranges());
+    });
+
     it('must hold every character its place can contain before it is in a tree', () => {
       expect(PAIR.path().to(VALUE).characters()).toEqual(
         new CharacterSet([

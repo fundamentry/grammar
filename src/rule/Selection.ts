@@ -314,6 +314,8 @@ export class Selection<
 
   readonly #name: string;
 
+  readonly #bound: () => RangeSet<UnicodeScalarValue>;
+
   readonly #kept?: readonly Rule.Any[];
 
   readonly #source?: Selection.Source;
@@ -327,6 +329,7 @@ export class Selection<
     gaps: readonly string[],
     passes: (tree: Node) => boolean,
     name: string,
+    bound: () => RangeSet<UnicodeScalarValue>,
     kept?: readonly Rule.Any[],
     source?: Selection.Source,
     destination?: Misfit.Candidate
@@ -341,6 +344,7 @@ export class Selection<
     this.#gaps = gaps;
     this.#passes = passes;
     this.#name = name;
+    this.#bound = bound;
     this.#kept = kept;
     this.#source = source;
     this.#destination = destination;
@@ -365,7 +369,8 @@ export class Selection<
       target,
       [],
       () => true,
-      target.name()
+      target.name(),
+      () => target.characters()
     );
   }
 
@@ -377,6 +382,7 @@ export class Selection<
       this.#gaps,
       this.#passes,
       this.#name,
+      this.#bound,
       this.#kept,
       this.#source,
       this.#destination
@@ -481,6 +487,7 @@ export class Selection<
       this.#gaps,
       this.#passes,
       this.#name,
+      this.#bound,
       parts,
       this.#source,
       this.#destination
@@ -722,6 +729,7 @@ export class Selection<
       [...this.#gaps, '/where'],
       tree => passed(tree).size > 0,
       this.#name,
+      this.#bound,
       this.#kept,
       this.#source && narrowed(this.#source)
     );
@@ -732,7 +740,7 @@ export class Selection<
   }
 
   characters(): RangeSet<UnicodeScalarValue> {
-    return this.#grammar.characters();
+    return this.#grammar.characters().intersection(this.#bound());
   }
 
   focus<B>(
@@ -765,6 +773,7 @@ export class Selection<
       [...this.#gaps, ...gaps],
       this.#passes,
       target.name(),
+      () => this.characters(),
       undefined,
       { path: this.#path, step, removing },
       target
@@ -791,7 +800,8 @@ export class Selection<
       target[enclose](this.#grammar),
       [...this.#gaps, '/within'],
       this.#passes,
-      target.name()
+      target.name(),
+      () => this.characters()
     );
   }
 
@@ -849,7 +859,8 @@ export class Selection<
       this.#grammar.items(),
       [...this.#gaps, '/items'],
       this.#passes,
-      this.#name
+      this.#name,
+      () => this.characters()
     );
   }
 
@@ -936,7 +947,8 @@ export class Selection<
       grammar,
       [...this.#gaps, ...gaps],
       this.#passes,
-      this.#name
+      this.#name,
+      () => this.characters()
     );
   }
 }
