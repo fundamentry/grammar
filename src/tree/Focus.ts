@@ -240,36 +240,24 @@ export class Focus<T extends Node, A> extends View<A> {
   }
 
   prune<E = never>(
-    settle?: (node: Node) => Result<Node, E>,
-    rescue?: (node: Node) => Result<Node, Maybe<E>>
+    settle: (node: Node) => Result<Node, E> = node => new Success(node),
+    rescue: (node: Node) => Result<Node, Maybe<E>> = () =>
+      new Failure(new Absent())
   ): Result<T, Omission | Loss | E> {
-    const nodes = (node: Node): readonly Node[] => [
-      node,
-      ...node.children().flatMap(nodes),
-    ];
+    const original = new Set(this.#tree.nodes());
 
-    const original = new Set(nodes(this.#tree));
+    const emptied = (element: Node) =>
+      String(element) === '' && !original.has(element);
 
-    const emptied = (node: Node): readonly Node[] => [
-      ...(node instanceof Repetition ? node.elements() : []).filter(
-        element => !original.has(element) && String(element) === ''
-      ),
-      ...node.children().flatMap(emptied),
-    ];
-
-    const sweep = (tree: T): Result<T, Omission | Loss | E> => {
-      const items = new Set(emptied(tree));
-
-      return items.size > 0
-        ? Focus.of(tree, (node): node is Node => items.has(node))
-            .remove(settle, rescue)
-            .flatMap(swept =>
-              String(swept) === String(tree) ? new Success(tree) : sweep(swept)
-            )
-        : new Success(tree);
-    };
-
-    return this.remove(settle, rescue).flatMap(sweep);
+    return this.remove(
+      node =>
+        settle(
+          node instanceof Repetition
+            ? node.filter(element => !emptied(element))
+            : node
+        ),
+      rescue
+    );
   }
 
   static #root<T extends Node>(tree: T): Focus<T, Node> {

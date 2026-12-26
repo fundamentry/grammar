@@ -646,7 +646,7 @@ describe('Focus', () => {
       );
     });
 
-    it('must stop once dropping the emptied items changes no text', () => {
+    it('must keep the empty item that settling a list adds back', () => {
       const tree = new Repetition([new Option(digit(A))], []);
       const least = (node: Node) =>
         new Success(
@@ -656,6 +656,46 @@ describe('Focus', () => {
         );
 
       expect(String(removed(Focus.of(tree, isFirst).prune(least)))).toBe('');
+    });
+
+    it('must keep the empty items of a list that settling reads again', () => {
+      const tree = new Sequence([
+        new Repetition(
+          [new Option(digit(A)), new Option(digit(B)), new Option()],
+          [AMP, AMP]
+        ),
+      ]);
+      const fresh = (node: Node) =>
+        node instanceof Repetition
+          ? new Repetition(
+              node
+                .elements()
+                .map(element =>
+                  String(element) === '' ? new Option() : element
+                ),
+              node.separators()
+            )
+          : node;
+      const reread = (node: Node) =>
+        new Success(
+          node instanceof Sequence
+            ? new Sequence(node.children().map(fresh))
+            : node
+        );
+
+      expect(String(removed(Focus.of(tree, isFirst).prune(reread)))).toBe('b&');
+    });
+
+    it('must refuse to lose a part with content, as removal does', () => {
+      const rest = new Repetition([B]);
+      const tree = new Repetition(
+        [new Option(new Sequence([digit(A), rest]))],
+        []
+      );
+
+      expect(Focus.of(tree, isFirst).prune()).toEqual(
+        new Failure(new Loss([rest]))
+      );
     });
 
     it('must refuse what it cannot remove', () => {

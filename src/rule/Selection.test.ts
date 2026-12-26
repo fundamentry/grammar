@@ -2395,6 +2395,35 @@ describe('Selection', () => {
       expect(String(removed(PAIR.in(parsed(FORM, 'a&b')).prune()))).toBe('');
     });
 
+    describe('of the head of a list with a distinct head', () => {
+      const WORD = new Rule('word', codec =>
+        codec.character(['a', 'z']).oneOrMore()
+      );
+
+      const HEAD = new Rule('head', () => WORD);
+
+      const ITEM = new Rule('item', () => WORD.optional());
+
+      const PATH = new Rule('path', codec =>
+        codec.list(HEAD, codec.literal('/'), ITEM).many()
+      );
+
+      const pruned = (input: string) =>
+        String(
+          removed(
+            PATH.path().elements().first().in(parsed(PATH, input)).prune()
+          )
+        );
+
+      it('must keep a trailing empty item', () => {
+        expect(pruned('x/y/')).toBe('y/');
+      });
+
+      it('must keep every trailing empty item', () => {
+        expect(pruned('x/y//')).toBe('y//');
+      });
+    });
+
     it('must switch instead of emptying a list item that holds a part it keeps', () => {
       expect(
         String(
