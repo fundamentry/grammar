@@ -12,6 +12,7 @@ import { Mismatch } from '#project/mismatch';
 import { type Node, type Nonterminal } from '#project/tree';
 
 import { Displacement } from './Displacement.js';
+import { Insertion } from './Insertion.js';
 import { Kept } from './Kept.js';
 import { Path } from './Path.js';
 import { type Route } from './Route.js';
@@ -160,13 +161,22 @@ export class Junction<R extends Route.Target> {
   ): Option<Node> {
     const attempt = (route: Route<R>, kept: Kept): Junction.Attempt => {
       try {
-        return create(route, slots.presetting(kept.presets())).flatMap(
-          created =>
+        return create(route, slots.presetting(kept.presets()))
+          .flatMap(created =>
             kept.lost(created).match<Junction.Attempt>({
               onPresent: displacement => new Failure(displacement),
               onAbsent: () => new Success(created),
             })
-        );
+          )
+          .flatMap(created =>
+            route
+              .path()
+              .preview(created)
+              .map(place => slots.admits(node, created, place))
+              .getOr(true)
+              ? new Success(created)
+              : new Failure(Insertion.missing(route.target().name()))
+          );
       } catch (error) {
         if (error instanceof Unbuilt) return new Failure(error);
 

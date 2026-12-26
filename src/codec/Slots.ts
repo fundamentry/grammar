@@ -15,10 +15,13 @@ export namespace Slots {
 }
 
 export class Slots {
+  static readonly #any = () => true;
+
   static readonly edit = new Slots(
     (created, initial) => created.equals(initial),
     slot => slot,
-    new Map()
+    new Map(),
+    Slots.#any
   );
 
   static readonly fill = new Slots(
@@ -28,7 +31,8 @@ export class Slots {
         ? new Displaced(reason)
         : new Unbuilt(reason);
     },
-    new Map()
+    new Map(),
+    Slots.#any
   );
 
   readonly #keeps: (created: Node, initial: Node) => boolean;
@@ -37,17 +41,21 @@ export class Slots {
 
   readonly #presets: Defaults.Presets;
 
+  readonly #admits: (initial: Node, switched: Node, place: Node) => boolean;
+
   readonly #parts?: readonly Kept.Part[];
 
   private constructor(
     keeps: (created: Node, initial: Node) => boolean,
     unbuilt: <S extends Node>(slot: S, reason: Slots.Reason) => S,
     presets: Defaults.Presets,
+    admits: (initial: Node, switched: Node, place: Node) => boolean,
     parts?: readonly Kept.Part[]
   ) {
     this.#keeps = keeps;
     this.#unbuilt = unbuilt;
     this.#presets = presets;
+    this.#admits = admits;
     this.#parts = parts;
   }
 
@@ -56,12 +64,40 @@ export class Slots {
       this.#keeps,
       this.#unbuilt,
       new Map([...this.#presets, ...presets]),
+      this.#admits,
       this.#parts
     );
   }
 
   keeping(parts: readonly Kept.Part[]): Slots {
-    return new Slots(this.#keeps, this.#unbuilt, this.#presets, parts);
+    return new Slots(
+      this.#keeps,
+      this.#unbuilt,
+      this.#presets,
+      this.#admits,
+      parts
+    );
+  }
+
+  inserting(): Slots {
+    return new Slots(
+      this.#keeps,
+      this.#unbuilt,
+      this.#presets,
+      (initial, switched, place) => {
+        const before = String(initial);
+
+        return Array.from(
+          { length: before.length + 1 },
+          (_, at) => `${before.slice(0, at)}${String(place)}${before.slice(at)}`
+        ).includes(String(switched));
+      },
+      this.#parts
+    );
+  }
+
+  admits(initial: Node, switched: Node, place: Node): boolean {
+    return this.#admits(initial, switched, place);
   }
 
   kept(): Option<readonly Kept.Part[]> {

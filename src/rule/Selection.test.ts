@@ -3592,21 +3592,120 @@ describe('Selection', () => {
       );
     });
 
-    it('must switch to the alternative that holds a list to insert into, when keeping', () => {
-      const appended = lists.keeping().in(parsed(PATH, '-')).append('q');
+    describe('by switching to an alternative that holds a list', () => {
+      const ITEMS = new Rule('items', codec =>
+        codec.list(SEGMENT, codec.literal(','), SEGMENT).many()
+      );
 
-      assert(appended.ok());
-      expect(String(appended.value())).toBe('/q');
-    });
+      const NOTHING = new Rule('nothing', codec =>
+        codec.character(['a', 'z']).times(0)
+      );
 
-    it('must switch to the alternative that holds a list to insert a node into, when keeping', () => {
-      const [segment] = lists.first().in(parsed(PATH, '/z')).values();
+      const BRACKETED = new Rule('bracketed', codec =>
+        codec.choice(
+          codec.sequence(codec.literal('['), ITEMS, codec.literal(']')),
+          ITEMS,
+          NOTHING
+        )
+      );
 
-      assert(segment);
+      const items = BRACKETED.path().to(ITEMS).elements().keeping();
 
-      expect(
-        String(lists.keeping().in(parsed(PATH, '-')).append(segment))
-      ).toBe('/z');
+      it('must insert text where the item alone fills the place', () => {
+        const appended = items.in(parsed(BRACKETED, '')).append('q');
+
+        assert(appended.ok());
+        expect(String(appended.value())).toBe('q');
+      });
+
+      it('must insert a node where the item alone fills the place', () => {
+        const [item] = items.first().in(parsed(BRACKETED, 'z')).values();
+
+        assert(item);
+
+        expect(String(items.in(parsed(BRACKETED, '')).append(item))).toBe('z');
+      });
+
+      it('must insert into any of several lists where the item alone fills the place', () => {
+        const COLUMNS = new Rule('columns', codec =>
+          codec.list(SEGMENT, codec.literal('|'), SEGMENT).many()
+        );
+
+        const TABLE = new Rule('table', codec =>
+          codec.choice(
+            codec.sequence(codec.literal('['), ITEMS, codec.literal(']')),
+            COLUMNS,
+            NOTHING
+          )
+        );
+
+        const appended = TABLE.path()
+          .to(Rule.any(ITEMS, COLUMNS))
+          .elements()
+          .keeping()
+          .in(parsed(TABLE, ''))
+          .append('q');
+
+        assert(appended.ok());
+        expect(String(appended.value())).toBe('q');
+      });
+
+      it('must refuse an alternative that adds text besides the item', () => {
+        const WRAPPED = new Rule('wrapped', codec =>
+          codec.choice(
+            codec.sequence(codec.literal('['), ITEMS, codec.literal(']')),
+            NOTHING
+          )
+        );
+
+        const appended = WRAPPED.path()
+          .to(ITEMS)
+          .elements()
+          .keeping()
+          .in(parsed(WRAPPED, ''))
+          .append('q');
+
+        assert(!appended.ok());
+        expect(String(appended.error())).toBe('Expected items, got nothing');
+      });
+
+      it('must refuse an alternative that drops text', () => {
+        const DASHED = new Rule('dashed', codec =>
+          codec.choice(codec.literal('-'), ITEMS)
+        );
+
+        const appended = DASHED.path()
+          .to(ITEMS)
+          .elements()
+          .keeping()
+          .in(parsed(DASHED, '-'))
+          .append('q');
+
+        assert(!appended.ok());
+        expect(String(appended.error())).toBe('Expected items, got nothing');
+      });
+
+      it('must refuse to insert a node where an alternative drops text', () => {
+        const DASHED = new Rule('dashed', codec =>
+          codec.choice(codec.literal('-'), ITEMS)
+        );
+        const [item] = items.first().in(parsed(BRACKETED, 'z')).values();
+
+        assert(item);
+
+        expect(() =>
+          DASHED.path()
+            .to(ITEMS)
+            .elements()
+            .keeping()
+            .in(parsed(DASHED, '-'))
+            .append(item)
+        ).toThrow(
+          new RangeError(
+            'Cannot build a missing place: Expected items, got nothing'
+          )
+        );
+      });
     });
 
     describe('where a switch would lose a part it keeps', () => {

@@ -643,9 +643,9 @@ export class Selection<
 
   insert(index: number, element: Node | string): T | Displacement.Parsed<T> {
     const lists = new Set<Node>(this.values());
-    const presets = Slots.fill.presetting(
-      this.#grammar[preset](String(element))
-    );
+    const presets = Slots.fill
+      .presetting(this.#grammar[preset](String(element)))
+      .inserting();
     const slots = this.#kept ? presets.keeping(this.#kept) : presets;
     const place = this.#grammar[insert](this.#place(slots), index, slots);
     const inserted: Node[] = [];
