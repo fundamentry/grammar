@@ -1,4 +1,4 @@
-import { Failure, Option, Success } from '@fundamentry/coproduct';
+import { Failure, Option, type Result, Success } from '@fundamentry/coproduct';
 
 import { type Mismatch } from '#project/mismatch';
 import { type Node, Nonterminal } from '#project/tree';
@@ -14,7 +14,7 @@ export namespace Settlement {
 export class Settlement {
   readonly #parts: readonly Kept.Part[];
 
-  readonly #deferred: (readonly [Kept.Part, Node])[] = [];
+  readonly #deferred: (readonly [Kept.Part, Node, Mismatch])[] = [];
 
   constructor(parts: readonly Kept.Part[] = []) {
     this.#parts = parts;
@@ -51,7 +51,7 @@ export class Settlement {
           )
         )
         .getOr(false);
-    const keeps = ([, left]: readonly [Kept.Part, Node]) =>
+    const keeps = ([, left]: readonly [Kept.Part, Node, Mismatch]) =>
       nodes.some(node => String(node) === String(left) && kept(node)) ||
       (String(left) === '' && vacated(left));
 
@@ -61,6 +61,15 @@ export class Settlement {
         onPresent: lost => new Failure(lost),
         onAbsent: () => new Success(read),
       });
+  }
+
+  settled<T extends Node>(tree: T): Result<T, Mismatch> {
+    return Option.from(this.#deferred.splice(0).at(-1)).match<
+      Result<T, Mismatch>
+    >({
+      onPresent: ([, , mismatch]) => new Failure(mismatch),
+      onAbsent: () => new Success(tree),
+    });
   }
 
   static #offsets(root: Node, at = 0): Settlement.Offsets {
@@ -81,7 +90,7 @@ export class Settlement {
       Displacement.Parsed<Node>
     >({
       onPresent: part => {
-        this.#deferred.push([part, node]);
+        this.#deferred.push([part, node, mismatch]);
 
         return new Success(node);
       },

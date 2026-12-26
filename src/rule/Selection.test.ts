@@ -4473,6 +4473,19 @@ describe('Selection', () => {
           expect(written(only('a'))).toBe('');
         });
 
+        it('must refuse a removal that no part it keeps can read', () => {
+          const removal = Rule.any(FIRST, STEP)
+            .in(parsed(ROUTE, '/a//x'))
+            .where(step => String(step) === 'a')
+            .keeping(ROUTE, ROOTED, ROOTLESS)
+            .remove();
+          const unread = ROUTE.parse('//x');
+
+          assert(!removal.ok());
+          assert(!unread.ok());
+          expect(removal.error()).toEqual(unread.error());
+        });
+
         it('must refuse to switch to a part it does not keep', () => {
           expect(
             ROOTLESS.in(parsed(ROUTE, 'a'))

@@ -179,4 +179,51 @@ describe('Settlement', () => {
       new Success(parsed(BLANK, ''))
     );
   });
+
+  describe('settled', () => {
+    it('must take a tree when no node is left', () => {
+      const tree = parsed(WORD, 'ab');
+
+      expect(new Settlement().settled(tree)).toEqual(new Success(tree));
+    });
+
+    it('must take a tree once what holds a left node reads it', () => {
+      const settlement = new Settlement([part(LETTERS), part(DIGITS)]);
+      const node = new Nonterminal(
+        LETTERS,
+        new Sequence([character('1'), character('2')])
+      );
+
+      settlement.settle(node);
+
+      const read = settlement.settle(new Nonterminal(WORD, node));
+
+      assert(read.ok());
+      expect(settlement.settled(read.value())).toEqual(read);
+    });
+
+    it('must refuse a tree while a node is left for what holds it', () => {
+      const settlement = new Settlement([part(LETTERS)]);
+      const mismatch = LETTERS.parse('');
+
+      settlement.settle(emptied);
+
+      assert(!mismatch.ok());
+      expect(settlement.settled(emptied)).toEqual(
+        new Failure(mismatch.error())
+      );
+    });
+
+    it('must refuse a tree with the mismatch of the outermost node left', () => {
+      const settlement = new Settlement([part(LETTERS), part(WORD)]);
+      const word = new Nonterminal(WORD, emptied);
+      const mismatch = WORD.parse('');
+
+      settlement.settle(emptied);
+      settlement.settle(word);
+
+      assert(!mismatch.ok());
+      expect(settlement.settled(word)).toEqual(new Failure(mismatch.error()));
+    });
+  });
 });

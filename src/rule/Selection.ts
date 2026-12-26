@@ -590,7 +590,7 @@ export class Selection<
     return removal(node => settlement.settle(node), rescue).match<
       Codec.Removed<T, Displacement>
     >({
-      onSuccess: removed => new Success(removed),
+      onSuccess: removed => settlement.settled(removed),
       onFailure: reason =>
         reason instanceof Objection ? switched(reason) : new Failure(reason),
     });
