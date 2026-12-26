@@ -4450,6 +4450,68 @@ describe('Selection', () => {
         expect(steps('a').keeping(ABSOLUTE).remove().ok()).toBe(false);
       });
 
+      describe('when edited to a text its place cannot take', () => {
+        const forms = (input: string) =>
+          Rule.any(ABSOLUTE, ROOTLESS, EMPTY).in(parsed(HIER, input));
+
+        it('must switch to the kept part that reads the text', () => {
+          const edited = forms('x/../y')
+            .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+            .edit(path => path.replace('x/..', ''));
+
+          assert(edited.ok());
+          expect(
+            ABSOLUTE.in(edited.value()).values().map(String).toArray()
+          ).toEqual(['/y']);
+        });
+
+        it('must put the text it edits each node to', () => {
+          expect(
+            written(
+              Rule.any(FIRST, STEP)
+                .in(parsed(HIER, 'x/y'))
+                .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+                .edit(step => (step === 'x' ? '' : `${step}${step}`))
+            )
+          ).toBe('/yy');
+        });
+
+        it('must refuse a switch that reads a part it keeps as another', () => {
+          expect(
+            forms('x')
+              .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+              .edit(() => '//y')
+              .ok()
+          ).toBe(false);
+        });
+
+        it('must refuse to switch a part it does not keep', () => {
+          expect(forms('x/../y').edit(() => '/y')).toEqual(
+            new Failure(new Misfit('absolute', '/y'))
+          );
+        });
+
+        it('must refuse to edit a place that is missing', () => {
+          expect(
+            HIER.in(parsed(HIER, 'x'))
+              .to(EMPTY)
+              .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+              .edit(() => '')
+              .ok()
+          ).toBe(false);
+        });
+
+        it('must tell the displacement it may refuse with', () => {
+          expectTypeOf(
+            forms('x')
+              .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+              .edit(() => '')
+          ).toEqualTypeOf<
+            Misfit.Written<Rule.Value<typeof HIER>, Displacement>
+          >();
+        });
+      });
+
       describe('when set to a text its place cannot take', () => {
         const segments = (input: string, name: string) =>
           Rule.any(FIRST, STEP)

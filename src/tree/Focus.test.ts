@@ -600,6 +600,18 @@ describe('Focus', () => {
       );
     });
 
+    it('must put the text each node it focuses is updated to', () => {
+      const tree = pair(new Sequence([digit(A), B, digit(B)]));
+
+      expect(
+        String(
+          removed(
+            Focus.of(tree, isDigit).splice(text => `${text}${text}`, kept)
+          )
+        )
+      ).toBe('aabbb');
+    });
+
     it('must settle each node that holds one it focuses, innermost first', () => {
       const settled: string[] = [];
       const tree = pair(new Sequence([pair(digit(A)), B]));

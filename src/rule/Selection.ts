@@ -169,7 +169,7 @@ export namespace Selection {
 
     modify(update: (value: A) => A): T;
 
-    edit(update: (text: string) => string): Misfit.Written<T>;
+    edit(update: (text: string) => string): Misfit.Written<T, D>;
 
     remove(): Codec.Removed<T, D>;
 
@@ -429,26 +429,27 @@ export class Selection<
     const place = this.#place(slots);
 
     return typeof value === 'string'
-      ? this.#written(place, value, slots).orElse(refusal =>
-          Maybe.from(refusal)
-            .filter(reason => reason instanceof Misfit)
-            .flatMap(() => this.#spliced(value))
-            .getOr(new Failure(refusal))
-        )
+      ? this.#spliced(this.#written(place, value, slots), () => value)
       : this.#put(place, value, slots);
   }
 
-  #spliced(text: string): Maybe<Misfit.Written<T, Displacement>> {
+  #spliced(
+    written: Misfit.Written<T, Displacement>,
+    update: (text: string) => string
+  ): Misfit.Written<T, Displacement> {
     const settlement = new Settlement(this.#kept);
     const selected = new Set<Node>(this.values());
 
-    return Maybe.from(this.#kept)
-      .filter(() => selected.size > 0)
-      .map(() =>
-        Focus.of(this.#tree(), (node): node is Node => selected.has(node))
-          .splice(text, node => settlement.settle(node))
-          .flatMap(tree => settlement.settled(tree))
-      );
+    return written.orElse(refusal =>
+      Maybe.from(this.#kept)
+        .filter(() => refusal instanceof Misfit && selected.size > 0)
+        .map(() =>
+          Focus.of(this.#tree(), (node): node is Node => selected.has(node))
+            .splice(update, node => settlement.settle(node))
+            .flatMap(tree => settlement.settled(tree))
+        )
+        .getOr(new Failure(refusal))
+    );
   }
 
   #put(place: Focus<T, Node>, value: A, slots: Slots): T {
@@ -528,27 +529,32 @@ export class Selection<
     return this.#focus().modify(update);
   }
 
-  edit(update: (text: string) => string): Misfit.Written<T> {
+  edit(update: (text: string) => string): Misfit.Written<T, D>;
+
+  edit(update: (text: string) => string): Misfit.Written<T, Displacement> {
     const placed: string[] = [];
 
-    return this.#grammar
-      [write](
-        this.#place(Slots.edit),
-        text => {
-          placed.push(text);
+    return this.#spliced(
+      this.#grammar
+        [write](
+          this.#place(Slots.edit),
+          text => {
+            placed.push(text);
 
-          return update(text);
-        },
-        Slots.edit
-      )
-      .flatMap(tree =>
-        this.#refusal(
-          placed,
-          candidate => new Failure(Insertion.missing(candidate.name()))
+            return update(text);
+          },
+          Slots.edit
         )
-          .map<Misfit.Written<T>>(refusal => refusal)
-          .getOr(new Success(this.#settled(placed, tree)))
-      );
+        .flatMap(tree =>
+          this.#refusal(
+            placed,
+            candidate => new Failure(Insertion.missing(candidate.name()))
+          )
+            .map<Misfit.Written<T>>(refusal => refusal)
+            .getOr(new Success(this.#settled(placed, tree)))
+        ),
+      update
+    );
   }
 
   remove(): Codec.Removed<T, D>;

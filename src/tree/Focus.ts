@@ -258,21 +258,23 @@ export class Focus<T extends Node, A> extends View<A> {
   }
 
   splice<E = never>(
-    text: string,
+    text: string | ((text: string) => string),
     settle: (node: Node) => Result<Node, E>
   ): Result<T, E> {
     const targets = new Set<unknown>(this.values());
-    const raw = new Sequence(
-      Array.from(
-        text,
-        character => new Character(UnicodeScalarValue.of(character))
-      )
-    );
+    const update = typeof text === 'string' ? () => text : text;
+    const raw = (node: Node) =>
+      new Sequence(
+        Array.from(
+          update(String(node)),
+          character => new Character(UnicodeScalarValue.of(character))
+        )
+      );
     const failures: Failure<E>[] = [];
     const containing = this.#holders();
 
     const tree = Focus.#rewrite(this.#tree, (node, rewrite) => {
-      if (targets.has(node)) return raw;
+      if (targets.has(node)) return raw(node);
 
       return containing.has(node)
         ? settle(node.map(rewrite)).match({
