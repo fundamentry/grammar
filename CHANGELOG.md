@@ -1,3 +1,13 @@
+## 14.6.0
+
+### 🚀 Features
+
+- let set switch the form of a place that cannot take the text ([7011489](https://github.com/fundamentry/grammar/commit/7011489))
+
+### 🩹 Fixes
+
+- refuse a removal that leaves a kept part unread ([29daf95](https://github.com/fundamentry/grammar/commit/29daf95))
+
 ## 14.5.5
 
 ### 🩹 Fixes
