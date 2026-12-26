@@ -429,8 +429,26 @@ export class Selection<
     const place = this.#place(slots);
 
     return typeof value === 'string'
-      ? this.#written(place, value, slots)
+      ? this.#written(place, value, slots).orElse(refusal =>
+          Maybe.from(refusal)
+            .filter(reason => reason instanceof Misfit)
+            .flatMap(() => this.#spliced(value))
+            .getOr(new Failure(refusal))
+        )
       : this.#put(place, value, slots);
+  }
+
+  #spliced(text: string): Maybe<Misfit.Written<T, Displacement>> {
+    const settlement = new Settlement(this.#kept);
+    const selected = new Set<Node>(this.values());
+
+    return Maybe.from(this.#kept)
+      .filter(() => selected.size > 0)
+      .map(() =>
+        Focus.of(this.#tree(), (node): node is Node => selected.has(node))
+          .splice(text, node => settlement.settle(node))
+          .flatMap(tree => settlement.settled(tree))
+      );
   }
 
   #put(place: Focus<T, Node>, value: A, slots: Slots): T {

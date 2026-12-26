@@ -6,15 +6,24 @@ import {
   type Result,
   Success,
 } from '@fundamentry/coproduct';
+import { UnicodeScalarValue } from '@fundamentry/scalar';
 
+import { Character } from './Character.js';
 import { Loss } from './Loss.js';
 import { type Node } from './Node.js';
 import { Omission } from './Omission.js';
 import { Option } from './Option.js';
 import { Repetition } from './Repetition.js';
+import { Sequence } from './Sequence.js';
 import { View } from './View.js';
 
 export class Focus<T extends Node, A> extends View<A> {
+  static readonly #settled = <E>(node: Node): Result<Node, E> =>
+    new Success(node);
+
+  static readonly #unrescued = <E>(): Result<Node, Maybe<E>> =>
+    new Failure(new Absent());
+
   readonly #tree: T;
 
   readonly #modify: (update: Morphism<A, A>) => T;
@@ -106,9 +115,8 @@ export class Focus<T extends Node, A> extends View<A> {
   }
 
   remove<E = never>(
-    settle: (node: Node) => Result<Node, E> = node => new Success(node),
-    rescue: (node: Node) => Result<Node, Maybe<E>> = () =>
-      new Failure(new Absent())
+    settle: (node: Node) => Result<Node, E> = Focus.#settled,
+    rescue: (node: Node) => Result<Node, Maybe<E>> = Focus.#unrescued
   ): Result<T, Omission | Loss | E> {
     const targets = new Set<unknown>(this.values());
     const lost: Node[] = [];
@@ -199,17 +207,7 @@ export class Focus<T extends Node, A> extends View<A> {
         : node.map(rewrite);
     };
 
-    const containing = new Set<Node>();
-
-    const contains = (node: Node): boolean => {
-      const inside = node.children().map(contains).includes(true);
-
-      if (inside) containing.add(node);
-
-      return inside || targets.has(node);
-    };
-
-    contains(this.#tree);
+    const containing = this.#holders();
 
     const settled = (node: Node) =>
       settle(node).match({
@@ -240,9 +238,8 @@ export class Focus<T extends Node, A> extends View<A> {
   }
 
   prune<E = never>(
-    settle: (node: Node) => Result<Node, E> = node => new Success(node),
-    rescue: (node: Node) => Result<Node, Maybe<E>> = () =>
-      new Failure(new Absent())
+    settle: (node: Node) => Result<Node, E> = Focus.#settled,
+    rescue: (node: Node) => Result<Node, Maybe<E>> = Focus.#unrescued
   ): Result<T, Omission | Loss | E> {
     const original = new Set(this.#tree.nodes());
 
@@ -257,6 +254,53 @@ export class Focus<T extends Node, A> extends View<A> {
             : node
         ),
       rescue
+    );
+  }
+
+  splice<E = never>(
+    text: string,
+    settle: (node: Node) => Result<Node, E>
+  ): Result<T, E> {
+    const targets = new Set<unknown>(this.values());
+    const raw = new Sequence(
+      Array.from(
+        text,
+        character => new Character(UnicodeScalarValue.of(character))
+      )
+    );
+    const failures: Failure<E>[] = [];
+    const containing = this.#holders();
+
+    const tree = Focus.#rewrite(this.#tree, (node, rewrite) => {
+      if (targets.has(node)) return raw;
+
+      return containing.has(node)
+        ? settle(node.map(rewrite)).match({
+            onSuccess: read => read,
+            onFailure: reason => {
+              failures.push(new Failure(reason));
+
+              return node;
+            },
+          })
+        : node;
+    });
+
+    const [failure] = failures;
+
+    return failure ?? new Success(tree);
+  }
+
+  #holders(): ReadonlySet<Node> {
+    const targets = new Set<unknown>(this.values());
+
+    return new Set(
+      this.#tree.nodes().filter(node =>
+        node
+          .nodes()
+          .drop(1)
+          .some(inner => targets.has(inner))
+      )
     );
   }
 

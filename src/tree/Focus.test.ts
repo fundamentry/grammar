@@ -589,6 +589,63 @@ describe('Focus', () => {
     });
   });
 
+  describe('splice', () => {
+    const kept = (node: Node) => new Success(node);
+
+    it('must put the text in place of each node it focuses', () => {
+      const tree = pair(new Sequence([digit(A), B, digit(A)]));
+
+      expect(String(removed(Focus.of(tree, isDigit).splice('ba', kept)))).toBe(
+        'babba'
+      );
+    });
+
+    it('must settle each node that holds one it focuses, innermost first', () => {
+      const settled: string[] = [];
+      const tree = pair(new Sequence([pair(digit(A)), B]));
+
+      Focus.of(tree, isDigit).splice('', node => {
+        settled.push(String(node));
+
+        return new Success(node);
+      });
+
+      expect(settled).toEqual(['', 'b', 'b']);
+    });
+
+    it('must take what settling reads in place of a node', () => {
+      const tree = pair(new Sequence([digit(A), B]));
+      const read = pair(new Sequence([B, B]));
+
+      expect(
+        removed(
+          Focus.of(tree, isDigit).splice(
+            'b',
+            node => new Success(isPair(node) ? read : node)
+          )
+        )
+      ).toBe(read);
+    });
+
+    it('must leave alone the nodes that hold none it focuses', () => {
+      const untouched = pair(B);
+      const tree = new Sequence([digit(A), untouched]);
+      const spliced = removed(Focus.of(tree, isDigit).splice('b', kept));
+
+      expect(spliced.elements()[1]).toBe(untouched);
+    });
+
+    it('must refuse with the first node that does not settle', () => {
+      const tree = pair(new Sequence([pair(digit(A)), B]));
+
+      expect(
+        Focus.of(tree, isDigit).splice('', node =>
+          isPair(node) ? new Failure(String(node)) : new Success(node)
+        )
+      ).toEqual(new Failure(''));
+    });
+  });
+
   describe('prune', () => {
     const AMP = new Character(UnicodeScalarValue.of('&'));
 

@@ -2,6 +2,7 @@ import { assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
   Absent,
+  Failure,
   type Option as Maybe,
   Present,
   type Result,
@@ -4449,6 +4450,69 @@ describe('Selection', () => {
         expect(steps('a').keeping(ABSOLUTE).remove().ok()).toBe(false);
       });
 
+      describe('when set to a text its place cannot take', () => {
+        const segments = (input: string, name: string) =>
+          Rule.any(FIRST, STEP)
+            .in(parsed(HIER, input))
+            .where(step => String(step) === name);
+
+        const kept = (input: string, name: string) =>
+          segments(input, name).keeping(ABSOLUTE, ROOTLESS, EMPTY);
+
+        it('must switch to the kept part that reads the text', () => {
+          const set = kept('x/y', 'x').set('');
+
+          assert(set.ok());
+          expect(String(set.value())).toBe('/y');
+          expect(
+            ABSOLUTE.in(set.value()).values().map(String).toArray()
+          ).toEqual(['/y']);
+        });
+
+        it('must switch to the kept part that reads the text it empties', () => {
+          const set = kept('x', 'x').set('');
+
+          assert(set.ok());
+          expect(EMPTY.in(set.value()).values().map(String).toArray()).toEqual([
+            '',
+          ]);
+        });
+
+        it('must switch the first segment it empties before a removal', () => {
+          const set = kept('x/../y', 'x').set('');
+
+          assert(set.ok());
+          expect(
+            written(
+              Rule.any(FIRST, STEP)
+                .in(set.value())
+                .where(step => String(step) === '..')
+                .keeping(ABSOLUTE, ROOTLESS, EMPTY)
+                .prune()
+            )
+          ).toBe('/y');
+        });
+
+        it('must refuse a switch that reads a part it keeps as another', () => {
+          expect(kept('x//y', 'x').set('')).toEqual(
+            new Failure(new Displacement('rootless', '//y'))
+          );
+        });
+
+        it('must refuse to switch a part it does not keep', () => {
+          expect(segments('x/y', 'x').set('')).toEqual(
+            new Failure(new Misfit('step', ''))
+          );
+        });
+
+        it('must refuse a text that no rule it selects reads', () => {
+          const set = kept('x', 'x').set('/');
+
+          assert(!set.ok());
+          expect(set.error()).not.toBeInstanceOf(Misfit);
+        });
+      });
+
       describe('that an optional part also holds', () => {
         const ROOTED = new Rule('rooted', codec =>
           codec.sequence(codec.literal('/'), ROOTLESS.optional())
@@ -4471,6 +4535,19 @@ describe('Selection', () => {
 
         it('must switch to the kept part that reads the list it empties', () => {
           expect(written(only('a'))).toBe('');
+        });
+
+        it('must refuse a text that no part it keeps can read', () => {
+          const set = Rule.any(FIRST, STEP)
+            .in(parsed(ROUTE, 'x//y'))
+            .where(step => String(step) === 'x')
+            .keeping(ROUTE, ROOTED, ROOTLESS)
+            .set('');
+          const unread = ROUTE.parse('//y');
+
+          assert(!set.ok());
+          assert(!unread.ok());
+          expect(set.error()).toEqual(unread.error());
         });
 
         it('must refuse a removal that no part it keeps can read', () => {
