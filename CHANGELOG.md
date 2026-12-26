@@ -1,3 +1,9 @@
+## 14.5.5
+
+### 🩹 Fixes
+
+- keep a list's empty items when pruning reads the list again ([240a46a](https://github.com/fundamentry/grammar/commit/240a46a))
+
 ## 14.5.4
 
 ### 🩹 Fixes
