@@ -1,3 +1,9 @@
+## 14.6.1
+
+### 🩹 Fixes
+
+- let edit switch the form of a place under keeping as set does ([2689773](https://github.com/fundamentry/grammar/commit/2689773))
+
 ## 14.6.0
 
 ### 🚀 Features
