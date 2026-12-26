@@ -1,3 +1,9 @@
+## 14.5.4
+
+### 🩹 Fixes
+
+- refuse an insert that switches to an alternative that adds or drops text ([6a18228](https://github.com/fundamentry/grammar/commit/6a18228))
+
 ## 14.5.3
 
 ### 🩹 Fixes
